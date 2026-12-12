@@ -93,17 +93,22 @@ public static class TgPost
 
         // главное: правила грамматики юнита, иначе знаки каны или кандзи
         var main = new List<Line>();
-        int points = cut >= 3 ? 1 : 2;
-        foreach (var g in u.Steps.Where(s => s.T == "grammar" && s.Id >= 1 && s.Id <= Db.Grammar.Length).Select(s => Db.Grammar[s.Id - 1]))
-            foreach (var pt in g.Points)
+        var lessons = u.Steps.Where(s => s.T == "grammar" && s.Id >= 1 && s.Id <= Db.Grammar.Length).Select(s => Db.Grammar[s.Id - 1]).ToList();
+        // несколько уроков грамматики — по главному правилу из каждого (раньше второй урок юнита в пост не попадал)
+        int points = lessons.Count >= 2 ? (cut >= 3 ? 2 : 3) : cut >= 3 ? 1 : 2;
+        // по кругу: первое правило каждого урока, потом вторые (с «простыми словами» обычно совпадают первые правила)
+        var order = Enumerable.Range(0, lessons.Count == 0 ? 0 : lessons.Max(g => g.Points.Length))
+            .SelectMany(k => lessons.Where(g => k < g.Points.Length).Select(g => g.Points[k]));
+        foreach (var pt in order)
             {
                 if (main.Count >= points) break;
                 // в образце уже есть перевод («〜させてください — «позвольте мне»») — пояснение не нужно; иначе одна короткая фраза
                 var ex = pt.Pattern.Contains('—') || pt.Explain.Length == 0 ? "" : " — " + FirstSentence(pt.Explain, cut >= 4 || u.Simple.Length > 0 ? 70 : 110);
                 main.Add(Line.Of(P("📌 "), B(pt.Pattern), P(ex)));
             }
-        if (main.Count == 0 && u.Steps.FirstOrDefault(s => s.T == "kana") is { } ks)
-            main.AddRange(KanaSection(ks).Lines.Take(points));
+        // знаки каны — все ряды урока (раньше два первых: в юните «ряды さ・た・な» не было な)
+        if (main.Count == 0)
+            main.AddRange(KanaRows(u.Steps.Where(s => s.T == "kana").ToList(), cut));
         if (main.Count > 0) secs.Add(new("📐", "Главное", main));
 
         // слова: новые слова юнита, иначе кандзи или фразы
@@ -118,9 +123,18 @@ public static class TgPost
             words = u.Steps.Where(s => s.T == "speech" && s.Id >= 1 && s.Id <= Db.SpeechLessons.Length)
                 .SelectMany(s => Db.SpeechLessons[s.Id - 1].Items).Take(Math.Min(nw, 3))
                 .Select(i => Line.Of(P("▫️ "), B(i.Jp), P(" — " + i.Ru))).ToList();
+        // пример не повторяет фразу из «Запомни»
+        var shown = words.Select(w => string.Concat(w.Spans.Where(x => x.Style == St.Bold).Select(x => x.Text))).ToHashSet();
+        var ex0 = u.Examples.FirstOrDefault(x => !shown.Contains(x.Jp.TrimEnd('。', '！', '？', '!', '?')) && !shown.Contains(x.Jp));
+        if (ex0 == null && u.Examples.Length > 0 && words.Count > 1) { words.RemoveAll(w => w.Spans.Any(x => x.Style == St.Bold && u.Examples[0].Jp.StartsWith(x.Text))); ex0 = u.Examples[0]; }
         if (words.Count > 0) secs.Add(new("🗂", TgWords.Of(u).Count > 0 ? "Новые слова" : "Запомни", words));
 
-        if (cut < 4 && u.Examples.FirstOrDefault() is { } e)
+        // кандзи юнита — одной строкой, если раздел слов занят словами
+        var kanji = u.Steps.Where(s => s.T == "kanji").SelectMany(s => KanjiOfStep(u, s).Take(Math.Max(1, s.Count))).ToList();
+        if (cut < 2 && kanji.Count > 0 && TgWords.Of(u).Count > 0)
+            secs.Add(new("🈶", "Кандзи", new() { Line.Of(kanji.Take(6).SelectMany((k, i) => new[] { B(k.Char), P(" " + TgWords.Short(k.Ru) + (i < Math.Min(6, kanji.Count) - 1 ? " · " : kanji.Count > 6 ? $" · и ещё {kanji.Count - 6}" : "")) }).ToArray()) }));
+
+        if (cut < 4 && ex0 is { } e)
         {
             var l = new List<Line> { Line.Of(B(e.Jp)) };
             if (o.Romaji) l.Add(Line.Of(I(e.Romaji)));
@@ -140,13 +154,79 @@ public static class TgPost
             }
             else if ((TgWords.Of(u).Skip(nw).FirstOrDefault() ?? TgWords.Of(u).FirstOrDefault()) is { } w)
                 l.Add(Line.Of(P("❓ Как перевести "), B(w.Jp), P("? → "), new Span(TgWords.Short(w.Ru), St.Spoiler)));
+            // разговорные юниты — фраза, которой нет в посте; юниты каны — «хитрый» знак урока
+            else if (u.Steps.Where(s => s.T == "speech" && s.Id >= 1 && s.Id <= Db.SpeechLessons.Length).SelectMany(s => Db.SpeechLessons[s.Id - 1].Items).Select(x => (x.Jp, x.Ru))
+                         .Concat(u.Steps.Where(s => s.T == "dialog" && s.Id >= 1 && s.Id <= Db.Dialogs.Length).SelectMany(s => Db.Dialogs[s.Id - 1].Lines).Select(x => (x.Jp, x.Ru)))
+                         .FirstOrDefault(x => !shown.Contains(x.Jp) && x.Jp != ex0?.Jp && x.Jp.Length <= 24) is { Jp: not null } ph)
+                l.Add(Line.Of(P("❓ Как перевести "), B(ph.Jp), P("? → "), new Span(ph.Ru, St.Spoiler)));
+            else if (u.Steps.Where(s => s.T == "kana").ToList() is { Count: > 0 } kss)
+            {
+                bool kata = kss[0].Script == "k";
+                var cells = KanaCells(kss);
+                // знак, чьё чтение не угадать по ряду (し, ち, つ, ふ…), иначе — последний в уроке
+                var c = cells.FirstOrDefault(x => x.Romaji is "shi" or "chi" or "tsu" or "fu" or "n" or "ji" or "wo") ?? cells.LastOrDefault();
+                if (c != null) l.Add(Line.Of(P("❓ Как читается "), B(c.Get(kata)), P("? → "), new Span(c.Romaji, St.Spoiler)));
+            }
             if (l.Count > 0) secs.Add(new("🧠", "Проверь себя", l));
         }
+
+        // что ещё внутри юнита — одной строкой: пост говорит обо всём уроке, а не только о части
+        if (Inside(u, lessons.Count, kanji.Count) is { Length: > 0 } inside)
+            secs.Add(new("📦", "В юните", new() { Line.Of(P(inside)) }));
 
         var footer = new List<Line>();
         if (o.Tags) footer.Add(Line.Of(P(($"#{u.Level} #юнит{u.Num} " + (o.ExtraTags ?? "").Trim()).Trim())));
         if (!string.IsNullOrWhiteSpace(o.Signature)) footer.Add(Line.Of(P(o.Signature.Trim())));
         return new Post($"Юнит {u.Num} · {u.Level}", secs, footer);
+    }
+
+    /// <summary>«теория · 2 урока грамматики · 26 слов · 5 кандзи · говорение · диалог «В кафе» · экзамен».</summary>
+    static string Inside(CourseUnit u, int grammar, int kanji)
+    {
+        var parts = new List<string>();
+        int kana = u.Steps.Count(s => s.T == "kana");
+        if (kana > 0) parts.Add(kana == 1 ? "знакомство со знаками и квиз" : $"{kana} {Plural(kana, "урок", "урока", "уроков")} каны с квизом");
+        if (grammar > 0) parts.Add($"{grammar} {Plural(grammar, "урок", "урока", "уроков")} грамматики с упражнениями");
+        int words = TgWords.Of(u).Count;
+        if (words > 0) parts.Add($"{words} {Plural(words, "слово", "слова", "слов")}");
+        if (kanji > 0) parts.Add($"{kanji} кандзи с порядком черт");
+        foreach (var st in u.Steps.Where(s => s.T == "speech" && s.Id >= 1 && s.Id <= Db.SpeechLessons.Length)) parts.Add($"говорение «{Db.SpeechLessons[st.Id - 1].Title}»");
+        foreach (var st in u.Steps.Where(s => s.T == "dialog" && s.Id >= 1 && s.Id <= Db.Dialogs.Length)) parts.Add($"диалог «{Db.Dialogs[st.Id - 1].Title}»");
+        if (parts.Count == 0) return "";
+        parts.Add("итоговый тест");
+        return string.Join(" · ", parts);
+    }
+
+    static string Plural(int n, string one, string few, string many) => MainView.Plural(n, one, few, many);
+
+    /// <summary>Ряды каны компактно: «さ し す せ そ — sa shi su se so»; в тесной подписи — только знаки, по два ряда в строке.</summary>
+    static List<KanaCell> KanaCells(List<CourseStep> steps) => steps.SelectMany(s => s.Rows != null
+            ? s.Rows.Where(r => r >= 0 && r < Services.Kana.BasicGrid.Count).Select(r => Services.Kana.BasicGrid[r])
+            : (s.Group ?? Services.Kana.Basic) switch
+            {
+                Services.Kana.Dakuten => Services.Kana.DakutenGrid,
+                Services.Kana.Combo => Services.Kana.ComboGrid,
+                _ => Services.Kana.BasicGrid,
+            }).SelectMany(r => r.OfType<KanaCell>()).ToList();
+
+    static IEnumerable<Line> KanaRows(List<CourseStep> steps, int cut)
+    {
+        if (steps.Count == 0) return Array.Empty<Line>();
+        bool kata = steps[0].Script == "k";
+        // шаги юнита (знакомство + повторение) часто берут те же ряды — каждый ряд один раз
+        var seen = new HashSet<string>();
+        var rows = steps.SelectMany(s => s.Rows != null
+            ? s.Rows.Where(r => r >= 0 && r < Services.Kana.BasicGrid.Count).Select(r => Services.Kana.BasicGrid[r])
+            : (s.Group ?? Services.Kana.Basic) switch
+            {
+                Services.Kana.Dakuten => Services.Kana.DakutenGrid,
+                Services.Kana.Combo => Services.Kana.ComboGrid,
+                _ => Services.Kana.BasicGrid,
+            })
+            .Select(r => r.OfType<KanaCell>().ToArray()).Where(r => r.Length > 0 && seen.Add(r[0].Hira)).ToList();
+        if (cut < 3 && rows.Count <= 6)
+            return rows.Select(r => Line.Of(B(string.Join(" ", r.Select(c => c.Get(kata)))), P(" — " + string.Join(" ", r.Select(c => c.Romaji)))));
+        return rows.Chunk(rows.Count > 8 ? 3 : 2).Select(ch => Line.Of(B(string.Join("  ·  ", ch.Select(r => string.Join(" ", r.Select(c => c.Get(kata))))))));
     }
 
     public static Post BuildFull(CourseUnit u, TgPostOptions o)

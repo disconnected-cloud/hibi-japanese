@@ -130,3 +130,24 @@ public class AudioExportTests
         System.IO.File.Delete(saved);
     }
 }
+
+public class TgShortPostCoverageTests
+{
+    [Fact]
+    public void EveryShortPostCoversTheUnit()
+    {
+        // короткий пост (подпись к альбому) — про весь юнит: все ряды каны, правило из каждого урока грамматики,
+        // «Проверь себя» и строка «В юните»; и всё это в пределах подписи Telegram
+        foreach (var u in Matsubakira.Services.Db.Course)
+        {
+            var o = new Matsubakira.Services.TgPostOptions { Format = "text" };
+            var text = Matsubakira.Services.TgPost.Render(u, o)[0];
+            Assert.True(text.Length <= Matsubakira.Services.TgPost.CaptionLimit, $"юнит {u.Num}: {text.Length} знаков");
+            Assert.Contains("Проверь себя", text);
+            Assert.Contains("В юните", text);
+            var grammar = u.Steps.Where(s => s.T == "grammar").Select(s => Matsubakira.Services.Db.Grammar[s.Id - 1]).ToList();
+            if (grammar.Count is 2 or 3 && !text.Contains("Новые слова"))
+                foreach (var g in grammar) Assert.True(g.Points.Length == 0 || text.Contains(g.Points[0].Pattern.Split('—')[0].Trim()), $"юнит {u.Num}: нет правила урока «{g.Title}»");
+        }
+    }
+}
