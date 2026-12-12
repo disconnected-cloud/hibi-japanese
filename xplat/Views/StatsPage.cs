@@ -36,6 +36,8 @@ public sealed class StatsPage : UserControl, IPage
         kpi.Children.Add(Kpi("target", "Память", (int)Math.Round(recall * 100), "%", "Средняя вероятность вспомнить карточку прямо сейчас (модель FSRS)"));
         root.Children.Add(kpi);
         Anim.Stagger(kpi, 50, 60);
+        // испытания дня, недельная цель и щиты — здесь, а не на главной (там одна кнопка «Учиться»)
+        root.Children.Add(ChallengesCard.Build().M(0, 16, 0, 0));
 
         // ниже первого экрана — после первого кадра (U.Deferred)
         var later = new List<Func<Control>>();

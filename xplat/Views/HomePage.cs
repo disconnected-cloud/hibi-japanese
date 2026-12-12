@@ -84,20 +84,20 @@ public sealed class HomePage : UserControl, IPage
         if (Shell.Compact) { go.HorizontalAlignment = HorizontalAlignment.Stretch; go.HorizontalContentAlignment = HorizontalAlignment.Center; left.Children.Add(go.M(0, 14, 0, 0)); }
         else acts.Children.Add(go.M(0, 0, 10, 6));
         // одна главная кнопка: остальные — контурные той же высоты, чтобы не спорили с «Учиться» (7.4.2)
+        // «Продолжить, где остановился» — сразу за «Учиться»: самое частое действие после неё
+        if (Resume.Opener() is { } reopen)
+            acts.Children.Add(U.Btn("Продолжить: " + p.LastPlaceTitle, () => Shell.Open(reopen()), "Outline", "").Also(b => { b.Height = 44; b.MaxWidth = 340; b.Content = new TextBlock { Text = "Продолжить: " + p.LastPlaceTitle, TextTrimming = TextTrimming.CharacterEllipsis }; }).M(0, 0, 10, 6).Tip("Вернуться туда, где остановился"));
         acts.Children.Add(U.Btn($"Путь: юнит {u.Num}", () => { Shell.Go("path"); Shell.Open(new UnitPage(u)); }, "Outline", "").Also(b => b.Height = 44).M(0, 0, 10, 6).Tip($"{u.Title} · {d}/{t}"));
         if (due > 0) acts.Children.Add(U.Btn($"Повторить ({due})", () => Shell.Go("review"), "Outline", "").Also(b => b.Height = 44).M(0, 0, 10, 6));
-        // «Продолжить, где остановился» — последний открытый урок, текст или диалог
-        if (Resume.Opener() is { } reopen)
-            acts.Children.Add(U.Btn("Продолжить: " + p.LastPlaceTitle, () => Shell.Open(reopen()), "Ghost", "").M(0, 0, 10, 6).Tip("Вернуться туда, где остановился"));
         left.Children.Add(acts);
 
         var hero = U.Cols("*", "auto");
         hero.Children.Add(left.M(28, 22, 12, 22));
-        // крупно и по пояс: баннер обрезает низ картинки
+        // по пояс, но не на треть баннера: баннер обрезает низ картинки
         bool studiedToday = p.Flags.Contains("study:" + DateTime.Today.ToString("yyyy-MM-dd"));
-        var kotoha = p.HideMascot ? new Control() : studiedToday ? Art.Anime("zen", 300) : Art.Mascot(mood == Mood.Joy ? 330 : 480, mood);
+        var kotoha = p.HideMascot ? new Control() : studiedToday ? Art.Anime("zen", 230) : Art.Mascot(mood == Mood.Joy ? 250 : 340, mood);
         kotoha.VerticalAlignment = VerticalAlignment.Top;
-        kotoha.Margin = new Thickness(0, 14, 30, studiedToday || mood == Mood.Joy ? 0 : -400);
+        kotoha.Margin = new Thickness(0, 14, 24, studiedToday || mood == Mood.Joy ? 0 : -280);
         hero.Children.Add(kotoha.DesktopOnly().Col(1));
         var heroCard = new Border
         {
@@ -116,56 +116,14 @@ public sealed class HomePage : UserControl, IPage
         int wordsKnown = Db.Words.Count(w => ProgressStore.Card(w.Id)?.Reps > 0);
         int kanjiKnown = Db.Kanji.Count(k => ProgressStore.Card(k.Id)?.Reps > 0);
         var stats = new UniformGrid { Columns = U.Columns(4, 2), Margin = new Thickness(-6, 16, -6, 0) };
-        stats.Children.Add(Stat("Серия", p.Streak, MainView.Plural(p.Streak, "день", "дня", "дней"), "Gold"));
-        stats.Children.Add(Stat("Сегодня", ProgressStore.TodayXp, $"из {p.DailyGoal} XP", "Accent"));
+        // серия и цель дня — в сводке меню; здесь — сколько пройдено по курсу
+        int unitsDone = Db.Course.Count(Course.Complete);
+        stats.Children.Add(Stat("Юниты", unitsDone, $"из {Db.Course.Length}", "Gold"));
+        stats.Children.Add(Stat("Грамматика", p.GrammarDone.Count, $"из {Db.Grammar.Length}", "Accent"));
         stats.Children.Add(Stat("Слова", wordsKnown, "в изучении", "Info"));
         stats.Children.Add(Stat("Кандзи", kanjiKnown, $"из {Db.Kanji.Length}", "Good"));
         foreach (var c in stats.Children.OfType<Border>()) { c.Cursor = Cursors.Hand; Hover(c); c.PointerReleased += (_, _) => Shell.Go("stats"); }
         root.Children.Add(stats);
-        root.Children.Add(ChallengesCard.Build().M(0, 16, 0, 0));
-        // ─────────── Разделы: теми же группами, что в боковом меню ───────────
-        // на телефоне то же самое — во вкладке «Ещё», поэтому на главной не дублируем
-        if (!Shell.Compact)
-        {
-            int kanaKnown = Kana.All.Count(k => ProgressStore.KanaScore("h:" + k.Hira) >= 3) + Kana.All.Count(k => ProgressStore.KanaScore("k:" + k.Kata) >= 3);
-            var groups = new (string title, Border[] items)[]
-            {
-                ("УЧИТЬ", new[]
-                {
-                    Section("kana", "Кана", $"{kanaKnown * 100 / (Kana.All.Count * 2)}% освоено", "kana"),
-                    Section("words", "Слова", $"{Db.Words.Length} для изучения · N5–N1", "words"),
-                    Section("kanji", "Кандзи", $"{Db.Kanji.Length} знаков", "kanji"),
-                    Section("grammar", "Грамматика", $"{p.GrammarDone.Count}/{Db.Grammar.Length} уроков", "grammar"),
-                }),
-                ("ГОВОРИТЬ", new[]
-                {
-                    Section("speech", "Говорение", $"{Db.SpeechLessons.Length} уроков", "speech"),
-                    Section("dialogs", "Диалоги", $"{Db.Dialogs.Length} сценок", "dialogs"),
-                    Section("quest", "Приключения", $"{Db.Quests.Length} истории · ★ {Db.Quests.Sum(QuestsPage.Stars)} из {Db.Quests.Length * 3}", "quests"),
-                    Section("journal", "Дневник", p.Journal.ContainsKey(DateTime.Today.ToString("yyyy-MM-dd")) ? $"сегодня записано ✓ · серия {JournalPage.Streak()}" : "тема дня ждёт пары фраз", "journal"),
-                }),
-                ("ЧИТАТЬ И ИГРАТЬ", new[]
-                {
-                    Section("books", "Книги", "книги и рассказы", "reader"),
-                    Section("torii", "Япония", $"{JapanPage.All.Length} статей о культуре", "japan"),
-                    Section("dict", "Словарь", $"справочник · {JDict.CountLabel} статей", "dict"),
-                    Section("trainers", "Игры", "игры и тренажёры", "trainers"),
-                }),
-            };
-            root.Children.Add(U.T("Разделы", "H2").M(0, 28, 0, 6));
-            var cols = U.Cols("*", "*", "*");
-            cols.Margin = new Thickness(-6, 0, -6, 0);
-            for (int gi = 0; gi < groups.Length; gi++)
-            {
-                var col = new StackPanel();
-                col.Children.Add(U.T(groups[gi].title, "Overline").M(8, 8, 0, 2));
-                foreach (var s in groups[gi].items) col.Children.Add(s);
-                cols.Children.Add(col.Col(gi));
-            }
-            root.Children.Add(cols);
-            Anim.Stagger(cols, 40, 120);
-        }
-
         // ─────────── Активность + слово дня ───────────
         var bottom = U.Cols("*", "16", "340");
         bottom.Margin = new Thickness(0, 28, 0, 0);
@@ -209,17 +167,6 @@ public sealed class HomePage : UserControl, IPage
         Anim.CountUp(num, value);
         var sp = U.Stack(U.T(label, "Muted", 12), U.Row(6, num, U.T(unit, "Muted", 12).CenterV().M(0, 6, 0, 0)).M(0, 2, 0, 0));
         return new Border { Classes = { "Card" }, Child = sp, Margin = new Thickness(6), Padding = new Thickness(16, 12, 16, 12) };
-    }
-
-    static Border Section(string icon, string title, string sub, string key)
-    {
-        var g = U.Cols("auto", "*");
-        g.Children.Add(Art.Icon(icon, 40).CenterV());
-        g.Children.Add(U.Stack(U.T(title, "H3", 14), U.T(sub, "Muted", 12)).CenterV().M(12, 0, 0, 0).Col(1));
-        var card = new Border { Classes = { "Card" }, Child = g, Margin = new Thickness(6), Padding = new Thickness(16, 12, 16, 12), Cursor = Cursors.Hand };
-        Hover(card);
-        card.OnClick(() => { if (key == "radicals") Shell.Open(new RadicalsPage()); else Shell.Go(key); });
-        return card;
     }
 
     /// <summary>Лёгкий подъём карточки и подсветка рамки при наведении (только трансформация, без перерасчёта layout).</summary>
