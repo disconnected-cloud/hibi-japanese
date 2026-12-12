@@ -40,6 +40,25 @@ public partial class MainView
                 Environment.Exit(0);
             });
         }
+        // --vvwav <папка> "фраза1|фраза2" — японские фразы голосом VOICEVOX в WAV (озвучка роликов); рядом credits.txt
+        int vv = Array.IndexOf(args, "--vvwav");
+        if (vv > 0 && vv + 2 < args.Length)
+        {
+            var dir = args[vv + 1]; var texts = args[vv + 2].Split('|');
+            ProgressStore.ReadOnly = true;
+            Task.Run(() =>
+            {
+                // 4-й аргумент — номер стиля; иначе первый установленный чёткий женский голос
+                var ids = Voicevox.InstalledStyles().Select(x => x.Id).ToHashSet();
+                uint style = vv + 3 < args.Length && uint.TryParse(args[vv + 3], out var st) ? st
+                    : new uint[] { 8, 30, 14, 16, 2, 29, 10, 20, 46, 23 }.FirstOrDefault(ids.Contains, Voicevox.PickStyle(false));
+                for (int i = 0; i < texts.Length; i++)
+                    if (Voicevox.Synthesize(texts[i], style, 0.95) is { } wav) System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, $"vv_{i}.wav"), wav);
+                var who = Voicevox.InstalledStyles().FirstOrDefault(x => x.Id == style);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "credits.txt"), $"VOICEVOX:{who?.Character} (style {style})");
+                Environment.Exit(0);
+            });
+        }
         int id = Array.IndexOf(args, "--idle");
         if (id > 0 && id + 1 < args.Length)
         {

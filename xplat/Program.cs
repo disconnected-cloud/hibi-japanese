@@ -29,7 +29,7 @@ static class Program
             catch (Exception e) { Console.Error.WriteLine(e); return 1; }
         }
         // Служебные режимы проверки интерфейса (CI) работают только на чтение и запускаются друг за другом — им мьютекс не нужен
-        bool tool = args.Any(a => a is "--snap" or "--cliptest" or "--perf" or "--rerender" or "--rutts");
+        bool tool = args.Any(a => a is "--snap" or "--cliptest" or "--perf" or "--rerender" or "--rutts" or "--vvwav");
         if (!tool)
         {
             // перезапуск из настроек: прежняя копия ещё закрывается — ждём её, а не показываем её окно
