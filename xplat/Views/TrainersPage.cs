@@ -266,7 +266,7 @@ public sealed class TrainersPage : UserControl, IPage
     public void OnShown()
     {
         var root = new StackPanel();
-        root.Children.Add(U.Header("練", "Тренажёры и игры", "Игры, план на день, работа над ошибками и упражнения на грамматику, счёт и слух.", art: "coach"));
+        root.Children.Add(U.Header("練", "Тренажёры и игры", "Игры, работа над ошибками и упражнения на грамматику, счёт и слух. План на сегодня — кнопка «Учиться» на главной.", art: "coach"));
 
         // упражнения по смыслу: слух и речь, письмо и чтение, грамматика и счёт
         var listen = Group(
@@ -306,7 +306,6 @@ public sealed class TrainersPage : UserControl, IPage
         games.Children.Add(Game("sparkle", "Найди пару", "Мемори: открой карточки и запомни", "memory", () => Shell.Open(new MemoryGame())));
         games.Children.Add(Game("flame", "Спринт 60 секунд", "Верно или нет — как можно быстрее", "sprint", () => Shell.Open(new SprintGame())));
         root.Children.Add(games);
-        root.Children.Add(PlanCard().M(0, 24, 0, 0));
         root.Children.Add(U.T("Упражнения", "H2").M(0, 26, 0, 4));
         root.Children.Add(U.T("Каждое — 5–10 минут. Ошибки попадают в тетрадь и вернутся на повторении.", "Muted").M(0, 0, 0, 6));
         foreach (var (title, icon, g) in new[] { ("Слух и речь", "headphones", listen), ("Письмо и чтение", "write", write), ("Грамматика и счёт", "grammar", grammar), ("Живая практика", "quest", live) })
@@ -358,83 +357,6 @@ public sealed class TrainersPage : UserControl, IPage
         HomePage.Hover(card);
         card.OnClick(() => { Shell.Main.PendingExpand = card; go(); });
         return card;
-    }
-
-    // ─────────── План на сегодня ───────────
-    static string PlanKey(int i) => $"plan:{DateTime.Today:yyyy-MM-dd}:{i}";
-
-    /// <summary>«Урок дня»: запускает первый невыполненный пункт плана. false — план уже выполнен.</summary>
-    public static bool NextPlanStep()
-    {
-        var items = PlanItems();
-        for (int i = 0; i < items.Count; i++)
-            if (!ProgressStore.P.Flags.Contains(PlanKey(i)))
-            {
-                // нечего повторять — пункт засчитывается сам, идём дальше
-                if (items[i].title == "Повторение" && !ProgressStore.P.Cards.Values.Any(c => c.Due <= DateTime.Now)) { ProgressStore.P.Flags.Add(PlanKey(i)); continue; }
-                ProgressStore.P.Flags.Add(PlanKey(i)); ProgressStore.Notify();
-                items[i].go();
-                return true;
-            }
-        return false;
-    }
-
-
-    static List<(string title, string sub, Action go)> PlanItems()
-    {
-        var p = ProgressStore.P;
-        int due = p.Cards.Count(kv => kv.Value.Due <= DateTime.Now);
-        var unit = Course.Current;
-        var items = new List<(string title, string sub, Action go)>
-        {
-            ("Повторение", due > 0 ? $"{Math.Min(due, 30)} карточек по расписанию" : "Всё повторено", () => Shell.Go("review")),
-            ("Новые слова", "5 слов уровня " + p.Level, () =>
-            {
-                var fresh = Db.Words.Where(w => w.Level == p.Level && ProgressStore.Card(w.Id) == null).Take(5).ToList();
-                if (fresh.Count > 0) Shell.Open(LearnSession.Words("Новые слова", fresh));
-            }),
-            ("Шаг пути", $"Юнит {unit.Num}: {unit.Title}", () => Shell.Open(new UnitPage(unit))),
-            ("Говорение", "Одна фраза вслух с проверкой", () => Shell.Open(new SpeechLessonPage(Db.SpeechLessons[DateTime.Today.DayOfYear % Db.SpeechLessons.Length]))),
-            (DateTime.Today.DayOfYear % 2 == 0 ? "Спряжение" : "Счётные слова", "Тренажёр дня", () => Shell.Open(DateTime.Today.DayOfYear % 2 == 0 ? Conj.Quiz() : Counters.Quiz())),
-        };
-        if (Mistakes.Count > 0) items.Insert(1, ("Ошибки", $"{Math.Min(Mistakes.Count, 15)} на исправление", () => { var q = MistakesQuiz(); if (q != null) Shell.Open(q); }));
-        items.Add(("Игра", "Закрепи слова в игре", (Action)(() => Shell.Open((DateTime.Today.DayOfYear % 3) switch { 0 => new MatchRushGame(), 1 => (Control)new WordBuilderGame(), _ => new ListenCatchGame() }))));
-        return items;
-    }
-
-    public static Border PlanCard()
-    {
-        var p = ProgressStore.P;
-        var items = PlanItems();
-        var sp = new StackPanel();
-        int done = Enumerable.Range(0, items.Count).Count(i => p.Flags.Contains(PlanKey(i)));
-        var title = U.Stack(U.T("ПЛАН НА СЕГОДНЯ", "Overline"), U.T(done == items.Count ? "План выполнен! お疲れ様！" : $"Выполнено {done} из {items.Count} · ~15 минут", "H3", 16).M(0, 4, 0, 0));
-        var bar = new ProgressBar { Width = 120, Maximum = items.Count, Value = done, VerticalAlignment = VerticalAlignment.Center };
-        if (Shell.Compact) { bar.Width = double.NaN; bar.MinWidth = 0; }
-        var head = U.Cols("*", "auto");
-        if (Shell.Compact) { sp.Children.Add(title); head.Margin = new Thickness(0, 12, 0, 4); head.Children.Add(bar); } // телефон: полоска под заголовком на всю ширину
-        else head.Children.Add(title);
-        head.Children.Add(U.Row(12, Shell.Compact ? new Border() : bar,
-            done < items.Count ? U.Btn("Следующий шаг", () => NextPlanStep(), "Primary", "") : new Border()).Col(1));
-        sp.Children.Add(head);
-        for (int i = 0; i < items.Count; i++)
-        {
-            int idx = i;
-            bool ok = p.Flags.Contains(PlanKey(i));
-            var row = U.Cols("auto", "*", "auto");
-            row.Margin = new Thickness(0, 10, 0, 0);
-            row.Children.Add(new Border
-            {
-                Width = 24, Height = 24, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(ok ? 0 : 1.5), BorderBrush = U.B("StrokeStrong"),
-                Background = ok ? U.B("Good") : Brushes.Transparent,
-                Child = ok ? new TextBlock { Text = "", FontFamily = U.R<FontFamily>("Icons"), FontSize = 12, Foreground = U.B("Bg"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } : null,
-            }.CenterV());
-            row.Children.Add(U.Stack(U.T(items[i].title, "H3", 14, U.B(ok ? "Muted" : "Text")), U.T(items[i].sub, "Muted", 12)).M(12, 0, 0, 0).Col(1));
-            var go = items[i].go;
-            row.Children.Add(U.Btn(ok ? "Ещё раз" : "Начать", () => { p.Flags.Add(PlanKey(idx)); ProgressStore.Notify(); go(); }, ok ? "Ghost" : "").CenterV().Col(2));
-            sp.Children.Add(row);
-        }
-        return U.Card(sp, Shell.Compact ? new Thickness(16) : new Thickness(22));
     }
 
     // ─────────── Ошибки ───────────
