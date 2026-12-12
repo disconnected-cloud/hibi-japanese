@@ -235,6 +235,10 @@ public sealed class PathPage : UserControl, IPage
 {
     public string Title => "Путь обучения";
 
+    // раскрытые главы — на время работы программы; по умолчанию раскрыта только глава с текущим юнитом
+    static readonly HashSet<int> Opened = new(), Closed = new();
+    static int _scrolledTo;
+
     public void OnShown()
     {
         var root = new StackPanel { MaxWidth = 860 };
@@ -243,29 +247,67 @@ public sealed class PathPage : UserControl, IPage
         root.Children.Add(U.Header("道", "Путь обучения", $"Пройдено {done} из {units.Length} юнитов. В каждом — сначала теория, потом практика."));
 
         var current = Course.Current;
-        // сразу — юниты до текущего и чуть дальше, остальное достраивается после первого кадра
-        int now = Math.Max(8, Array.IndexOf(units, current) + 4);
-        var later = new List<Func<Control>>();
-        string? lastLevel = null;
+        Control? currentRow = null;
+        // главы — подряд идущие юниты одного уровня (разговорные юниты N5 после N4 — отдельная глава)
         var seen = new HashSet<string>();
-        for (int i = 0; i < units.Length; i++)
+        int start = 0;
+        while (start < units.Length)
         {
-            var u = units[i];
-            int k = i;
-            if (u.Level != lastLevel)
+            int end = start;
+            while (end + 1 < units.Length && units[end + 1].Level == units[start].Level) end++;
+            var chapter = units[start..(end + 1)];
+            string name = seen.Add(chapter[0].Level) ? GrammarPage.LevelName(chapter[0].Level) : $"{chapter[0].Level} · разговорная практика";
+            bool hasCurrent = chapter.Contains(current);
+            int key = start;
+            bool open = Opened.Contains(key) || (hasCurrent && !Closed.Contains(key));
+            int cdone = chapter.Count(Course.Complete);
+            bool lastChapter = end == units.Length - 1;
+
+            var rows = new StackPanel { IsVisible = open };
+            void Fill()
             {
-                // уровень уже встречался (разговорные юниты N5 после N4) — не «основы» второй раз, а практика
-                string name = seen.Add(u.Level) ? GrammarPage.LevelName(u.Level) : $"{u.Level} · разговорная практика";
-                Control Head() => U.T(name.ToUpperInvariant(), "Overline").M(54, k == 0 ? 0 : 18, 0, 10);
-                if (i < now) root.Children.Add(Head()); else later.Add(Head);
-                lastLevel = u.Level;
+                if (rows.Children.Count > 0) return;
+                for (int i = 0; i < chapter.Length; i++)
+                {
+                    var row = UnitRow(chapter[i], chapter[i] == current, i == chapter.Length - 1 && lastChapter);
+                    if (chapter[i] == current) currentRow = row;
+                    rows.Children.Add(row);
+                }
             }
-            Control Row() => UnitRow(u, u == current, k == units.Length - 1);
-            if (i < now) root.Children.Add(Row()); else later.Add(Row);
+            if (open) Fill();
+
+            var chevron = Art.Glyph("next", 11, U.B("Muted")).Also(g => { g.RenderTransformOrigin = RelativePoint.Center; g.RenderTransform = new RotateTransform(open ? 90 : 0); });
+            var head = U.Cols("auto", "*", "auto");
+            head.Children.Add(new Border
+            {
+                Width = 32, Height = 32, CornerRadius = new CornerRadius(10), Background = U.B(cdone == chapter.Length ? "GoodSoft" : hasCurrent ? "AccentSoft" : "Surface2"),
+                Child = U.T(chapter[0].Level, "H3", 12, U.B(cdone == chapter.Length ? "Good" : hasCurrent ? "Accent" : "Muted")).Center().CenterV(),
+            });
+            head.Children.Add(U.Stack(U.T(name, "H3", 15), U.T(cdone == chapter.Length ? $"Пройдено · {chapter.Length} {MainView.Plural(chapter.Length, "юнит", "юнита", "юнитов")}" : $"{cdone} из {chapter.Length} {MainView.Plural(chapter.Length, "юнита", "юнитов", "юнитов")}", "Muted", 12.5)).CenterV().M(14, 0, 10, 0).Col(1));
+            head.Children.Add(U.Row(12, new ProgressBar { Width = 110, MinWidth = 0, Height = 4, Maximum = chapter.Length, Value = cdone, Foreground = U.B(cdone == chapter.Length ? "Good" : "Accent") }.CenterV().DesktopOnly(), chevron.CenterV()).CenterV().Col(2));
+            var headCard = new Border { Classes = { "Card" }, Padding = new Thickness(14, 12, 16, 12), Margin = new Thickness(0, 6, 0, 6), Child = head, Cursor = Cursors.Hand };
+            if (hasCurrent) headCard.BorderBrush = U.B("AccentSoft");
+            HomePage.Hover(headCard);
+            headCard.OnClick(() =>
+            {
+                bool now = !rows.IsVisible;
+                if (now) { Fill(); Opened.Add(key); Closed.Remove(key); } else { Opened.Remove(key); Closed.Add(key); }
+                rows.IsVisible = now;
+                chevron.RenderTransform = new RotateTransform(now ? 90 : 0);
+            });
+            root.Children.Add(headCard);
+            root.Children.Add(rows);
+            start = end + 1;
         }
         Anim.Stagger(root, 30, 0, 30);
-        U.Deferred(root, later);
         Content = U.Page(new Grid { Children = { root } }.Also(g => root.HorizontalAlignment = HorizontalAlignment.Center));
+        // первый показ (или текущий юнит сменился) — к текущему юниту; при возврате «Назад» прокрутку восстанавливает оболочка
+        if (currentRow != null && _scrolledTo != current.Id)
+        {
+            _scrolledTo = current.Id;
+            var target = currentRow;
+            Dispatcher.UIThread.Post(() => target.BringIntoView(new Rect(0, -120, target.Bounds.Width, target.Bounds.Height + 240)), DispatcherPriority.Loaded);
+        }
     }
 
     static Control UnitRow(CourseUnit u, bool current, bool last)
@@ -284,9 +326,10 @@ public sealed class PathPage : UserControl, IPage
             BorderBrush = U.B(unlocked ? "StrokeStrong" : "Stroke"), BorderThickness = new Thickness(complete || current ? 0 : 1),
             Child = new TextBlock
             {
-                Text = complete ? "桜" : unlocked ? u.Id.ToString() : "",
-                FontFamily = U.R<FontFamily>(complete ? "JpSerif" : !unlocked ? "Icons" : "UiFont"),
-                FontSize = complete ? 15 : !unlocked ? 12 : 13, FontWeight = FontWeights.SemiBold,
+                // у каждого юнита свой иероглиф — тот же, что на обложке поста
+                Text = unlocked ? TgCover.Glyph(u) : "",
+                FontFamily = U.R<FontFamily>(unlocked ? "JpSerif" : "Icons"),
+                FontSize = unlocked ? 15 : 12, FontWeight = FontWeights.SemiBold,
                 Foreground = complete || current ? new SolidColorBrush(Color.FromRgb(0x14, 0x10, 0x12)) : U.B("Muted"),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             },
@@ -298,19 +341,23 @@ public sealed class PathPage : UserControl, IPage
         // действия — одной строкой: на узком экране она целиком уходит под название, а не по кнопке на строку
         var acts = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
         // название переносится: длинное («Как устроен японский») на телефоне заезжало под кнопку «Начать»
-        var sub = U.T(complete ? "Пройдено" : unlocked ? $"{d} из {t} шагов" : "Откроется после предыдущего юнита", "Muted", 12.5).M(0, 3, 0, 0);
+        var sub = U.T($"Юнит {u.Num} · " + (complete ? "пройден" : unlocked ? $"{d} из {t} шагов" : "откроется после предыдущего"), "Muted", 12.5).M(0, 3, 0, 0);
         sub.TextWrapping = TextWrapping.Wrap;
         info.Children.Add(U.Stack(
             U.T(u.Title, "H3", 15.5, U.B(unlocked ? "Text" : "Faint")).Also(x => x.TextWrapping = TextWrapping.Wrap),
             ProgressStore.P.TgPublished.Contains(u.Id) ? U.Row(8, sub, U.Pill("в канале", U.B("AccentSoft"), U.B("Accent")).M(0, 3, 0, 0)) : sub).CenterV());
         if (current && unlocked) acts.Children.Add(U.Btn(d == 0 ? "Начать" : "Продолжить", () => Shell.Open(new UnitPage(u)), "Primary").CenterV().M(Shell.Compact ? 0 : 10, 0, 0, 0));
         else if (unlocked) acts.Children.Add(new ProgressBar { Width = 90, MinWidth = 0, Maximum = t, Value = d, Height = 4, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), Foreground = U.B(complete ? "Good" : "Accent") });
-        // пост для канала — у каждого юнита, даже закрытого: публиковать можно в своём темпе, не проходя курс
+        // пост для канала — у каждого юнита, даже закрытого, но только у автора канала (бот подключён или посты уже были);
+        // остальным кнопка на каждой строке лишняя — пост открывается со страницы юнита
+        if (TgBot.Configured || ProgressStore.P.TgPublished.Count > 0)
+        {
         var tg = new Button { Content = Art.MonoIcon("telegram", 15, U.B(ProgressStore.P.TgPublished.Contains(u.Id) ? "Accent" : "Muted")), Classes = { "IconButton" }, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }
             .Tip($"Пост для Telegram: юнит {u.Num}");
         Avalonia.Automation.AutomationProperties.SetName(tg, $"Пост для Telegram: юнит {u.Num}");
         tg.Click += (_, e) => { e.Handled = true; Shell.Open(new TgPostPage(u)); };
         acts.Children.Add(tg);
+        }
         info.Children.Add(acts.Col(1));
 
         var card = new Border

@@ -445,6 +445,7 @@ public partial class MainView
                         System.IO.File.WriteAllBytes(System.IO.Path.Combine(Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? ".", $"words-{cu.Num:00}-{i + 1}.png"), png);
                 break;
             case "pathroot": NavigateRoot("path"); break;
+            case "pathtop": typeof(PathPage).GetField("_scrolledTo", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.SetValue(null, Course.Current.Id); NavigateRoot("path"); break; // путь без прокрутки к текущему юниту — видны заголовки глав
             case "rubrics": Push(new TgRubricsPage()); break;
             case "rubricsquiz": { var rp = new TgRubricsPage(); typeof(TgRubricsPage).GetField("_kind", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(rp, "quiz"); Push(rp); break; }
             case "textserif": ProgressStore.P.ReaderSerif = true; ProgressStore.P.ReaderSize = 28; ProgressStore.P.ReaderGap = 12; Push(new TextPage(ReaderPage.Texts.First(t => t.Book != null))); break;
