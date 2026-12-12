@@ -119,12 +119,18 @@ public static class TgBot
     }
 
     /// <summary>Отправка сообщений по порядку (части длинного поста — с паузой, чтобы не упереться в ограничение частоты).
-    /// Картинки (обложка, таблица слов) идут перед текстом: одна — фото, несколько — альбомом.</summary>
-    public static async Task<Result> SendAsync(Config c, IReadOnlyList<string> htmlParts, CancellationToken ct = default, byte[]? coverPng = null, IReadOnlyList<byte[]>? tablePngs = null)
+    /// Картинки (обложка, таблица слов) идут перед текстом: одна — фото, несколько — альбомом.
+    /// glue — короткий пост (одно сообщение до 1024 знаков) уходит подписью к альбому: картинки и текст одним постом.</summary>
+    public static async Task<Result> SendAsync(Config c, IReadOnlyList<string> htmlParts, CancellationToken ct = default, byte[]? coverPng = null, IReadOnlyList<byte[]>? tablePngs = null, bool glue = false)
     {
         var photos = new List<byte[]>();
         if (coverPng != null) photos.Add(coverPng);
         if (tablePngs != null) photos.AddRange(tablePngs);
+        if (glue && photos.Count > 0 && htmlParts.Count == 1)
+        {
+            var g = await PhotosAsync(c, photos.Take(AlbumMax).ToList(), ct, htmlParts[0]);
+            return g.ok ? new(true, "Опубликовано") : new(false, g.error);
+        }
         if (photos.Count > 0)
         {
             var r = await PhotosAsync(c, photos.Take(AlbumMax).ToList(), ct);
@@ -178,21 +184,30 @@ public static class TgBot
     }
 
     /// <summary>Картинки отдельным сообщением перед текстом поста: одна — sendPhoto, несколько — альбомом sendMediaGroup (multipart).</summary>
-    static async Task<(bool ok, string error)> PhotosAsync(Config c, IReadOnlyList<byte[]> pngs, CancellationToken ct)
+    static async Task<(bool ok, string error)> PhotosAsync(Config c, IReadOnlyList<byte[]> pngs, CancellationToken ct, string? captionHtml = null)
     {
         ProgressStore.EnsureNetworkAllowed();
         using var form = new MultipartFormDataContent();
         form.Add(new StringContent(c.Chat), "chat_id");
         form.Add(new StringContent(c.Silent ? "true" : "false"), "disable_notification");
         if (pngs.Count == 1)
+        {
             form.Add(Png(pngs[0]), "photo", "cover.png");
+            if (captionHtml != null) { form.Add(new StringContent(captionHtml), "caption"); form.Add(new StringContent("HTML"), "parse_mode"); }
+        }
         else
         {
             using var ms = new MemoryStream();
             using (var w = new Utf8JsonWriter(ms))
             {
                 w.WriteStartArray();
-                for (int i = 0; i < pngs.Count; i++) { w.WriteStartObject(); w.WriteString("type", "photo"); w.WriteString("media", $"attach://p{i}"); w.WriteEndObject(); }
+                for (int i = 0; i < pngs.Count; i++)
+                {
+                    w.WriteStartObject(); w.WriteString("type", "photo"); w.WriteString("media", $"attach://p{i}");
+                    // подпись первой картинки Telegram показывает под всем альбомом
+                    if (i == 0 && captionHtml != null) { w.WriteString("caption", captionHtml); w.WriteString("parse_mode", "HTML"); }
+                    w.WriteEndObject();
+                }
                 w.WriteEndArray();
             }
             form.Add(new StringContent(Encoding.UTF8.GetString(ms.ToArray())), "media");

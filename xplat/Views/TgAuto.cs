@@ -34,7 +34,7 @@ public static class TgAuto
             if (o.Cover) try { cover = TgCover.Png(u); } catch (Exception e) { CrashReport.Warn("Обложка поста", e); }
             List<byte[]>? table = null;
             if (o.WordsTable) try { table = TgWords.Pngs(u); } catch (Exception e) { CrashReport.Warn("Таблица слов", e); }
-            var r = await TgBot.SendAsync(c, parts, default, cover, table);
+            var r = await TgBot.SendAsync(c, parts, default, cover, table, glue: o.Style != "full");
             if (r.Ok)
             {
                 ProgressStore.P.TgPublished.Add(u.Id);

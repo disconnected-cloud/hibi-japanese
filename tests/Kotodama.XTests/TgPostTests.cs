@@ -7,7 +7,7 @@ namespace Kotodama.Tests;
 /// <summary>4.3: пост юнита для Telegram-канала — у каждого юнита, в пределах лимита, во всех форматах.</summary>
 public class TgPostTests
 {
-    static TgPostOptions All(string format = "tg", int max = 20) => new() { Format = format, MaxItems = max, Signature = "@kotodama_test" };
+    static TgPostOptions All(string format = "tg", int max = 20) => new() { Format = format, MaxItems = max, Signature = "@kotodama_test", Style = "full" };
 
     [Theory]
     [InlineData("tg")]
@@ -81,7 +81,7 @@ public class TgPostTests
     public void SwitchingOffSectionsRemovesThem()
     {
         var u = Db.Course[0];
-        var o = new TgPostOptions { Theory = false, Examples = false, Kana = false, Phrases = false, Quiz = false, Tags = false, Romaji = false };
+        var o = new TgPostOptions { Theory = false, Examples = false, Kana = false, Phrases = false, Quiz = false, Tags = false, Romaji = false, Style = "full" };
         var post = TgPost.Build(u, o);
         Assert.Empty(post.Sections);
         Assert.Empty(post.Footer);
@@ -94,7 +94,7 @@ public class TgPostTests
     {
         var u = Db.Course[0];
         var with = string.Join("\n", TgPost.Render(u, All("text")));
-        var without = string.Join("\n", TgPost.Render(u, new TgPostOptions { Format = "text", Romaji = false }));
+        var without = string.Join("\n", TgPost.Render(u, new TgPostOptions { Format = "text", Romaji = false, Style = "full" }));
         Assert.Contains("watashi", with);
         Assert.DoesNotContain("watashi", without);
     }
@@ -214,5 +214,20 @@ public class TgPostTests
                 }
             }
         Assert.True(missing <= runs / 20, $"без латиницы {missing} из {runs}");
+    }
+
+    [Fact]
+    public void ShortPostFitsPhotoCaptionInEveryUnit()
+    {
+        var o = new TgPostOptions { Signature = "@kotodama_test" };   // по умолчанию — коротко
+        foreach (var u in Db.Course)
+        {
+            var msgs = TgPost.Split(TgPost.Build(u, o), u.Title);
+            Assert.Single(msgs);
+            Assert.True(TgPost.VisibleLength(msgs[0]) <= TgPost.CaptionLimit, $"юнит {u.Num}: {TgPost.VisibleLength(msgs[0])} знаков");
+            var text = TgPost.Render(msgs[0], "text");
+            Assert.Contains(u.Title, text);
+            Assert.Contains("#юнит" + u.Num, text);
+        }
     }
 }

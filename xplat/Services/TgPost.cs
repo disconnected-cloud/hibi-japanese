@@ -1,4 +1,5 @@
 using System.Text;
+using Matsubakira.Views;
 
 namespace Matsubakira.Services;
 
@@ -20,6 +21,7 @@ public sealed class TgPostOptions
     public bool WordsTable { get; set; } = true;          // и таблицу новых слов картинкой (кандзи · кана · латиница · перевод)
     public int MaxItems { get; set; } = 8;                 // слов, фраз, реплик, кандзи в разделе
     public string Format { get; set; } = "tg";             // tg — разметка Telegram, html — для ботов, text — без разметки
+    public string Style { get; set; } = "short";           // short — коротко, подписью к альбому; full — все разделы, отдельным текстом
     public string ExtraTags { get; set; } = "#японский #kotodama";
     public string Signature { get; set; } = "";            // подпись канала: «@my_channel» или «Японский каждый день»
 }
@@ -51,7 +53,103 @@ public static class TgPost
 
     // ─────────── Сборка ───────────
 
-    public static Post Build(CourseUnit u, TgPostOptions o)
+    /// <summary>Подпись к фото у ботов Telegram — не длиннее 1024 знаков: короткий пост уходит подписью к альбому.</summary>
+    public const int CaptionLimit = 1024;
+
+    public static Post Build(CourseUnit u, TgPostOptions o) => o.Style == "full" ? BuildFull(u, o) : BuildShort(u, o);
+
+    /// <summary>
+    /// Короткий пост: суть одной фразой, два главных правила, несколько слов, пример и вопрос со спойлером.
+    /// Не влезает в подпись к фото — убираем по шагу: слова, второе правило, пример, вопрос.
+    /// </summary>
+    public static Post BuildShort(CourseUnit u, TgPostOptions o)
+    {
+        Post p = null!;
+        for (int cut = 0; cut <= 6; cut++)
+        {
+            p = Short(u, o, cut);
+            if (VisibleLength(Split(p, u.Title)[0]) <= CaptionLimit - 16) break;
+        }
+        return p;
+    }
+
+    static string FirstSentence(string s, int max)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(s, @"^.+?[.!?](?=\s|$)");
+        var t = m.Success ? m.Value : s;
+        return t.Length <= max ? t : t[..max].TrimEnd(' ', ',', ';', '—') + "…";
+    }
+
+    static Post Short(CourseUnit u, TgPostOptions o, int cut)
+    {
+        var secs = new List<Section>();
+        string R(string s) => o.Romaji ? Reading.WithRomaji(s) : s;
+
+        // суть простыми словами (написана для каждого юнита), иначе — первая фраза теории
+        if (u.Simple.Length > 0)
+            secs.Add(new("💡", "Простыми словами", new() { Line.Of(P(R(cut >= 5 ? FirstSentence(u.Simple, 160) : u.Simple))) }));
+        else if (u.Theory.Length > 0)
+            secs.Add(new("💡", "Суть", new() { Line.Of(P(R(FirstSentence(u.Theory[0], cut >= 5 ? 110 : 200)))) }));
+
+        // главное: правила грамматики юнита, иначе знаки каны или кандзи
+        var main = new List<Line>();
+        int points = cut >= 3 ? 1 : 2;
+        foreach (var g in u.Steps.Where(s => s.T == "grammar" && s.Id >= 1 && s.Id <= Db.Grammar.Length).Select(s => Db.Grammar[s.Id - 1]))
+            foreach (var pt in g.Points)
+            {
+                if (main.Count >= points) break;
+                // в образце уже есть перевод («〜させてください — «позвольте мне»») — пояснение не нужно; иначе одна короткая фраза
+                var ex = pt.Pattern.Contains('—') || pt.Explain.Length == 0 ? "" : " — " + FirstSentence(pt.Explain, cut >= 4 || u.Simple.Length > 0 ? 70 : 110);
+                main.Add(Line.Of(P("📌 "), B(pt.Pattern), P(ex)));
+            }
+        if (main.Count == 0 && u.Steps.FirstOrDefault(s => s.T == "kana") is { } ks)
+            main.AddRange(KanaSection(ks).Lines.Take(points));
+        if (main.Count > 0) secs.Add(new("📐", "Главное", main));
+
+        // слова: новые слова юнита, иначе кандзи или фразы
+        int nw = Math.Max(2, 5 - cut);
+        var words = TgWords.Of(u).Take(nw).Select(w => Line.Of(new[] { P("▫️ "), B(w.Jp) }
+            .Concat(o.Romaji ? new[] { P(" "), I(w.Romaji) } : Array.Empty<Span>())
+            .Append(P(" — " + TgWords.Short(w.Ru))).ToArray())).ToList();
+        if (words.Count == 0)
+            words = u.Steps.Where(s => s.T == "kanji").SelectMany(s => KanjiOfStep(u, s).Take(Math.Min(nw, Math.Max(1, s.Count))))
+                .Take(nw).Select(k => Line.Of(P("▫️ "), B(k.Char), P(" — " + TgWords.Short(k.Ru)))).ToList();
+        if (words.Count == 0)
+            words = u.Steps.Where(s => s.T == "speech" && s.Id >= 1 && s.Id <= Db.SpeechLessons.Length)
+                .SelectMany(s => Db.SpeechLessons[s.Id - 1].Items).Take(Math.Min(nw, 3))
+                .Select(i => Line.Of(P("▫️ "), B(i.Jp), P(" — " + i.Ru))).ToList();
+        if (words.Count > 0) secs.Add(new("🗂", TgWords.Of(u).Count > 0 ? "Новые слова" : "Запомни", words));
+
+        if (cut < 4 && u.Examples.FirstOrDefault() is { } e)
+        {
+            var l = new List<Line> { Line.Of(B(e.Jp)) };
+            if (o.Romaji) l.Add(Line.Of(I(e.Romaji)));
+            l.Add(Line.Of(P("↳ " + e.Ru)));
+            secs.Add(new("✍️", "Пример", l));
+        }
+
+        if (o.Quiz && cut < 6)
+        {
+            var q = u.Steps.Where(s => s.T == "grammar" && s.Id >= 1 && s.Id <= Db.Grammar.Length)
+                .SelectMany(s => Db.Grammar[s.Id - 1].Quiz).FirstOrDefault();
+            var l = new List<Line>();
+            if (q != null)
+            {
+                l.Add(Line.Of(P("❓ "), B(q.Question), P(q.Ru.Length > 0 ? $" ({q.Ru})" : "")));
+                l.Add(Line.Of(P(string.Join(" / ", q.Options) + " → "), new Span(q.Answer, St.Spoiler)));
+            }
+            else if ((TgWords.Of(u).Skip(nw).FirstOrDefault() ?? TgWords.Of(u).FirstOrDefault()) is { } w)
+                l.Add(Line.Of(P("❓ Как перевести "), B(w.Jp), P("? → "), new Span(TgWords.Short(w.Ru), St.Spoiler)));
+            if (l.Count > 0) secs.Add(new("🧠", "Проверь себя", l));
+        }
+
+        var footer = new List<Line>();
+        if (o.Tags) footer.Add(Line.Of(P(($"#{u.Level} #юнит{u.Num} " + (o.ExtraTags ?? "").Trim()).Trim())));
+        if (!string.IsNullOrWhiteSpace(o.Signature)) footer.Add(Line.Of(P(o.Signature.Trim())));
+        return new Post($"Юнит {u.Num} · {u.Level}", secs, footer);
+    }
+
+    public static Post BuildFull(CourseUnit u, TgPostOptions o)
     {
         var secs = new List<Section>();
         if (o.Theory && u.Theory.Length > 0)

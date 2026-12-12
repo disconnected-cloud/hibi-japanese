@@ -420,6 +420,10 @@ public partial class MainView
             case "tgpost": Push(new TgPostPage(Db.Course[12])); break;
             case "tgpost1": Push(new TgPostPage(Db.Course[0])); break;
             case "tgpostw": Push(new TgPostPage(Db.Course[7])); break;
+            case "tgshorttxt": // KOTODAMA_OUT=файл — короткие посты всех юнитов текстом
+                System.IO.File.WriteAllText(Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? "short.txt",
+                    string.Join("\n\n=====\n\n", Db.Course.Select(cu => TgPost.Render(cu, new TgPostOptions { Format = "text" })[0])));
+                break;
             case "tgpostre": // перестроить страницу несколько раз подряд, как кнопки «Настроить», «Отмена», «→»
             {
                 var tp = new TgPostPage(Db.Course[7]); Push(tp);

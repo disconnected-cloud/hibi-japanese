@@ -197,7 +197,7 @@ public sealed class TgPostPage : UserControl, IPage
             if (O.Cover) try { cover = TgCover.Png(_u); } catch (Exception e) { CrashReport.Warn("Обложка поста", e); }
             List<byte[]>? table = null;
             if (O.WordsTable) try { table = TgWords.Pngs(_u); } catch (Exception e) { CrashReport.Warn("Таблица слов", e); }
-            var r = await TgBot.SendAsync(c, parts, default, cover, table);
+            var r = await TgBot.SendAsync(c, parts, default, cover, table, glue: O.Style != "full");
             if (!r.Ok) { Shell.Toast("Не опубликовано: " + r.Message, "!"); return; }
             ProgressStore.P.TgPublished.Add(_u.Id);
             ProgressStore.Notify();
@@ -394,6 +394,19 @@ public sealed class TgPostPage : UserControl, IPage
     Control Settings()
     {
         var sp = new StackPanel();
+        sp.Children.Add(U.T("ПОСТ", "Overline").M(0, 0, 0, 8));
+        var style = new WrapPanel();
+        foreach (var (key, name) in new[] { ("short", "Коротко"), ("full", "Подробно") })
+        {
+            var rb = new RadioButton { Classes = { "ChipRadio" }, Content = name, GroupName = "tgstyle", IsChecked = (O.Style == "full") == (key == "full"), Margin = new Thickness(0, 0, 6, 6) };
+            rb.IsCheckedChanged += (_, _) => { if (rb.IsChecked == true && O.Style != key) { O.Style = key; ProgressStore.Notify(); OnShown(); } };
+            style.Children.Add(rb);
+        }
+        sp.Children.Add(style);
+        sp.Children.Add(U.T(O.Style == "full"
+            ? "Все разделы юнита. Бот пришлёт альбом картинок, а текст — следующим сообщением (подпись к фото у Telegram — до 1024 знаков)."
+            : "Суть, главное правило, слова, пример и вопрос — подписью к альбому: картинки и текст одним постом.", "Muted", 12)
+            .Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 2, 0, 14));
         sp.Children.Add(U.T("ФОРМАТ", "Overline").M(0, 0, 0, 8));
         var fmt = new WrapPanel();
         var help = U.T(FormatHelp(O.Format), "Muted", 12).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 2, 0, 0);
@@ -409,28 +422,29 @@ public sealed class TgPostPage : UserControl, IPage
         sp.Children.Add(U.T("РАЗДЕЛЫ", "Overline").M(0, 18, 0, 2));
         // в списке только разделы, которые в этом юните есть: пустые переключатели только путают
         var kinds = _u.Steps.Select(s => s.T).ToHashSet();
+        bool full = O.Style == "full";   // у короткого поста разделы выбираются сами
         void Sw(string text, bool on, Action<bool> set, bool show = true) { if (show) sp.Children.Add(U.Switch(text, on, v => { set(v); Changed(); })); }
-        Sw("Теория", O.Theory, v => O.Theory = v, _u.Theory.Length > 0);
-        Sw("Примеры", O.Examples, v => O.Examples = v, _u.Examples.Length > 0);
-        Sw("Знаки каны", O.Kana, v => O.Kana = v, kinds.Contains("kana"));
-        Sw("Грамматика", O.Grammar, v => O.Grammar = v, kinds.Contains("grammar"));
-        Sw("Слова темы", O.Words, v => O.Words = v, kinds.Contains("words"));
-        Sw("Кандзи", O.Kanji, v => O.Kanji = v, kinds.Contains("kanji"));
-        Sw("Фразы для говорения", O.Phrases, v => O.Phrases = v, kinds.Contains("speech"));
-        Sw("Диалог", O.Dialog, v => O.Dialog = v, kinds.Contains("dialog"));
+        Sw("Теория", O.Theory, v => O.Theory = v, _u.Theory.Length > 0 && full);
+        Sw("Примеры", O.Examples, v => O.Examples = v, _u.Examples.Length > 0 && full);
+        Sw("Знаки каны", O.Kana, v => O.Kana = v, kinds.Contains("kana") && full);
+        Sw("Грамматика", O.Grammar, v => O.Grammar = v, kinds.Contains("grammar") && full);
+        Sw("Слова темы", O.Words, v => O.Words = v, kinds.Contains("words") && full);
+        Sw("Кандзи", O.Kanji, v => O.Kanji = v, kinds.Contains("kanji") && full);
+        Sw("Фразы для говорения", O.Phrases, v => O.Phrases = v, kinds.Contains("speech") && full);
+        Sw("Диалог", O.Dialog, v => O.Dialog = v, kinds.Contains("dialog") && full);
         Sw("«Проверь себя» со спойлером", O.Quiz, v => O.Quiz = v);
         Sw("Латиница под японским", O.Romaji, v => O.Romaji = v);
         Sw("Хэштеги", O.Tags, v => O.Tags = v);
 
-        sp.Children.Add(U.T("СЛОВ, ФРАЗ И РЕПЛИК В РАЗДЕЛЕ", "Overline").M(0, 18, 0, 8));
         var cnt = new WrapPanel();
+        if (full) sp.Children.Add(U.T("СЛОВ, ФРАЗ И РЕПЛИК В РАЗДЕЛЕ", "Overline").M(0, 18, 0, 8));
         foreach (var n in new[] { 5, 8, 12, 20 })
         {
             var rb = new RadioButton { Classes = { "ChipRadio" }, Content = n.ToString(), GroupName = "tgmax", IsChecked = O.MaxItems == n, Margin = new Thickness(0, 0, 6, 6) };
             rb.IsCheckedChanged += (_, _) => { if (rb.IsChecked == true) { O.MaxItems = n; Changed(); } };
             cnt.Children.Add(rb);
         }
-        sp.Children.Add(cnt);
+        if (full) sp.Children.Add(cnt);
 
         sp.Children.Add(U.T("ХЭШТЕГИ", "Overline").M(0, 14, 0, 6));
         sp.Children.Add(Box(O.ExtraTags, "#японский #kotodama", v => O.ExtraTags = v));
@@ -499,7 +513,8 @@ public sealed class TgPostPage : UserControl, IPage
             int k = i;
             int len = TgPost.VisibleLength(msgs[i]);
             var head = U.Cols("*", "auto");
-            head.Children.Add(U.T(msgs.Count > 1 ? $"СООБЩЕНИЕ {i + 1} ИЗ {msgs.Count} · {len:N0} / {TgPost.Limit:N0}" : $"{len:N0} / {TgPost.Limit:N0} ЗНАКОВ", "Overline").CenterV());
+            head.Children.Add(U.T(O.Style != "full" && msgs.Count == 1 ? $"ПОДПИСЬ К АЛЬБОМУ · {len:N0} / {TgPost.CaptionLimit:N0} ЗНАКОВ"
+                : msgs.Count > 1 ? $"СООБЩЕНИЕ {i + 1} ИЗ {msgs.Count} · {len:N0} / {TgPost.Limit:N0}" : $"{len:N0} / {TgPost.Limit:N0} ЗНАКОВ", "Overline").CenterV());
             head.Children.Add(U.Btn("Скопировать", () => Copy(this, texts[k], msgs.Count > 1 ? $"Сообщение {k + 1} скопировано — вставь в канал" : "Пост скопирован — вставь в канал"), "Primary", "").Col(1));
             _preview.Children.Add(head.M(0, i == 0 ? 0 : 18, 0, 8));
             _preview.Children.Add(Bubble(msgs[i]));

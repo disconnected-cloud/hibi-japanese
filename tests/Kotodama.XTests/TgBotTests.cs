@@ -149,6 +149,17 @@ public class TgBotTests
     }
 
     [Fact]
+    public async Task ShortPostIsGluedToAlbumAsCaption()
+    {
+        using var api = new FakeApi();
+        var png = new byte[] { 0x89, 0x50, 0x4E, 0x47 };
+        var r = await WithApi(api, () => TgBot.SendAsync(new TgBot.Config(Token, "@my_channel", false), new[] { "<b>Юнит 8</b>" }, default, png, new[] { png }, glue: true));
+        Assert.True(r.Ok, r.Message);
+        Assert.Equal(new[] { "sendMediaGroup" }, api.Calls.Select(c => c.method));   // без отдельного сообщения с текстом
+        Assert.Contains("\"caption\"", api.LastForm);
+    }
+
+    [Fact]
     public async Task WordsTableAloneIsPublishedWithoutText()
     {
         using var api = new FakeApi();
