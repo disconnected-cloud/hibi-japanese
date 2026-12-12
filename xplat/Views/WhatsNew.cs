@@ -10,7 +10,7 @@ namespace Matsubakira.Views;
 /// <summary>«Что нового» — один раз после обновления до новой версии (не новичкам: им хватает знакомства).</summary>
 public static class WhatsNew
 {
-    const string Flag = "whatsnew-1.0";
+    const string Flag = "whatsnew-1.1";
 
     /// <summary>Телефон: прошлый APK был 2.1 — рассказываем обо всём, что пришло с тех пор, без функций компьютера.</summary>
     static readonly (string icon, string title, string text, Func<Control>? open)[] PhoneItems =
