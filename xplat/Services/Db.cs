@@ -55,6 +55,8 @@ public sealed record Quest(string Id, string Title, string Level, string Emoji, 
 public sealed record CourseUnit(int Id, string Title, string Level, string[] Theory, Example[] Examples, CourseStep[] Steps)
 {
     public int Num { get; set; }
+    /// <summary>Суть юнита простыми словами — одна-две фразы для короткого поста.</summary>
+    public string Simple { get; init; } = "";
 }
 
 /// <summary>Учебные материалы из встроенных JSON. Грузятся один раз, лениво и потокобезопасно.</summary>
@@ -292,7 +294,7 @@ public static class Db
                 u.GetProperty("steps").EnumerateArray().Select(s => new CourseStep(
                     Str(s, "t"), Str(s, "title") is { Length: > 0 } t ? t : null, Str(s, "script"),
                     s.TryGetProperty("rows", out var r) ? r.EnumerateArray().Select(x => x.GetInt32()).ToArray() : null,
-                    Str(s, "group") is { Length: > 0 } g ? g : null, Int(s, "id"), Str(s, "topic"), Str(s, "level"), Int(s, "count"))).ToArray()),
+                    Str(s, "group") is { Length: > 0 } g ? g : null, Int(s, "id"), Str(s, "topic"), Str(s, "level"), Int(s, "count"))).ToArray()) { Simple = Str(u, "simple") },
                 Int(u, "after")));
         var order = units.Where(x => x.after == 0).Select(x => x.u).ToList();
         // вставляем по цепочке: юнит после 14, затем следующий «after: 14» встаёт уже за ним
