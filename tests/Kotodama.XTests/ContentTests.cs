@@ -91,5 +91,24 @@ public class DictSizeTests
         Assert.Contains(r, e => e.Kana == "いぬ");
         Assert.NotNull(Matsubakira.Services.JDict.Lookup("猫"));
     }
+
+    [Theory]
+    [InlineData("行きました。", "行く", 5)]
+    [InlineData("行って見る", "行く", 3)]
+    [InlineData("食べませんでした", "食べる", 8)]
+    [InlineData("美味しかったです", "美味しい", 6)]
+    [InlineData("優しくて", "優しい", 4)]
+    [InlineData("行きたいと", "行く", 4)]
+    [InlineData("読んだ本", "読む", 3)]
+    [InlineData("学生です", "学生", 2)]
+    public async Task OwnTextFindsDictionaryForm(string text, string lemma, int len)
+    {
+        // «Свой текст»: изменённая форма — одно слово в словарной форме, а не кандзи + хвост каны
+        await Matsubakira.Services.JDict.LoadAsync();
+        var (l, e, form) = Matsubakira.Services.JDict.LongestLemma(text, 0);
+        Assert.NotNull(e);
+        Assert.Equal(lemma, form);
+        Assert.Equal(len, l);
+    }
 }
 

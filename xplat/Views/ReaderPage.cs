@@ -211,20 +211,8 @@ public sealed class ReaderPage : UserControl, IPage
 
         // Свой текст
         var box = new TextBox { FontSize = 16, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 90, FontFamily = U.R<FontFamily>("JpFont") };
-        var own = U.Stack(U.T("Свой текст", "H3", 15), U.T("Вставь японский текст или ссылку на статью (например, NHK News Web Easy) — он будет разобран по словарю.", "Muted").M(0, 4, 0, 10), box,
-            U.Btn("Читать", async () =>
-            {
-                var text = box.Text?.Trim() ?? "";
-                if (text.Length == 0) return;
-                if (Uri.TryCreate(text, UriKind.Absolute, out var url) && url.Scheme is "http" or "https")
-                {
-                    Shell.Toast("Загружаю страницу…", "読");
-                    try { text = await FetchJapanese(url); }
-                    catch (Exception ex) { CrashReport.Warn("Загрузка статьи", ex); Shell.Toast("Не удалось открыть ссылку — проверь интернет или вставь текст", "!"); return; }
-                    if (text.Length == 0) { Shell.Toast("На странице не нашлось японского текста", "!"); return; }
-                }
-                await OpenOwn(text, "Свой текст");
-            }, "Primary", "").Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 10, 0, 0); }),
+        var own = U.Stack(U.T("Свой текст", "H3", 15), U.T("Вставь японский текст или ссылку на статью (например, NHK News Web Easy) — разберу на слова: знакомые, новые и в карточки.", "Muted").M(0, 4, 0, 10), box,
+            U.Btn("Разобрать", () => { if (!string.IsNullOrWhiteSpace(box.Text)) Shell.Open(new OwnTextPage(box.Text)); }, "Primary", "").Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 10, 0, 0); }),
             U.Btn("Открыть файл TXT или EPUB", OpenFile, "", "").Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 8, 0, 0); }));
         root.Children.Add(U.Card(own).M(0, 18, 0, 0));
         Content = U.Page(root);
@@ -345,7 +333,7 @@ public sealed class ReaderPage : UserControl, IPage
         Shell.Open(new TextPage(t));
     }
 
-    static RText ParseOwn(string text)
+    public static RText ParseOwn(string text)
     {
         var sents = new List<RSentence>();
         foreach (var raw in System.Text.RegularExpressions.Regex.Split(text.Replace("\r", ""), @"(?<=[。！？!?\n])"))
@@ -356,10 +344,11 @@ public sealed class ReaderPage : UserControl, IPage
             int i = 0;
             while (i < s.Length)
             {
-                var (len, e) = JDict.Longest(s, i);
+                // и изменённые формы: 食べました — одно слово 食べる, а не 食 + べ + ました
+                var (len, e, lemma) = JDict.LongestLemma(s, i);
                 var surf = s.Substring(i, len);
                 bool kanji = surf.Any(c => c >= '一' && c <= '鿿');
-                toks.Add(new RToken(surf, kanji && e != null ? e.Kana : "", surf, e == null ? "記号" : "名詞"));
+                toks.Add(new RToken(surf, kanji && e != null ? (lemma == surf ? e.Kana : Reading.Of(surf, Reading.Align(e.Jp, e.Kana))) : "", lemma, e == null ? "記号" : "名詞"));
                 i += len;
             }
             sents.Add(new RSentence(s, "", toks.ToArray()));

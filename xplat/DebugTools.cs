@@ -445,6 +445,7 @@ public partial class MainView
                         System.IO.File.WriteAllBytes(System.IO.Path.Combine(Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? ".", $"words-{cu.Num:00}-{i + 1}.png"), png);
                 break;
             case "pathroot": NavigateRoot("path"); break;
+            case "owntext": Push(new OwnTextPage("昨日、友達と新しいカフェに行きました。コーヒーはとても美味しかったです。店員さんが優しくて、また行きたいと思いました。")); break;
             case "pathtop": typeof(PathPage).GetField("_scrolledTo", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.SetValue(null, Course.Current.Id); NavigateRoot("path"); break; // путь без прокрутки к текущему юниту — видны заголовки глав
             case "rubrics": Push(new TgRubricsPage()); break;
             case "rubricsquiz": { var rp = new TgRubricsPage(); typeof(TgRubricsPage).GetField("_kind", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(rp, "quiz"); Push(rp); break; }

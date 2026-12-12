@@ -65,6 +65,7 @@ public sealed class Progress
     public HashSet<string> Flags { get; set; } = new();
     public List<string> DictHistory { get; set; } = new();       // недавно открытые слова словаря
     public List<string[]> CustomWords { get; set; } = new();
+    public List<string[]> OwnTexts { get; set; } = new();       // «Свой текст»: [название, текст], новые первыми, до 12
     public bool ShowRomaji { get; set; } = true;
     public bool AutoSpeak { get; set; } = true;
     public string LastPlace { get; set; } = "";               // «Продолжить»: последний урок/текст/диалог (Resume)
@@ -207,7 +208,7 @@ public static class ProgressStore
     {
         p.Cards ??= new(); p.KanaScore ??= new(); p.SpeechBest ??= new(); p.GrammarDone ??= new(); p.History ??= new();
         p.GameBest ??= new(); p.Mistakes ??= new(); p.Achievements ??= new(); p.Flags ??= new(); p.DictHistory ??= new();
-        p.CustomWords ??= new(); p.Journal ??= new(); p.Notes ??= new(); p.DayCounts ??= new(); p.DayLog ??= new();
+        p.CustomWords ??= new(); p.OwnTexts ??= new(); p.Journal ??= new(); p.Notes ??= new(); p.DayCounts ??= new(); p.DayLog ??= new();
         p.Badges ??= new(); p.StudyDone ??= new(); p.StudySkipped ??= new(); p.TgPost ??= new(); p.TgPublished ??= new();
         p.TgPost.Format ??= "tg"; p.TgPost.ExtraTags ??= ""; p.TgPost.Signature ??= ""; p.TgPost.MaxItems = Math.Clamp(p.TgPost.MaxItems, 3, 20);
         p.ReaderSize = Math.Clamp(p.ReaderSize, 16, 40); p.ReaderGap = Math.Clamp(p.ReaderGap, 0, 30);

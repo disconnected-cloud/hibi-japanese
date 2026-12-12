@@ -33,16 +33,16 @@ public sealed class MorePage : UserControl, IPage
         ("ЧИТАТЬ", new Entry[]
         {
             new("books", "Книги", "Тексты с фуриганой", () => Shell.Go("reader")),
+            new("write", "Свой текст", "Разбор на слова → в карточки", () => Shell.Open(new OwnTextPage())),
             new("torii", "Япония", "Культура и обычаи", () => Shell.Go("japan")),
-            new("journal", "Дневник", "Пиши о своём дне", () => Shell.Go("journal")),
             new("dict", "Словарь", "Справочник для поиска", () => Shell.Go("dict")),
         }),
         ("ПРАКТИКА", new Entry[]
         {
             new("trainers", "Тренажёры и игры", "Спряжение, числа, тест JLPT", () => Shell.Go("trainers")),
             new("write", "Прописи", "Порядок и форма черт", () => Shell.Open(new WritingPage())),
+            new("journal", "Дневник", "Пиши о своём дне", () => Shell.Go("journal")),
             new("trophy", "Прогресс", "Активность, навыки, испытания", () => Shell.Go("stats")),
-            new("review", "Повторение", "Карточки по расписанию", () => Shell.Go("review")),
         }),
     };
 

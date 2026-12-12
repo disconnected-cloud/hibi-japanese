@@ -55,6 +55,7 @@ public static class Sync
         foreach (var (d, t) in other.Journal) if (!mine.Journal.TryGetValue(d, out var my) || t.Length > my.Length) mine.Journal[d] = t;
         foreach (var (k, t) in other.Notes) mine.Notes.TryAdd(k, t);
         foreach (var w in other.CustomWords) if (!mine.CustomWords.Any(c => c[0] == w[0] && c[1] == w[1])) mine.CustomWords.Add(w);
+        foreach (var t in other.OwnTexts) if (t is { Length: >= 2 } && !mine.OwnTexts.Any(c => c[1] == t[1])) mine.OwnTexts.Add(t);
         foreach (var b in other.Badges) if (!mine.Badges.Contains(b)) mine.Badges.Add(b);
         mine.Xp = Math.Max(mine.Xp, other.Xp);
         if (other.LastStudy > mine.LastStudy) { mine.LastStudy = other.LastStudy; mine.Streak = other.Streak; }
