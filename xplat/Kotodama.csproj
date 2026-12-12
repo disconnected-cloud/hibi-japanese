@@ -14,7 +14,8 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <TieredPGO>true</TieredPGO>
     <SatelliteResourceLanguages>ru</SatelliteResourceLanguages>
-    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <!-- COM нужен: системные голоса Windows (SAPI) и MP3-кодек аудиоурока. Было false из шаблона Avalonia — русский голос плеера молча не работал -->
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
 
   <!-- Портативная/Linux-сборка со встроенным .NET: обновление качает такой же архив -->
@@ -45,6 +46,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.22" />
     <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
     <PackageReference Include="NAudio.Core" Version="2.2.1" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <PackageReference Include="NLayer" Version="3.0.1" />
     <PackageReference Include="Whisper.net" Version="1.9.1" />
     <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />

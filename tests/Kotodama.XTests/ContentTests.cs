@@ -112,3 +112,21 @@ public class DictSizeTests
     }
 }
 
+
+public class AudioExportTests
+{
+    [Fact]
+    public void Mp3EncoderWorks()
+    {
+        // аудиоурок: Windows кодирует MP3 (Media Foundation); секунда тона → файл MP3 с заголовком ID3/кадром
+        var x = Enumerable.Range(0, 24000).Select(i => (float)Math.Sin(i * 2 * Math.PI * 440 / 24000) * 0.3f).ToArray();
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "kotodama-test.mp3");
+        var enc = typeof(Matsubakira.Services.AudioExport).GetMethod("Encode", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        var saved = (string)enc.Invoke(null, new object[] { Matsubakira.Platform.Pcm.ToWav(x, 24000), path })!;
+        Assert.EndsWith(".mp3", saved);
+        var b = System.IO.File.ReadAllBytes(saved);
+        Assert.True(b.Length > 2000);
+        Assert.True((b[0] == 'I' && b[1] == 'D' && b[2] == '3') || (b[0] == 0xFF && (b[1] & 0xE0) == 0xE0));
+        System.IO.File.Delete(saved);
+    }
+}

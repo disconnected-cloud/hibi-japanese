@@ -209,6 +209,9 @@ public sealed class PlayerPage : UserControl, IPage, IKeyTarget
         }
         opts.Children.Add(pauses);
         root.Children.Add(opts);
+        // компьютер: вся очередь одним MP3 — слушать на телефоне, в дороге, без приложения
+        if (!Shell.Compact)
+            root.Children.Add(U.Row(12, U.Btn("Сохранить аудиоурок в MP3", SaveMp3, "", "").Tip("Очередь с этими настройками — одним файлом для телефона или прогулки"), _saveStatus.CenterV()).M(0, 0, 0, 14));
 
         _playBtn.Classes.Add("Primary");
         _playBtn.Width = 64; _playBtn.Height = 64; _playBtn.CornerRadius = new CornerRadius(32);
@@ -229,6 +232,35 @@ public sealed class PlayerPage : UserControl, IPage, IKeyTarget
         }));
         root.Children.Add(g);
         Content = U.Page(root);
+    }
+
+    readonly TextBlock _saveStatus = U.T("", "Muted", 12.5);
+    bool _saving;
+
+    async void SaveMp3()
+    {
+        if (_saving) return;
+        if (Player.List.Count == 0) Player.Load();
+        var list = Player.List.ToList();
+        if (list.Count == 0) { Shell.Toast("В очереди пусто — выбери источник", "!"); return; }
+        if (!Tts.HasVoice) { Shell.Toast("Нет японского голоса — установи VOICEVOX в Настройках → Голос", "!"); return; }
+        var sp = TopLevel.GetTopLevel(this)?.StorageProvider;
+        if (sp == null) return;
+        var file = await sp.SaveFilePickerAsync(new()
+        {
+            Title = "Сохранить аудиоурок", SuggestedFileName = $"Kotodama {DateTime.Today:yyyy-MM-dd}.mp3", DefaultExtension = "mp3",
+            FileTypeChoices = new[] { new Avalonia.Platform.Storage.FilePickerFileType("MP3") { Patterns = new[] { "*.mp3" } } },
+        });
+        if (file == null || Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(file) is not { } path) return;
+        _saving = true;
+        try
+        {
+            var done = await AudioExport.SaveAsync(list, path, new Progress<(int done, int total)>(p => _saveStatus.Text = $"Озвучиваю {p.done} из {p.total}…"), CancellationToken.None);
+            _saveStatus.Text = $"Сохранено: {System.IO.Path.GetFileName(done)} · {list.Count} {MainView.Plural(list.Count, "карточка", "карточки", "карточек")}";
+            Shell.Toast(done.EndsWith(".mp3") ? "Аудиоурок сохранён в MP3" : "MP3-кодека в Windows нет — сохранил WAV", "播");
+        }
+        catch (Exception e) { CrashReport.Warn("Аудиоурок", e); _saveStatus.Text = ""; Shell.Toast("Не получилось: " + e.Message, "!"); }
+        finally { _saving = false; }
     }
 
     void BuildQueue()
