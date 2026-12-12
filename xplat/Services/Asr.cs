@@ -12,7 +12,7 @@ public static class Asr
 {
     public static readonly (string id, string title, string desc, long size)[] Models =
     {
-        // Выбор по замерам (docs/asr-benchmark.md): small — меньше всего ошибок и быстрее больших; kotoba — лучшая из двух больших
+        // Выбор по замерам: small — меньше всего ошибок и быстрее больших; kotoba — лучшая из двух больших
         ("kotoba-v2-q5_0", "Максимальная", "Kotoba-Whisper v2.0 · обучена на японской речи; медленнее, для мощных ПК с 8 ГБ памяти и больше", 537_819_875),
         ("small-q5_1", "Точная", "Whisper small · рекомендуем: лучшая точность на замерах при умеренной скорости", 190_085_487),
         ("base-q5_1", "Быстрая", OperatingSystem.IsAndroid() ? "Whisper base · для слабых телефонов, втрое быстрее" : "Whisper base · для слабых ПК", 59_707_625),
