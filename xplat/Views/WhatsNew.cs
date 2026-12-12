@@ -10,7 +10,7 @@ namespace Matsubakira.Views;
 /// <summary>«Что нового» — один раз после обновления до новой версии (не новичкам: им хватает знакомства).</summary>
 public static class WhatsNew
 {
-    const string Flag = "whatsnew-1.1";
+    const string Flag = "whatsnew-1.1.1";
 
     /// <summary>Телефон: прошлый APK был 2.1 — рассказываем обо всём, что пришло с тех пор, без функций компьютера.</summary>
     static readonly (string icon, string title, string text, Func<Control>? open)[] PhoneItems =
@@ -26,11 +26,11 @@ public static class WhatsNew
 
     static readonly (string icon, string title, string text, Func<Control>? open)[] Items =
     {
+        ("dict", "Встроенный браузер для превью", "«Найти свои превью» у обложки поста: Pinterest прямо в приложении. Правой кнопкой по картинке — «Скачать картинку», в полном размере.", () => new PreviewBrowser(PreviewBrowser.Home + Uri.EscapeDataString("баннеры для постов"))),
         ("write", "Свой текст → урок", "Вставь строчку из аниме, песню или статью — разберу на слова: что знаешь, что новое. Новые — в карточки одной кнопкой.", () => new OwnTextPage()),
         ("headphones", "Аудиоурок в MP3", "Аудиоплеер сохраняет очередь одним файлом: японский, пауза, перевод голосом — слушай на телефоне.", () => new PlayerPage()),
         ("path", "25 новых юнитов", "По пять на каждый уровень N5–N1 — теперь их 80: уроки грамматики с разбором частых ошибок, 285 новых слов с примерами, синонимами и антонимами.", () => new PathPage()),
         ("telegram", "Посты для канала", "Короткий пост теперь про весь юнит, таблица новых слов — проще и чётче, у обложки — иероглиф юнита и поиск своих превью. Всё уходит в канал одним альбомом.", () => new TgPostPage(Course.Current)),
-        ("dict", "Словарь проверен", "Переводы и примеры ~3 400 слов перечитаны вручную: исправлены чужие значения, неверные чтения и примеры не к тому слову. Прогресс карточек сохранён.", null),
     };
 
     /// <summary>true — окно показано (тогда другие всплывающие окна в этот запуск не нужны).</summary>
@@ -49,7 +49,7 @@ public static class WhatsNew
         var head = U.Cols("auto", "*");
         bool phone = Shell.Compact;
         head.Children.Add(Art.Mascot(phone ? 64 : 96, Mood.Joy));
-        head.Children.Add(U.Stack(U.Jp("新しくなりました！", phone ? 12 : 15, U.B("Accent")), U.T($"Что нового в Kotodama {Updater.Current.ToString(2)}", "H2", phone ? 19 : 22).Also(t => t.TextWrapping = TextWrapping.Wrap),
+        head.Children.Add(U.Stack(U.Jp("新しくなりました！", phone ? 12 : 15, U.B("Accent")), U.T($"Что нового в Kotodama {Updater.Current.ToString(Updater.Current.Build > 0 ? 3 : 2)}", "H2", phone ? 19 : 22).Also(t => t.TextWrapping = TextWrapping.Wrap),
             U.T("Коротко о главном — всё уже внутри.", "Muted")).CenterV().M(phone ? 12 : 16, 0, 30, 0).Col(1));
         sp.Children.Add(head.M(0, 0, 0, 14));
         foreach (var (icon, title, text, open) in Shell.Compact ? PhoneItems : Items)
