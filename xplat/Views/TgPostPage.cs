@@ -215,7 +215,10 @@ public sealed class TgPostPage : UserControl, IPage
         var sp = new StackPanel();
         var head = U.Cols("*", "auto");
         head.Children.Add(U.Stack(U.T("Обложка", "H3", 14.5), U.T("Картинка 1280×720 для поста — цвет уровня, название и темы юнита", "Muted", 12.5).Also(t => t.TextWrapping = TextWrapping.Wrap)).CenterV());
-        head.Children.Add(U.Btn("Сохранить PNG", SaveCover, "", "").CenterV().M(10, 0, 0, 0).Col(1));
+        // обложка не нравится — подобрать свою: Pinterest в браузере с запросом «баннеры для постов»
+        head.Children.Add(U.Row(8,
+            U.Btn("Найти свои превью", FindPreviews, "", "").Tip("Откроет Pinterest в браузере: баннеры для постов"),
+            U.Btn("Сохранить PNG", SaveCover, "", "")).CenterV().M(10, 0, 0, 0).Col(1));
         sp.Children.Add(head);
         try
         {
@@ -229,6 +232,14 @@ public sealed class TgPostPage : UserControl, IPage
         return U.Card(sp, new Thickness(18, 14, 18, 12)).M(0, 0, 0, 14);
     }
 
+    public const string PreviewSearch = "https://www.pinterest.com/search/pins/?q=";
+
+    static void FindPreviews()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(PreviewSearch + Uri.EscapeDataString("баннеры для постов")) { UseShellExecute = true }); }
+        catch (Exception e) { CrashReport.Warn("Открытие Pinterest", e); Shell.Toast("Не удалось открыть браузер", "!"); }
+    }
+
     // ─────────── Таблица новых слов ───────────
 
     /// <summary>Новые слова юнита картинкой: кандзи, кана, латиница, перевод — скопировать, сохранить или сразу в канал.</summary>
@@ -239,7 +250,7 @@ public sealed class TgPostPage : UserControl, IPage
         var sp = new StackPanel();
         var head = U.Cols("*", "auto");
         head.Children.Add(U.Stack(U.T("Таблица новых слов", "H3", 14.5),
-            U.T($"{n} {MainView.Plural(n, "слово", "слова", "слов")} юнита: кандзи, кана, латиница, перевод{(pages.Count > 1 ? $" — {pages.Count} {MainView.Plural(pages.Count, "картинка", "картинки", "картинок")}, до {TgWords.PerImage} строк на каждой" : "")}", "Muted", 12.5)
+            U.T($"{n} {MainView.Plural(n, "слово", "слова", "слов")} юнита: слово с чтением, латиница, перевод{(pages.Count > 1 ? $" — {pages.Count} {MainView.Plural(pages.Count, "картинка", "картинки", "картинок")}, до {TgWords.PerImage} строк на каждой" : "")}", "Muted", 12.5)
                 .Also(t => t.TextWrapping = TextWrapping.Wrap)).CenterV());
         var btns = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         if (!OperatingSystem.IsAndroid())
@@ -405,7 +416,7 @@ public sealed class TgPostPage : UserControl, IPage
         sp.Children.Add(style);
         sp.Children.Add(U.T(O.Style == "full"
             ? "Все разделы юнита. Бот пришлёт альбом картинок, а текст — следующим сообщением (подпись к фото у Telegram — до 1024 знаков)."
-            : "Суть, главное правило, слова, пример и вопрос — подписью к альбому: картинки и текст одним постом.", "Muted", 12)
+            : "Суть, главные правила, слова, пример, вопрос и что внутри юнита — подписью к альбому: картинки и текст одним постом.", "Muted", 12)
             .Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 2, 0, 14));
         sp.Children.Add(U.T("ФОРМАТ", "Overline").M(0, 0, 0, 8));
         var fmt = new WrapPanel();

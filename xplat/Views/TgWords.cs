@@ -17,7 +17,9 @@ namespace Matsubakira.Views;
 public static class TgWords
 {
     public const int W = 1280, PerImage = 15;
-    const int RowH = 62, HeadH = 214, FootH = 96;
+    const int RowH = 70, HeadH = 190, FootH = 96;
+    /// <summary>Картинка в двойном разрешении (2560 px): Telegram пережимает фото — мелкая кана и латиница остаются чёткими.</summary>
+    const double Scale = 2;
 
     /// <summary>Новые слова юнита — все слова тем из его шагов «Слова», по порядку, без повторов.</summary>
     public static List<Word> Of(CourseUnit u) => u.Steps
@@ -84,33 +86,26 @@ public static class TgWords
             head.Children.Add(new TextBlock { Text = $"{page} / {pages}", FontFamily = ui, FontSize = 24, Foreground = muted, VerticalAlignment = VerticalAlignment.Top }.Col(1));
         sp.Children.Add(head);
 
-        // ширины колонок: кандзи · кана · латиница · перевод
-        const string cols = "230,250,250,*";
-        var hdr = U.Cols(cols.Split(','));
-        hdr.Margin = new Thickness(0, 30, 0, 8);
-        string[] names = { "КАНДЗИ", "КАНА", "ЛАТИНИЦА", "ПЕРЕВОД" };
-        for (int i = 0; i < 4; i++)
-            hdr.Children.Add(new TextBlock { Text = names[i], FontFamily = ui, FontSize = 17, FontWeight = FontWeight.Bold, Foreground = muted, LetterSpacing = 1.2 }.Col(i));
-        sp.Children.Add(hdr);
-
+        // три колонки без шапки и полос: слово и его чтение каной · латиница · перевод — читается с одного взгляда
+        const string cols = "440,260,*";
+        var list = new StackPanel { Margin = new Thickness(0, 26, 0, 0) };
+        IBrush line = new SolidColorBrush(Color.FromArgb(0x1E, 0xFF, 0xFF, 0xFF)), ru = new SolidColorBrush(Color.Parse("#E4E2EA"));
         for (int r = 0; r < words.Count; r++)
         {
             var w = words[r];
             var row = U.Cols(cols.Split(','));
             row.Height = RowH;
-            var cell = new Border
-            {
-                Background = new SolidColorBrush(r % 2 == 0 ? Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF) : Colors.Transparent),
-                CornerRadius = new CornerRadius(10), Margin = new Thickness(-16, 0), Child = row,
-            };
             TextBlock T(string s, FontFamily f, double size, IBrush fg, FontWeight? wt = null, FontStyle st = FontStyle.Normal) =>
-                new TextBlock { Text = s, FontFamily = f, FontSize = size, Foreground = fg, FontWeight = wt ?? FontWeight.Normal, FontStyle = st, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(16, 0, 12, 0) };
-            row.Children.Add(w.HasKanji ? T(w.Jp, jp, 32, text, FontWeight.Bold) : T("—", ui, 26, muted));
-            row.Children.Add(T(w.Kana, jp, w.HasKanji ? 26 : 30, text, w.HasKanji ? null : FontWeight.Bold).Col(1));
-            row.Children.Add(T(w.Romaji, ui, 24, accent, null, FontStyle.Italic).Col(2));
-            row.Children.Add(T(Short(w.Ru), ui, 24, new SolidColorBrush(Color.Parse("#D4D2DC"))).Col(3));
-            sp.Children.Add(cell);
+                new TextBlock { Text = s, FontFamily = f, FontSize = size, Foreground = fg, FontWeight = wt ?? FontWeight.Normal, FontStyle = st, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            var word = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            word.Children.Add(T(w.Jp, jp, 34, text, FontWeight.Bold));
+            if (w.HasKanji) word.Children.Add(T(w.Kana, jp, 21, muted).Also(t => t.Margin = new Thickness(14, 4, 0, 0)));
+            row.Children.Add(word);
+            row.Children.Add(T(w.Romaji, ui, 25, accent, null, FontStyle.Italic).Col(1));
+            row.Children.Add(T(Short(w.Ru), ui, 26, ru).Col(2));
+            list.Children.Add(new Border { BorderBrush = line, BorderThickness = new Thickness(0, r == 0 ? 0 : 1, 0, 0), Child = row });
         }
+        sp.Children.Add(list);
         layers.Children.Add(sp);
 
         var brand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(70, 0, 0, 30) };
@@ -136,7 +131,7 @@ public static class TgWords
         c.Measure(size);
         c.Arrange(new Rect(size));
         c.UpdateLayout();
-        using var rtb = new RenderTargetBitmap(new PixelSize((int)size.Width, (int)size.Height), new Vector(96, 96));
+        using var rtb = new RenderTargetBitmap(new PixelSize((int)(size.Width * Scale), (int)(size.Height * Scale)), new Vector(96 * Scale, 96 * Scale));
         rtb.Render(c);
         using var ms = new MemoryStream();
         rtb.Save(ms);
