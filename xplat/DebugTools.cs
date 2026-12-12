@@ -445,6 +445,7 @@ public partial class MainView
                         System.IO.File.WriteAllBytes(System.IO.Path.Combine(Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? ".", $"words-{cu.Num:00}-{i + 1}.png"), png);
                 break;
             case "pathroot": NavigateRoot("path"); break;
+            case "browser": PreviewBrowser.Open(); break;
             case "mp3": // KOTODAMA_OUT=файл.mp3 — аудиоурок из трёх фраз разговорника
                 Platform.AudioPlayer.Muted = false; Player.Source = "phrases"; Player.Load();
                 _ = AudioExport.SaveAsync(Player.List.Take(3).ToList(), Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? "test.mp3", new Progress<(int, int)>(), CancellationToken.None)

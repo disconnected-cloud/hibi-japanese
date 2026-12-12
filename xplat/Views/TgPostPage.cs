@@ -217,7 +217,7 @@ public sealed class TgPostPage : UserControl, IPage
         head.Children.Add(U.Stack(U.T("Обложка", "H3", 14.5), U.T("Картинка 1280×720 для поста — цвет уровня, название и темы юнита", "Muted", 12.5).Also(t => t.TextWrapping = TextWrapping.Wrap)).CenterV());
         // обложка не нравится — подобрать свою: Pinterest в браузере с запросом «баннеры для постов»
         head.Children.Add(U.Row(8,
-            U.Btn("Найти свои превью", FindPreviews, "", "").Tip("Откроет Pinterest в браузере: баннеры для постов"),
+            U.Btn("Найти свои превью", FindPreviews, "", "").Tip("Встроенный браузер: Pinterest с баннерами для постов, правой кнопкой по картинке — скачать"),
             U.Btn("Сохранить PNG", SaveCover, "", "")).CenterV().M(10, 0, 0, 0).Col(1));
         sp.Children.Add(head);
         try
@@ -232,13 +232,8 @@ public sealed class TgPostPage : UserControl, IPage
         return U.Card(sp, new Thickness(18, 14, 18, 12)).M(0, 0, 0, 14);
     }
 
-    public const string PreviewSearch = "https://www.pinterest.com/search/pins/?q=";
-
-    static void FindPreviews()
-    {
-        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(PreviewSearch + Uri.EscapeDataString("баннеры для постов")) { UseShellExecute = true }); }
-        catch (Exception e) { CrashReport.Warn("Открытие Pinterest", e); Shell.Toast("Не удалось открыть браузер", "!"); }
-    }
+    // встроенный браузер: Pinterest с подборкой, правой кнопкой по картинке — скачать
+    static void FindPreviews() => PreviewBrowser.Open();
 
     // ─────────── Таблица новых слов ───────────
 
