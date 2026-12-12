@@ -11,7 +11,7 @@ rom = json.load(open(D("romaji.json"), encoding="utf8"))
 want = {}
 def add(jp, kana=None):
     if jp and jp not in want: want[jp] = kana
-GF = ("grammar.json", "grammar_n4.json", "grammar_n3.json", "grammar_n3b.json", "grammar_more.json", "grammar_n2.json", "grammar_n1.json", "grammar_extra.json")
+GF = ("grammar.json", "grammar_n4.json", "grammar_n3.json", "grammar_n3b.json", "grammar_more.json", "grammar_n2.json", "grammar_n1.json", "grammar_extra.json", "grammar_plus.json")
 for f in GF:
     for l in load(f):
         for p in l["points"]:

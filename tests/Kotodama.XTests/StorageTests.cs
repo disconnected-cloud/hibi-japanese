@@ -143,7 +143,7 @@ public class LessonIdTests
         Assert.Equal(Db.Course.Length, Db.Course.Select(g => g.Id).Distinct().Count());
         var dir = AppContext.BaseDirectory;
         while (dir != null && !Directory.Exists(Path.Combine(dir, "Data"))) dir = Path.GetDirectoryName(dir);
-        foreach (var f in new[] { "grammar.json", "grammar_n4.json", "grammar_n3.json", "grammar_n3b.json", "grammar_more.json", "grammar_n2.json", "grammar_n1.json", "grammar_extra.json", "speech.json", "dialogs.json", "course.json" })
+        foreach (var f in new[] { "grammar.json", "grammar_n4.json", "grammar_n3.json", "grammar_n3b.json", "grammar_more.json", "grammar_n2.json", "grammar_n1.json", "grammar_extra.json", "grammar_plus.json", "speech.json", "dialogs.json", "course.json" })
         {
             using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir!, "Data", f)));
             Assert.All(doc.RootElement.EnumerateArray(), e => Assert.True(e.TryGetProperty("id", out _), f));

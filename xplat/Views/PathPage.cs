@@ -159,6 +159,17 @@ public static class Course
                 foreach (var c in cells.OrderBy(_ => rnd.Next()).Skip(3).Take(5))
                     qs.Add(new QuizQ { Prompt = kata ? c.Kata : c.Hira, PromptSize = 90, Sub = "Как читается?", Answer = c.Romaji, Options = QuizSession.MakeOptions(c.Romaji, romaji), Speak = c.Hira });
             }
+            // ещё вопросы из грамматики и слов самого юнита — без повторов уже заданных
+            var asked = qs.Select(q => q.Prompt).ToHashSet();
+            foreach (var s in u.Steps.Where(x => x.T == "grammar" && x.Id >= 1 && x.Id <= Db.Grammar.Length))
+            {
+                var g = Db.Grammar[s.Id - 1];
+                foreach (var q in g.Quiz.Where(q => asked.Add(q.Question)).OrderBy(_ => rnd.Next()).Take(2))
+                    qs.Add(new QuizQ { Prompt = q.Question, PromptSize = 32, Sub = q.Ru, Answer = q.Answer, Options = q.Options.OrderBy(_ => rnd.Next()).ToArray(), OptionsJp = true, Key = $"g:{g.Id}:0" });
+            }
+            foreach (var s in u.Steps.Where(x => x.T == "words"))
+                foreach (var w in Db.Words.Where(w => w.Topic == s.Topic && asked.Add(w.Jp)).OrderBy(_ => rnd.Next()).Take(2))
+                    qs.Add(new QuizQ { Prompt = w.Jp, Sub = w.Kana != w.Jp ? w.Kana : "Что это значит?", Answer = w.Ru, Options = QuizSession.MakeOptions(w.Ru, ruPool), Speak = w.Kana, Key = w.Id });
             // фразы юнита ещё и текстом (прочитай и выбери перевод) — в тихом режиме это единственный вариант
                 foreach (var s in u.Steps.Where(x => x.T is "speech" or "dialog"))
                 {
