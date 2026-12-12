@@ -185,7 +185,10 @@ public sealed class PreviewBrowser : UserControl, IPage
             try
             {
                 var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(ProgressStore.Folder, "browser"));
-                _ctl = await env.CreateCoreWebView2ControllerAsync(_hwnd);
+                // профиль ещё держит браузер прошлого запуска (например, после сбоя) — он закрывается за пару секунд
+                for (int tries = 0; ; tries++)
+                    try { _ctl = await env.CreateCoreWebView2ControllerAsync(_hwnd); break; }
+                    catch (COMException e) when (e.HResult == unchecked((int)0x800700AA) && tries < 4) { await Task.Delay(1500); }
                 Resize();
                 Ready?.Invoke(_ctl.CoreWebView2);
                 if (_pending != null) { _ctl.CoreWebView2.Navigate(_pending); _pending = null; }
