@@ -7,10 +7,10 @@ using Matsubakira.Services;
 
 namespace Matsubakira.Views;
 
-/// <summary>Телефон: вкладка «Ещё» — все разделы плитками по группам (на компьютере они в боковом меню).</summary>
+/// <summary>Все разделы плитками по группам: на телефоне — вкладка «Ещё», на компьютере — пункт меню «Все разделы».</summary>
 public sealed class MorePage : UserControl, IPage
 {
-    public string Title => "Разделы";
+    public string Title => "Все разделы";
 
     sealed record Entry(string Icon, string Title, string Sub, Action Go);
 
@@ -23,30 +23,37 @@ public sealed class MorePage : UserControl, IPage
             new("kanji", "Кандзи", "Черты и чтения", () => Shell.Go("kanji")),
             new("grammar", "Грамматика", $"{Db.Grammar.Length} уроков N5–N1", () => Shell.Go("grammar")),
         }),
-        ("ГОВОРИТЬ И ЧИТАТЬ", new Entry[]
+        ("ГОВОРИТЬ", new Entry[]
         {
+            new("speech", "Говорение", "Произношение с оценкой", () => Shell.Go("speech")),
             new("dialogs", "Диалоги", "Разговоры по ролям", () => Shell.Go("dialogs")),
+            new("quest", "Приключения", "Ситуации в Японии", () => Shell.Go("quests")),
+            new("headphones", "Аудиоплеер", "Слушай без экрана", () => Shell.Open(new PlayerPage())),
+        }),
+        ("ЧИТАТЬ", new Entry[]
+        {
             new("books", "Книги", "Тексты с фуриганой", () => Shell.Go("reader")),
             new("torii", "Япония", "Культура и обычаи", () => Shell.Go("japan")),
+            new("journal", "Дневник", "Пиши о своём дне", () => Shell.Go("journal")),
             new("dict", "Словарь", "Справочник для поиска", () => Shell.Go("dict")),
         }),
         ("ПРАКТИКА", new Entry[]
         {
-            new("trainers", "Тренажёры", "Спряжение, тест JLPT", () => Shell.Go("trainers")),
-            new("write", "Прописи", "Пиши пальцем", () => Shell.Open(new WritingPage())),
-            new("headphones", "Аудиоплеер", "Слушай без экрана", () => Shell.Open(new PlayerPage())),
-            new("trophy", "Прогресс", "Активность и навыки", () => Shell.Go("stats")),
+            new("trainers", "Тренажёры и игры", "Спряжение, числа, тест JLPT", () => Shell.Go("trainers")),
+            new("write", "Прописи", "Порядок и форма черт", () => Shell.Open(new WritingPage())),
+            new("trophy", "Прогресс", "Активность, навыки, испытания", () => Shell.Go("stats")),
+            new("review", "Повторение", "Карточки по расписанию", () => Shell.Go("review")),
         }),
     };
 
     public void OnShown()
     {
         var sp = new StackPanel();
-        sp.Children.Add(U.Header("道", "Разделы", "Всё, что есть в Kotodama"));
+        sp.Children.Add(U.Header("道", "Все разделы", "Всё, что есть в Kotodama"));
         foreach (var (group, items) in Groups)
         {
             sp.Children.Add(U.T(group, "Overline").M(4, 6, 0, 10));
-            var grid = new UniformGrid { Columns = 2, Margin = new Thickness(-5, 0, -5, 10) };
+            var grid = new UniformGrid { Columns = Shell.Compact ? 2 : 4, Margin = new Thickness(-5, 0, -5, 10) };
             foreach (var e in items) grid.Children.Add(Tile(e));
             sp.Children.Add(grid);
         }

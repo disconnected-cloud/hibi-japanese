@@ -76,7 +76,6 @@ public partial class MainView : UserControl
         _navIndicator.CornerRadius = new CornerRadius(10); _navIndicator.Background = U.B("SelectedTint"); _navIndicator.Opacity = 0; _navIndicator.IsHitTestVisible = false;
         _navIndicator.RenderTransform = _navShift;
         _navIndicator.Child = new Border { Width = 3, Height = 16, CornerRadius = new CornerRadius(2), Background = U.B("Accent"), HorizontalAlignment = HorizontalAlignment.Left };
-        string? group = null;
         void Item(string key, string icon, object content)
         {
             // своя кисть у каждого пункта: серая, а у выбранного — цвет акцента
@@ -84,55 +83,26 @@ public partial class MainView : UserControl
             var rb = new RadioButton { Tag = Controls.Art.MonoIcon(icon, 24, brush), Content = content, GroupName = "nav" };
             _navLabels[rb] = content as string ?? "Повторение";
             rb.Classes.Add("NavItem");
-            rb.Checked += (_, _) => { brush.Color = ((ISolidColorBrush)U.B("Accent")).Color; MoveNavIndicator(rb); ShowRoot(key); };
+            rb.Checked += (_, _) => { brush.Color = ((ISolidColorBrush)U.B("Accent")).Color; MoveNavIndicator(rb); if (!_quietNav) ShowRoot(key); };
+            // «Все разделы» уже подсвечены, пока открыт раздел из них — клик возвращает к плиткам
+            rb.Click += (_, _) => { if (_rootKey != key && _navItems.ContainsKey(key)) ShowRoot(key); };
             rb.Unchecked += (_, _) => brush.Color = ((ISolidColorBrush)U.B("Muted")).Color;
             _navItems[key] = rb;
-            if (group != null) _navGroups[group].Add(rb);
             _nav.Children.Add(rb);
-        }
-        // Заголовок группы сворачивает её; состояние запоминается (7.1)
-        void Header(string t)
-        {
-            group = t; _navGroups[t] = new();
-            var chevron = Controls.Art.Glyph("next", 9, U.B("Faint"));
-            var h = new Button
-            {
-                Classes = { "Ghost" }, Padding = new Thickness(0), Margin = new Thickness(16, 7, 12, 2), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
-                Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { U.T(t, "Overline").M(12, 0, 0, 0), chevron.Also(g => { g.VerticalAlignment = VerticalAlignment.Center; g.RenderTransformOrigin = RelativePoint.Center; }) } },
-            };
-            ToolTip.SetTip(h, "Свернуть или развернуть группу");
-            void Apply() { chevron.RenderTransform = new RotateTransform(Folded(t) ? 0 : 90); ApplyFolds(); }
-            h.Click += (_, _) =>
-            {
-                if (!ProgressStore.P.Flags.Add("navfold:" + t)) ProgressStore.P.Flags.Remove("navfold:" + t);
-                ProgressStore.Notify();
-                Apply();
-            };
-            Apply();
-            _navHeaders.Add(h); _nav.Children.Add(h);
         }
         _dueText.FontSize = 12; _dueText.FontWeight = FontWeight.SemiBold; _dueText.Foreground = U.B("OnAccent");
         _dueBadge.HorizontalAlignment = HorizontalAlignment.Right; _dueBadge.Background = U.B("Accent"); _dueBadge.CornerRadius = new CornerRadius(8);
         _dueBadge.Padding = new Thickness(6, 0); _dueBadge.IsVisible = false; _dueBadge.Child = _dueText;
+        // в меню — главное; остальные разделы плитками в «Разделах» (меню без прокрутки)
         Item("home", "home", "Главная");
         Item("path", "path", "Путь обучения");
         Item("review", "review", new Grid { Width = 128, Children = { new TextBlock { Text = "Повторение" }, _dueBadge } });
-        Item("stats", "trophy", "Прогресс");
-        Header("УЧИТЬ");
-        Item("kana", "kana", "Азбука кана");
         Item("words", "words", "Слова");
         Item("kanji", "kanji", "Кандзи");
         Item("grammar", "grammar", "Грамматика");
-        Header("ГОВОРИТЬ");
         Item("speech", "speech", "Говорение");
-        Item("dialogs", "dialogs", "Диалоги");
-        Item("quests", "quest", "Приключения");
-        Header("ЧИТАТЬ И ИГРАТЬ");
-        Item("reader", "books", "Книги и тексты");
-        Item("japan", "torii", "Япония");
-        Item("journal", "journal", "Дневник");
         Item("dict", "dict", "Словарь");
-        Item("trainers", "trainers", "Тренажёры и игры");
+        Item("more", "grid", "Все разделы");
         Item("settings", "settings", "Настройки");
 
         var navGrid = new Grid { Children = { _navIndicator, _nav } };
@@ -146,19 +116,7 @@ public partial class MainView : UserControl
     Border? _summary;
     Button? _railBtn;
     readonly TextBlock _railStreak = new();
-    readonly List<Control> _navHeaders = new();
     readonly Dictionary<RadioButton, string> _navLabels = new();
-    readonly Dictionary<string, List<RadioButton>> _navGroups = new();
-
-    static bool Folded(string group) => ProgressStore.P.Flags.Contains("navfold:" + group);
-
-    /// <summary>Свёрнутая группа прячет пункты (кроме выбранного); в узком меню-«рельсе» видны все иконки.</summary>
-    void ApplyFolds()
-    {
-        foreach (var (g, items) in _navGroups)
-            foreach (var rb in items) rb.IsVisible = Rail || !Folded(g) || rb.IsChecked == true;
-        if (_navItems.TryGetValue(_rootKey, out var cur)) Dispatcher.UIThread.Post(() => MoveNavIndicator(cur), DispatcherPriority.Loaded);
-    }
     bool _narrow;   // окно уже 980 px — меню сворачивается само
     const double SideFull = 232, SideRail = 76;
 
@@ -191,8 +149,6 @@ public partial class MainView : UserControl
             ToolTip.SetTip(rb, rail ? label : null);
             ToolTip.SetPlacement(rb, PlacementMode.Right);
         }
-        foreach (var h in _navHeaders) h.IsVisible = !rail;
-        ApplyFolds();
         if (_logoText != null) _logoText.IsVisible = !rail;
         if (_summary != null) _summary.IsVisible = !rail;
         if (_summaryRail != null) _summaryRail.IsVisible = rail;
@@ -208,7 +164,7 @@ public partial class MainView : UserControl
         double from = _sideCol.Width.Value, to = SideWidth;
         if (animate && Math.Abs(from - to) > 1) Anim.Run((_sideCol, "w"), from, to, 220, v => _sideCol.Width = new GridLength(v), Ease.QuinticOut);
         else _sideCol.Width = new GridLength(to);
-        if (_navItems.TryGetValue(_rootKey, out var cur)) Dispatcher.UIThread.Post(() => MoveNavIndicator(cur), DispatcherPriority.Loaded);
+        if (_navItems.TryGetValue(_navItems.ContainsKey(_rootKey) ? _rootKey : "more", out var cur)) Dispatcher.UIThread.Post(() => MoveNavIndicator(cur), DispatcherPriority.Loaded);
     }
 
     /// <summary>Подложка выбранного пункта плавно «переезжает» к новому пункту.</summary>

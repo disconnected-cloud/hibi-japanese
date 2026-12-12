@@ -282,7 +282,14 @@ public partial class MainView : UserControl
 
     public void NavigateRoot(string key)
     {
-        if (key == "more" || (Shell.Compact && !_navItems.ContainsKey(key) && Factories.ContainsKey(key))) { ShowRoot(key); return; }
+        if (Shell.Compact && Factories.ContainsKey(key) && (key == "more" || !_navItems.ContainsKey(key))) { ShowRoot(key); return; }
+        // разделов нет в меню (диалоги, книги…) — в меню подсвечены «Все разделы», откуда они открываются
+        if (!_navItems.ContainsKey(key) && Factories.ContainsKey(key))
+        {
+            _quietNav = true; _navItems["more"].IsChecked = true; _quietNav = false;
+            ShowRoot(key);
+            return;
+        }
         if (!_navItems.TryGetValue(key, out var rb)) { key = "home"; rb = _navItems[key]; }
         if (rb.IsChecked == true) ShowRoot(key); else rb.IsChecked = true;
     }
@@ -306,6 +313,7 @@ public partial class MainView : UserControl
         Show(page, 1);
     }
 
+    bool _quietNav;
     public Control? PendingExpand;
 
     // позиция прокрутки страниц под открытой сверху: «Назад» возвращает туда же, а не в начало длинного списка
@@ -354,7 +362,7 @@ public partial class MainView : UserControl
         _sideCol.Width = new GridLength(focus || Shell.Compact ? 0 : SideWidth);
         _sidebar.IsVisible = !focus && !Shell.Compact;
         // меню снова видно (например, после упражнения) — индикатор к текущему разделу
-        if (_sidebar.IsVisible && _navItems.TryGetValue(_rootKey, out var curItem)) Dispatcher.UIThread.Post(() => MoveNavIndicator(curItem), DispatcherPriority.Loaded);
+        if (_sidebar.IsVisible && _navItems.TryGetValue(_navItems.ContainsKey(_rootKey) ? _rootKey : "more", out var curItem)) Dispatcher.UIThread.Post(() => MoveNavIndicator(curItem), DispatcherPriority.Loaded);
         _tabs.IsVisible = Shell.Compact && !focus;
         _mini.OnPlayerPage = page is PlayerPage;
         if (Shell.Compact && page is not PlayerPage && Player.Active) Player.Close(); // на телефоне уход со страницы останавливает плеер
