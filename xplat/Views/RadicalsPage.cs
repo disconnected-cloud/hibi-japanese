@@ -17,6 +17,8 @@ public sealed class RadicalsPage : UserControl, IPage
     public string Title => "Ключи кандзи";
     string? _sel;
     readonly ContentControl _detail = new();
+    // плитки по частям: выбор другой части только перекрашивает две плитки, а не строит страницу заново (было ~230 мс на клик)
+    readonly Dictionary<string, (Border tile, TextBlock jp)> _tiles = new();
 
     // часть → (название, иероглифы с ней); только части с названием и хотя бы 2 иероглифами
     static readonly Lazy<List<(string part, string name, List<KanjiInfo> kanji)>> Index = new(() =>
@@ -42,18 +44,26 @@ public sealed class RadicalsPage : UserControl, IPage
 
         var body = U.Cols("*", "24", "420");
         var grid = new WrapPanel();
-        foreach (var (part, name, kanji) in all)
+        _tiles.Clear();
+        foreach (var r in all)
         {
-            bool on = part == _sel;
+            var (part, name, kanji) = r;
+            var jp = U.Jp(part, 32, null, true);
             var tile = new Border
             {
-                Width = 96, Height = 96, Margin = new Thickness(0, 0, 10, 10), CornerRadius = new CornerRadius(16), Cursor = Cursors.Hand,
-                Background = U.B(on ? "AccentSoft" : "Surface"), BorderBrush = U.B(on ? "Accent" : "Stroke"), BorderThickness = new Thickness(1),
-                Child = U.Stack(U.Jp(part, 32, on ? U.B("Accent") : null, true).Center(),
+                Width = 96, Height = 96, Margin = new Thickness(0, 0, 10, 10), CornerRadius = new CornerRadius(16), Cursor = Cursors.Hand, BorderThickness = new Thickness(1),
+                Child = U.Stack(jp.Center(),
                     U.T(name.Length > 12 ? name[..12] + "…" : name, "Muted", 12).Center(), U.T($"×{kanji.Count}", "Muted", 12, U.B("Faint")).Center()).CenterV(),
             }.Tip(name);
-            var pp = part;
-            tile.OnClick(() => { _sel = pp; OnShown(); });
+            _tiles[part] = (tile, jp);
+            Paint(part, part == _sel);
+            tile.OnClick(() =>
+            {
+                if (_sel == r.part) return;
+                if (_sel != null) Paint(_sel, false);
+                _sel = r.part; Paint(_sel, true);
+                ShowDetail(r);
+            });
             grid.Children.Add(tile);
         }
         body.Children.Add(grid);
@@ -61,6 +71,13 @@ public sealed class RadicalsPage : UserControl, IPage
         root.Children.Add(body);
         Content = U.Page(root);
         ShowDetail(all.First(x => x.part == _sel));
+    }
+
+    void Paint(string part, bool on)
+    {
+        if (!_tiles.TryGetValue(part, out var t)) return;
+        t.tile.Background = U.B(on ? "AccentSoft" : "Surface"); t.tile.BorderBrush = U.B(on ? "Accent" : "Stroke");
+        t.jp.Foreground = U.B(on ? "Accent" : "Text");
     }
 
     void ShowDetail((string part, string name, List<KanjiInfo> kanji) r)
