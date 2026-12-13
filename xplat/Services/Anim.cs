@@ -166,6 +166,17 @@ public static class Anim
         Run((s, "sc"), from, 1, 380, v => { s.ScaleX = v; s.ScaleY = v; }, Ease.BackOut());
     }
 
+    /// <summary>Печать: появляется крупной сверху, с ускорением «бьёт» в бумагу и слегка пружинит.</summary>
+    public static void Stamp(Visual el, int delay = 0)
+    {
+        if (Lite) return;
+        var (s, _) = Transforms(el);
+        s.ScaleX = s.ScaleY = 1.9; el.Opacity = 0;
+        Run((el, "op"), 0, 1, 160, v => el.Opacity = v, Ease.Linear, delay);
+        Run((s, "sc"), 1.9, 0.92, 230, v => { s.ScaleX = v; s.ScaleY = v; }, Ease.QuadIn, delay,
+            () => Run((s, "sc"), 0.92, 1, 220, v => { s.ScaleX = v; s.ScaleY = v; }, Ease.BackOut(0.8)));
+    }
+
     public static void Shake(Visual el)
     {
         if (Lite) return; // «без анимаций» — и без тряски (Д7)

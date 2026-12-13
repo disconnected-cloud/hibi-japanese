@@ -445,6 +445,9 @@ public partial class MainView
                         System.IO.File.WriteAllBytes(System.IO.Path.Combine(Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? ".", $"words-{cu.Num:00}-{i + 1}.png"), png);
                 break;
             case "pathroot": NavigateRoot("path"); break;
+            case "homedone" or "pathdone": // первые три юнита пройдены (только в памяти) — печати на пути и на главной
+                foreach (var cu in Db.Course.Take(3)) ProgressStore.P.Flags.Add("skip:" + cu.Id);
+                NavigateRoot(what == "homedone" ? "home" : "path"); break;
             case "badge": // KOTODAMA_OUT=папка — значок панели задач и трея с числом карточек
                 foreach (var (n, sz) in new[] { (0, 64), (7, 64), (124, 64), (7, 32) })
                     System.IO.File.WriteAllBytes(System.IO.Path.Combine(Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? ".", $"badge-{n}-{sz}.png"), Badge.Render(n, false, sz));

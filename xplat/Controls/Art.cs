@@ -26,6 +26,33 @@ public static class Art
         return new LinearGradientBrush { StartPoint = s, EndPoint = e, GradientStops = { new GradientStop(Color.Parse(a), 0), new GradientStop(Color.Parse(b), 1) } };
     }
 
+    /// <summary>
+    /// Печать-ханко: красный квадрат со скруглением, иероглиф цвета бумаги и тонкая внутренняя рамка, чуть наискось —
+    /// ставится на пройденное (юнит, экзамен). stamp — «шлёпнуть»: печать падает сверху и отпечатывается.
+    /// </summary>
+    public static Control Hanko(string glyph, double size, bool stamp = false, int delay = 0)
+    {
+        var paper = C("#FBF3E4");
+        var inner = new Border
+        {
+            Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.24), Background = C("#D9412B"),
+            Child = new Border
+            {
+                Margin = new Thickness(size * 0.09), CornerRadius = new CornerRadius(size * 0.16), BorderThickness = new Thickness(Math.Max(1, size / 26)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(0xB0, 0xFB, 0xF3, 0xE4)),
+                Child = new TextBlock
+                {
+                    Text = glyph, FontFamily = U.R<FontFamily>("JpSerif"), FontWeight = FontWeight.Bold, FontSize = size * 0.5, Foreground = paper,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, size * 0.03),
+                },
+            },
+        };
+        // наклон — на внешнем контейнере: внутренний занят анимацией
+        var outer = new Border { Child = inner, RenderTransform = new RotateTransform(-7), RenderTransformOrigin = RelativePoint.Center };
+        if (stamp) inner.AttachedToVisualTree += (_, _) => Anim.Stamp(inner, delay);
+        return outer;
+    }
+
     // Разобранные пути кэшируются: маскоты и иконки рисуются на многих экранах
     static readonly Dictionary<string, Geometry> Geo = new();
     static Geometry G(string data) => Geo.TryGetValue(data, out var g) ? g : Geo[data] = Geometry.Parse(data);

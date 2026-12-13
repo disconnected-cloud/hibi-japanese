@@ -277,16 +277,30 @@ public sealed class PathPage : UserControl, IPage
             if (open) Fill();
 
             var chevron = Art.Glyph("next", 11, U.B("Muted")).Also(g => { g.RenderTransformOrigin = RelativePoint.Center; g.RenderTransform = new RotateTransform(open ? 90 : 0); });
+            bool talk = name.Contains("разговорная");
+            var lc = TgCover.LevelColor(chapter[0].Level);
             var head = U.Cols("auto", "*", "auto");
+            // иероглиф главы на плашке цвета уровня (цвета те же, что у обложек постов)
             head.Children.Add(new Border
             {
-                Width = 32, Height = 32, CornerRadius = new CornerRadius(10), Background = U.B(cdone == chapter.Length ? "GoodSoft" : hasCurrent ? "AccentSoft" : "Surface2"),
-                Child = U.T(chapter[0].Level, "H3", 12, U.B(cdone == chapter.Length ? "Good" : hasCurrent ? "Accent" : "Muted")).Center().CenterV(),
+                Width = 46, Height = 46, CornerRadius = new CornerRadius(13), Background = new SolidColorBrush(Color.FromArgb(0x2E, lc.R, lc.G, lc.B)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(0x66, lc.R, lc.G, lc.B)), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center,
+                Child = U.Jp(talk ? "話" : ChapterGlyph(chapter[0].Level), 24, new SolidColorBrush(lc), true).Center().CenterV(),
             });
-            head.Children.Add(U.Stack(U.T(name, "H3", 15), U.T(cdone == chapter.Length ? $"Пройдено · {chapter.Length} {MainView.Plural(chapter.Length, "юнит", "юнита", "юнитов")}" : $"{cdone} из {chapter.Length} {MainView.Plural(chapter.Length, "юнита", "юнитов", "юнитов")}", "Muted", 12.5)).CenterV().M(14, 0, 10, 0).Col(1));
-            head.Children.Add(U.Row(12, new ProgressBar { Width = 110, MinWidth = 0, Height = 4, Maximum = chapter.Length, Value = cdone, Foreground = U.B(cdone == chapter.Length ? "Good" : "Accent") }.CenterV().DesktopOnly(), chevron.CenterV()).CenterV().Col(2));
-            var headCard = new Border { Classes = { "Card" }, Padding = new Thickness(14, 12, 16, 12), Margin = new Thickness(0, 6, 0, 6), Child = head, Cursor = Cursors.Hand };
-            if (hasCurrent) headCard.BorderBrush = U.B("AccentSoft");
+            Control title = cdone == chapter.Length ? U.Row(8, U.T(name, "H3", 15), Art.Hanko("済", 20)) : U.T(name, "H3", 15);
+            head.Children.Add(U.Stack(title,
+                U.T(talk ? "Живые фразы и ситуации — говорить, а не только читать" : ChapterAbout(chapter[0].Level), "Muted", 12.5).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 2, 0, 0),
+                U.T(cdone == chapter.Length ? $"Пройдено · {chapter.Length} {MainView.Plural(chapter.Length, "юнит", "юнита", "юнитов")}" : $"{cdone} из {chapter.Length} {MainView.Plural(chapter.Length, "юнита", "юнитов", "юнитов")}", "Muted", 12, U.B("Faint")).M(0, 2, 0, 0))
+                .CenterV().M(14, 0, 10, 0).Col(1));
+            head.Children.Add(U.Row(12, new ProgressBar { Width = 110, MinWidth = 0, Height = 4, Maximum = chapter.Length, Value = cdone, Foreground = new SolidColorBrush(lc) }.CenterV().DesktopOnly(), chevron.CenterV()).CenterV().Col(2));
+            var headCard = new Border { Classes = { "Card" }, Padding = new Thickness(14, 12, 16, 12), Margin = new Thickness(0, 10, 0, 6), Child = head, Cursor = Cursors.Hand };
+            // лёгкий отсвет цвета уровня слева
+            headCard.Background = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.FromArgb(0x1C, lc.R, lc.G, lc.B), 0), new GradientStop(Color.FromArgb(0, lc.R, lc.G, lc.B), 0.6) },
+            };
+            if (hasCurrent) headCard.BorderBrush = new SolidColorBrush(Color.FromArgb(0x70, lc.R, lc.G, lc.B));
             HomePage.Hover(headCard);
             headCard.OnClick(() =>
             {
@@ -310,45 +324,75 @@ public sealed class PathPage : UserControl, IPage
         }
     }
 
+    static string ChapterGlyph(string level) => level switch { "N4" => "歩", "N3" => "中", "N2" => "上", "N1" => "極", _ => "初" };
+    static string ChapterAbout(string level) => level switch
+    {
+        "N4" => "Повседневные темы, формы глаголов, вежливая речь",
+        "N3" => "Связная речь, оттенки смысла, первые настоящие тексты",
+        "N2" => "Новости, работа, книжные обороты и сложные конструкции",
+        "N1" => "Литература, идиомы, тонкости стиля — свободное владение",
+        _ => "Кана, первые слова и фразы, основы грамматики",
+    };
+
     static Control UnitRow(CourseUnit u, bool current, bool last)
     {
         bool complete = Course.Complete(u), unlocked = Course.Unlocked(u);
         int d = Course.DoneCount(u), t = Course.Total(u);
         var g = U.Cols("40", "*");
+        // пройденный отрезок пути — цветом уровня
+        var line = new Rectangle { Width = 2, Fill = complete ? new SolidColorBrush(TgCover.LevelColor(u.Level)) : U.B("Stroke"), HorizontalAlignment = HorizontalAlignment.Center };
 
-        // Узел ленты + соединительная линия
-        var node = new Grid { Width = 40 };
-        if (!last) node.Children.Add(new Rectangle { Width = 2, Fill = U.B(complete ? "Good" : "Stroke"), Margin = new Thickness(0, 34, 0, -12), HorizontalAlignment = HorizontalAlignment.Center });
-        node.Children.Add(new Border
+        // закрытый юнит — тонкая строка: длинная лента одинаковых серых карточек только мешала видеть путь
+        if (!unlocked)
         {
-            Width = 32, Height = 32, CornerRadius = new CornerRadius(16), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 18, 0, 0),
-            Background = U.B(complete ? "Good" : current ? "Accent" : "Surface2"),
-            BorderBrush = U.B(unlocked ? "StrokeStrong" : "Stroke"), BorderThickness = new Thickness(complete || current ? 0 : 1),
-            Child = new TextBlock
+            var lockNode = new Grid { Width = 40 };
+            if (!last) lockNode.Children.Add(line);
+            lockNode.Children.Add(new Border
             {
-                // у каждого юнита свой иероглиф — тот же, что на обложке поста
-                Text = unlocked ? TgCover.Glyph(u) : "",
-                FontFamily = U.R<FontFamily>(unlocked ? "JpSerif" : "Icons"),
-                FontSize = unlocked ? 15 : 12, FontWeight = FontWeights.SemiBold,
-                Foreground = complete || current ? new SolidColorBrush(Color.FromRgb(0x14, 0x10, 0x12)) : U.B("Muted"),
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            },
-        });
+                Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Background = U.B("Surface2"), BorderBrush = U.B("Stroke"), BorderThickness = new Thickness(1),
+                VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = "", FontFamily = U.R<FontFamily>("Icons"), FontSize = 9, Foreground = U.B("Faint") }.Center().CenterV(),
+            });
+            g.Children.Add(lockNode);
+            g.Children.Add(U.Row(10, U.T($"{u.Num}", "Muted", 12.5, U.B("Faint")).Also(x => x.MinWidth = 18), U.T(u.Title, "Body", 14, U.B("Faint")).Also(x => x.TextTrimming = TextTrimming.CharacterEllipsis))
+                .CenterV().M(14, 9, 0, 9).Col(1));
+            return g;
+        }
+
+        // Узел ленты + соединительная линия; пройденный юнит — печать с его иероглифом
+        var node = new Grid { Width = 40 };
+        if (!last) node.Children.Add(line.Also(r => r.Margin = new Thickness(0, 34, 0, -12)));
+        if (complete)
+            // «шлёпнуть» один раз — когда печать видна впервые после прохождения
+            node.Children.Add(Art.Hanko(TgCover.Glyph(u), 32, stamp: !Shell.TestRun && ProgressStore.P.Flags.Add("stamp:" + u.Id), delay: 250)
+                .Also(h => { h.VerticalAlignment = VerticalAlignment.Top; h.HorizontalAlignment = HorizontalAlignment.Center; h.Margin = new Thickness(0, 18, 0, 0); }));
+        else
+            node.Children.Add(new Border
+            {
+                Width = 32, Height = 32, CornerRadius = new CornerRadius(16), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 18, 0, 0),
+                Background = U.B(current ? "Accent" : "Surface2"),
+                BorderBrush = U.B("StrokeStrong"), BorderThickness = new Thickness(current ? 0 : 1),
+                Child = new TextBlock
+                {
+                    // у каждого юнита свой иероглиф — тот же, что на обложке поста
+                    Text = TgCover.Glyph(u), FontFamily = U.R<FontFamily>("JpSerif"), FontSize = 15, FontWeight = FontWeights.SemiBold,
+                    Foreground = current ? new SolidColorBrush(Color.FromRgb(0x14, 0x10, 0x12)) : U.B("Muted"),
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                },
+            });
         g.Children.Add(node);
-        if (complete && node.Children[^1] is Border bloom) bloom.Loaded += (_, _) => Anim.Pop(bloom, 0.4);
 
         var info = U.Cols("*", "auto");
         // действия — одной строкой: на узком экране она целиком уходит под название, а не по кнопке на строку
         var acts = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
         // название переносится: длинное («Как устроен японский») на телефоне заезжало под кнопку «Начать»
-        var sub = U.T($"Юнит {u.Num} · " + (complete ? "пройден" : unlocked ? $"{d} из {t} шагов" : "откроется после предыдущего"), "Muted", 12.5).M(0, 3, 0, 0);
+        var sub = U.T($"Юнит {u.Num} · " + (complete ? "пройден" : $"{d} из {t} шагов"), "Muted", 12.5).M(0, 3, 0, 0);
         sub.TextWrapping = TextWrapping.Wrap;
         info.Children.Add(U.Stack(
-            U.T(u.Title, "H3", 15.5, U.B(unlocked ? "Text" : "Faint")).Also(x => x.TextWrapping = TextWrapping.Wrap),
+            U.T(u.Title, "H3", 15.5).Also(x => x.TextWrapping = TextWrapping.Wrap),
             ProgressStore.P.TgPublished.Contains(u.Id) ? U.Row(8, sub, U.Pill("в канале", U.B("AccentSoft"), U.B("Accent")).M(0, 3, 0, 0)) : sub).CenterV());
         if (current && unlocked) acts.Children.Add(U.Btn(d == 0 ? "Начать" : "Продолжить", () => Shell.Open(new UnitPage(u)), "Primary").CenterV().M(Shell.Compact ? 0 : 10, 0, 0, 0));
-        else if (unlocked) acts.Children.Add(new ProgressBar { Width = 90, MinWidth = 0, Maximum = t, Value = d, Height = 4, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), Foreground = U.B(complete ? "Good" : "Accent") });
-        // пост для канала — у каждого юнита, даже закрытого, но только у автора канала (бот подключён или посты уже были);
+        else if (!complete) acts.Children.Add(new ProgressBar { Width = 90, MinWidth = 0, Maximum = t, Value = d, Height = 4, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), Foreground = U.B("Accent") });
+        // пост для канала — у каждого открытого юнита, но только у автора канала (бот подключён или посты уже были);
         // остальным кнопка на каждой строке лишняя — пост открывается со страницы юнита
         if (TgBot.Configured || ProgressStore.P.TgPublished.Count > 0)
         {
@@ -362,15 +406,11 @@ public sealed class PathPage : UserControl, IPage
 
         var card = new Border
         {
-            Classes = { "Card" }, Padding = new Thickness(18, 14, 14, 14), Margin = new Thickness(12, 8, 0, 8), Child = info,
-            Cursor = unlocked ? Cursors.Hand : Cursors.Arrow, Opacity = 1, // закрытый юнит различим по замку и серому заголовку — полупрозрачность делала его нечитаемым (7.2)
+            Classes = { "Card" }, Padding = new Thickness(18, 14, 14, 14), Margin = new Thickness(12, 8, 0, 8), Child = info, Cursor = Cursors.Hand,
         };
         if (current) card.BorderBrush = U.B("AccentSoft");
-        if (unlocked)
-        {
-            HomePage.Hover(card);
-            card.OnClick(() => Shell.OpenFrom(card, new UnitPage(u)));
-        }
+        HomePage.Hover(card);
+        card.OnClick(() => Shell.OpenFrom(card, new UnitPage(u)));
         g.Children.Add(card.Col(1));
         return g;
     }

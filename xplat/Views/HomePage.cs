@@ -118,7 +118,9 @@ public sealed class HomePage : UserControl, IPage
         var stats = new UniformGrid { Columns = U.Columns(4, 2), Margin = new Thickness(-6, 16, -6, 0) };
         // серия и цель дня — в сводке меню; здесь — сколько пройдено по курсу
         int unitsDone = Db.Course.Count(Course.Complete);
-        stats.Children.Add(Stat("Юниты", unitsDone, $"из {Db.Course.Length}", "Gold"));
+        // у юнитов — последние печати: пройденное видно, а не только число
+        var stamps = U.Row(4, Db.Course.Where(Course.Complete).Reverse().Take(4).Reverse().Select(u => Art.Hanko(TgCover.Glyph(u), 22)).ToArray());
+        stats.Children.Add(Stat("Юниты", unitsDone, $"из {Db.Course.Length}", "Gold", unitsDone > 0 ? stamps : null));
         stats.Children.Add(Stat("Грамматика", p.GrammarDone.Count, $"из {Db.Grammar.Length}", "Accent"));
         stats.Children.Add(Stat("Слова", wordsKnown, "в изучении", "Info"));
         stats.Children.Add(Stat("Кандзи", kanjiKnown, $"из {Db.Kanji.Length}", "Good"));
@@ -161,11 +163,12 @@ public sealed class HomePage : UserControl, IPage
         "review" => "Повтор", "games" => "Игра", _ => s.Title.Split(' ')[0],
     };
 
-    static Border Stat(string label, int value, string unit, string color)
+    static Border Stat(string label, int value, string unit, string color, Control? extra = null)
     {
         var num = U.T("0", "H1", 24, U.B(color));
         Anim.CountUp(num, value);
-        var sp = U.Stack(U.T(label, "Muted", 12), U.Row(6, num, U.T(unit, "Muted", 12).CenterV().M(0, 6, 0, 0)).M(0, 2, 0, 0));
+        Control sp = U.Stack(U.T(label, "Muted", 12), U.Row(6, num, U.T(unit, "Muted", 12).CenterV().M(0, 6, 0, 0)).M(0, 2, 0, 0));
+        if (extra != null) sp = U.Cols("*", "auto").Also(g => { g.Children.Add(sp); g.Children.Add(extra.CenterV().Col(1)); });
         return new Border { Classes = { "Card" }, Child = sp, Margin = new Thickness(6), Padding = new Thickness(16, 12, 16, 12) };
     }
 
