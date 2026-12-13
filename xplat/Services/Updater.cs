@@ -73,13 +73,15 @@ public static class Updater
                 File.Move(deskOld, Path.Combine(desktop, "Hibi.lnk"));
             // автозапуск: значение «Kotodama» → «Hibi» с новым путём
             using (var run = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
-                if (run?.GetValue("Kotodama") is string v && v.Contains(OldExe, StringComparison.OrdinalIgnoreCase))
+                if (run?.GetValue("Kotodama") is string v && v.Contains(oldExe, StringComparison.OrdinalIgnoreCase))
                 {
                     run.SetValue("Hibi", $"\"{newExe}\"");
                     run.DeleteValue("Kotodama", false);
                 }
-            if (string.Equals(Path.GetFileName(Environment.ProcessPath), NewExe, StringComparison.OrdinalIgnoreCase) && File.Exists(oldExe))
-                File.Delete(oldExe);
+            // и остатки старой сборки Kotodama.dll и др. — обновление кладёт новые файлы поверх, лишние не удаляет
+            if (string.Equals(Path.GetFileName(Environment.ProcessPath), NewExe, StringComparison.OrdinalIgnoreCase))
+                foreach (var f in new[] { OldExe, "Kotodama.dll", "Kotodama.pdb", "Kotodama.deps.json", "Kotodama.runtimeconfig.json" })
+                    if (File.Exists(Path.Combine(AppDir, f))) File.Delete(Path.Combine(AppDir, f));
         }
         catch (Exception e) { CrashReport.Warn("Переезд с Kotodama", e); }
     }

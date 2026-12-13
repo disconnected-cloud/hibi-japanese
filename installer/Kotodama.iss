@@ -1,10 +1,9 @@
-﻿; Установщик Hibi (Inno Setup 6; до 1.2 программа называлась Kotodama). Собирается скриптом build-installer.cmd из папки release\Kotodama-portable.
+﻿; Установщик Hibi (Inno Setup 6; до 1.2 программа называлась Kotodama). Собирается скриптом build-installer.cmd из папки release\Hibi (её делает publish-all.cmd).
 ; Установка для текущего пользователя, без прав администратора; данные хранятся в %AppData%\Matsubakira.
 
 #define AppName "Hibi"
-#define AppVersion "1.2.0"
-; имя файла программы прежнее: установленные копии обновляются из программы и ищут Kotodama.exe
-#define AppExe "Kotodama.exe"
+#define AppVersion "1.2.1"
+#define AppExe "Hibi.exe"
 
 [Setup]
 AppId={{6E2B4C1A-3F7D-4B8E-9A51-7C0D2E4F6A13}
@@ -51,13 +50,19 @@ Name: "desktopicon"; Description: "Создать ярлык на рабочем
 Name: "autostart"; Description: "Запускать вместе с Windows (напоминания и слово дня)"; GroupDescription: "Дополнительно:"; Flags: unchecked
 
 [Files]
-; Переносная сборка без файла-метки portable (данные — в профиле пользователя)
-Source: "..\release\Kotodama-portable\*"; DestDir: "{app}"; Excludes: "portable,ПРОЧТИ.txt"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Сборка без файла-метки portable (данные — в профиле пользователя)
+Source: "..\release\Hibi\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [InstallDelete]
 ; ярлыки времён Kotodama
 Type: filesandordirs; Name: "{userprograms}\Kotodama"
 Type: files; Name: "{userdesktop}\Kotodama.lnk"
+; до 1.2.1 программа была Kotodama.exe
+Type: files; Name: "{app}\Kotodama.exe"
+Type: files; Name: "{app}\Kotodama.dll"
+Type: files; Name: "{app}\Kotodama.pdb"
+Type: files; Name: "{app}\Kotodama.deps.json"
+Type: files; Name: "{app}\Kotodama.runtimeconfig.json"
 
 [Icons]
 Name: "{group}\Hibi"; Filename: "{app}\{#AppExe}"
@@ -65,7 +70,8 @@ Name: "{group}\Удалить Hibi"; Filename: "{uninstallexe}"
 Name: "{userdesktop}\Hibi"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Kotodama"; ValueData: """{app}\{#AppExe}"""; Tasks: autostart; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Hibi"; ValueData: """{app}\{#AppExe}"""; Tasks: autostart; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Kotodama"; Flags: deletevalue
 
 [Dirs]
 Name: "{userappdata}\Matsubakira\models"; Components: asr
