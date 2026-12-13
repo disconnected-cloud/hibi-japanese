@@ -57,10 +57,11 @@ public static class U
         return tb;
     }
 
+    /// <summary>Японский текст. Крупный (от 40) — книжным шрифтом с засечками, как в печатных словарях, если в настройках не выбран свой шрифт.</summary>
     public static TextBlock Jp(string text, double size, IBrush? fg = null, bool serif = false) => new()
     {
         Text = text, FontSize = size * ProgressStore.P.JpScale,
-        FontFamily = R<FontFamily>(serif ? "JpSerif" : "JpFont"),
+        FontFamily = R<FontFamily>(serif || size >= 40 && ProgressStore.P.JpFontName.Length == 0 ? "JpSerif" : "JpFont"),
         Foreground = fg ?? B("Text"),
         TextWrapping = TextWrapping.Wrap,
     };
