@@ -1,7 +1,6 @@
 using System.IO;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -11,7 +10,7 @@ namespace Matsubakira.Views;
 
 /// <summary>
 /// Обложка поста юнита — картинка 1280×720 для канала: уровень и номер, название, темы шагов, крупный иероглиф юнита.
-/// Цвета свои (не темы приложения): картинка живёт в Telegram, где у каждого своя тема.
+/// Чёрным на белом, без украшений: читается в любой теме Telegram.
 /// </summary>
 public static class TgCover
 {
@@ -72,143 +71,41 @@ public static class TgCover
         return (glyph, Kana.ToRomaji(glyph), "");
     }
 
-    /// <summary>Слова для строки внизу обложки: новые слова юнита, иначе короткие примеры теории.</summary>
-    public static List<(string Jp, string Romaji)> Chips(CourseUnit u)
-    {
-        var w = TgWords.Of(u).Where(x => x.Jp.Length <= 5).Take(4).Select(x => (x.Jp, x.Romaji)).ToList();
-        if (w.Count >= 2) return w;
-        return u.Examples.Where(e => e.Jp.Length <= 8).Take(3).Select(e => (e.Jp.TrimEnd('。'), e.Romaji.TrimEnd('.'))).ToList();
-    }
-
+    /// <summary>Простая обложка: белый фон, чёрный текст — уровень и номер, название, темы, иероглиф юнита с чтением.</summary>
     public static Control Build(CourseUnit u)
     {
-        var c = LevelColor(u.Level);
-        SolidColorBrush A(byte a) => new(Color.FromArgb(a, c.R, c.G, c.B));
-        IBrush muted = new SolidColorBrush(Color.Parse("#9C99A8"));
         var ui = U.R<FontFamily>("UiFont");
-        var serif = U.R<FontFamily>("JpSerif");
         var jp = U.R<FontFamily>("JpFont");
-
-        var bg = new Border
-        {
-            Width = W, Height = H, ClipToBounds = true,
-            Background = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops =
-                {
-                    new GradientStop(Color.Parse("#121016"), 0),
-                    new GradientStop(Color.Parse("#17141D"), 0.6),
-                    new GradientStop(Color.FromArgb(255, (byte)(0x17 + c.R / 5), (byte)(0x14 + c.G / 5), (byte)(0x1D + c.B / 5)), 1),
-                },
-            },
-        };
+        IBrush text = Brushes.Black, muted = new SolidColorBrush(Color.Parse("#555555"));
         var layers = new Grid();
 
-        // узор сэйгайха (волны из полукругов) — едва заметный, тает к левому краю
-        var waves = new Canvas { Width = W, Height = H, IsHitTestVisible = false };
-        for (int row = 0; row < 18; row++)
-            for (int col = 0; col < 10; col++)
-                for (int ring = 0; ring < 3; ring++)
-                {
-                    double r = 46 - ring * 14, x = 470 + col * 92 + (row % 2) * 46, y = row * 46;
-                    var e = new Ellipse { Width = r * 2, Height = r * 2, Stroke = A(0x18), StrokeThickness = 2 };
-                    Canvas.SetLeft(e, x - r); Canvas.SetTop(e, y - r);
-                    waves.Children.Add(e);
-                }
-        waves.OpacityMask = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0.35, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0.9, 0, RelativeUnit.Relative),
-            GradientStops = { new GradientStop(Colors.Transparent, 0), new GradientStop(Colors.Black, 1) },
-        };
-        layers.Children.Add(waves);
-        layers.Children.Add(new Ellipse
-        {
-            Width = 900, Height = 900, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, -440, -320, 0),
-            Fill = new RadialGradientBrush { GradientStops = { new GradientStop(Color.FromArgb(0x50, c.R, c.G, c.B), 0), new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1) } },
-        });
-        layers.Children.Add(new Border { Width = 10, Background = new SolidColorBrush(c), HorizontalAlignment = HorizontalAlignment.Left });
-
-        // карточка иероглифа справа: знак, чтение, латиница, значение
         var glyph = Glyph(u);
         var (reading, romaji, meaning) = GlyphInfo(glyph);
-        var cs = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        cs.Children.Add(new TextBlock { Text = glyph, FontFamily = serif, FontSize = 190, FontWeight = FontWeight.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center });
+        var cs = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 90, 0), Width = 320 };
+        cs.Children.Add(new TextBlock { Text = glyph, FontFamily = jp, FontSize = 200, FontWeight = FontWeight.Bold, Foreground = text, HorizontalAlignment = HorizontalAlignment.Center });
         if (reading != glyph)
-            cs.Children.Add(new TextBlock { Text = reading, FontFamily = jp, FontSize = 30, Foreground = new SolidColorBrush(c), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) });
+            cs.Children.Add(new TextBlock { Text = reading, FontFamily = jp, FontSize = 32, Foreground = text, HorizontalAlignment = HorizontalAlignment.Center });
         cs.Children.Add(new TextBlock
         {
-            Text = romaji + (meaning.Length > 0 ? " · " + meaning : ""), FontFamily = ui, FontSize = 22, FontStyle = FontStyle.Italic,
-            Foreground = new SolidColorBrush(Color.Parse("#B9B6C4")), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0),
-            MaxWidth = 290, TextTrimming = TextTrimming.CharacterEllipsis,
+            Text = romaji + (meaning.Length > 0 ? " — " + meaning : ""), FontFamily = ui, FontSize = 24, Foreground = muted,
+            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis,
         });
-        layers.Children.Add(new Border
-        {
-            Width = 330, Height = 390, CornerRadius = new CornerRadius(36), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, 70, 80, 0), Background = new SolidColorBrush(Color.FromArgb(0xD9, 0x1B, 0x18, 0x21)),
-            BorderBrush = A(0x70), BorderThickness = new Thickness(2), BoxShadow = BoxShadows.Parse("0 24 60 0 #70000000"),
-            Child = cs,
-        });
+        layers.Children.Add(cs);
 
-        // текст слева: уровень и номер, название, темы
-        var text = new StackPanel { Margin = new Thickness(90, 70, 470, 0), VerticalAlignment = VerticalAlignment.Top };
-        var badge = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
-        badge.Children.Add(new Border
-        {
-            Background = new SolidColorBrush(c), CornerRadius = new CornerRadius(20), Padding = new Thickness(18, 6),
-            Child = new TextBlock { Text = u.Level, FontFamily = ui, FontSize = 24, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(Color.Parse("#141217")) },
-        });
-        badge.Children.Add(new TextBlock { Text = $"ЮНИТ {u.Num}", FontFamily = ui, FontSize = 24, FontWeight = FontWeight.Bold, Foreground = new SolidColorBrush(c), LetterSpacing = 2, VerticalAlignment = VerticalAlignment.Center });
-        text.Children.Add(badge);
+        var sp = new StackPanel { Margin = new Thickness(90, 80, 480, 0) };
+        sp.Children.Add(new TextBlock { Text = $"{u.Level} · Юнит {u.Num}", FontFamily = ui, FontSize = 28, Foreground = muted });
         var title = ShortTitle(u);
-        bool longTitle = title.Length > 26;
-        text.Children.Add(new TextBlock
+        sp.Children.Add(new TextBlock
         {
-            Text = title, FontFamily = ui, FontSize = longTitle ? 52 : 62, FontWeight = FontWeight.Bold, Foreground = Brushes.White,
-            TextWrapping = TextWrapping.Wrap, LineHeight = longTitle ? 66 : 76, Margin = new Thickness(0, 20, 0, 22), MaxLines = 3,
+            Text = title, FontFamily = ui, FontSize = title.Length > 26 ? 52 : 62, FontWeight = FontWeight.Bold, Foreground = text,
+            TextWrapping = TextWrapping.Wrap, MaxLines = 3, Margin = new Thickness(0, 14, 0, 26),
         });
         foreach (var t in Topics(u).Take(3))
-        {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
-            row.Children.Add(new Border { Width = 16, Height = 3, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(c), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 2, 14, 0) });
-            row.Children.Add(new TextBlock { Text = t, FontFamily = ui, FontSize = 26, Foreground = new SolidColorBrush(Color.Parse("#D4D2DC")), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 680 });
-            text.Children.Add(row);
-        }
-        layers.Children.Add(text);
+            sp.Children.Add(new TextBlock { Text = "— " + t, FontFamily = ui, FontSize = 28, Foreground = text, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 0, 10) });
+        layers.Children.Add(sp);
 
-        // низ: слова юнита плашками, затем знак приложения и место юнита на пути
-        var bottom = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(90, 0, 80, 42) };
-        var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 0, 0, 24) };
-        foreach (var (wjp, wr) in Chips(u))
-        {
-            var chip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-            chip.Children.Add(new TextBlock { Text = wjp, FontFamily = jp, FontSize = 26, FontWeight = FontWeight.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center });
-            chip.Children.Add(new TextBlock { Text = wr, FontFamily = ui, FontSize = 20, FontStyle = FontStyle.Italic, Foreground = new SolidColorBrush(c), VerticalAlignment = VerticalAlignment.Center });
-            chips.Children.Add(new Border
-            {
-                Background = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)), BorderBrush = new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF)),
-                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(18, 8), Child = chip,
-            });
-        }
-        bottom.Children.Add(chips);
-        int idx = Array.IndexOf(Db.Course, u) + 1;
-        var foot = U.Cols("auto", "*", "auto");
-        var brand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        brand.Children.Add(new TextBlock { Text = "日々", FontFamily = serif, FontSize = 32, Foreground = new SolidColorBrush(c), VerticalAlignment = VerticalAlignment.Center });
-        brand.Children.Add(new TextBlock { Text = "Hibi · японский с нуля", FontFamily = ui, FontSize = 22, Foreground = muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) });
-        foot.Children.Add(brand);
-        var track = new Grid { Height = 6, Margin = new Thickness(36, 0, 22, 0), VerticalAlignment = VerticalAlignment.Center };
-        track.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)) });
-        double share = Db.Course.Length == 0 ? 0 : (double)idx / Db.Course.Length;
-        track.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(c), HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(6, share * 560) });
-        foot.Children.Add(track.Col(1));
-        foot.Children.Add(new TextBlock { Text = $"{idx} / {Db.Course.Length}", FontFamily = ui, FontSize = 22, Foreground = muted, VerticalAlignment = VerticalAlignment.Center }.Col(2));
-        bottom.Children.Add(foot);
-        layers.Children.Add(bottom);
-
-        bg.Child = layers;
-        return bg;
+        layers.Children.Add(new TextBlock { Text = "Hibi · японский с нуля", FontFamily = ui, FontSize = 24, Foreground = muted, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(90, 0, 0, 50) });
+        return new Border { Width = W, Height = H, ClipToBounds = true, Background = Brushes.White, Child = layers };
     }
 
     /// <summary>Своя картинка юнита, выбранная с компьютера: заменяет нарисованную обложку везде — превью, бот, сохранение.</summary>

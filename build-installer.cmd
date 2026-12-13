@@ -9,5 +9,5 @@ if not exist "%ISCC%" (echo Inno Setup 6 не найден. Установи: wi
 "%ISCC%" installer\Kotodama.iss
 if errorlevel 1 (echo. & echo Ошибка сборки, см. сообщения выше. & pause & exit /b 1)
 echo.
-echo Готово: release\Hibi-Setup-1.2.1.exe
+echo Готово: release\Hibi-Setup-1.2.2.exe
 pause

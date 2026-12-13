@@ -248,7 +248,7 @@ public sealed class TgPostPage : UserControl, IPage
         var sp = new StackPanel();
         var head = U.Cols("*", "auto");
         head.Children.Add(U.Stack(U.T("Таблица новых слов", "H3", 14.5),
-            U.T($"{n} {MainView.Plural(n, "слово", "слова", "слов")} юнита: слово с чтением, латиница, перевод{(pages.Count > 1 ? $" — {pages.Count} {MainView.Plural(pages.Count, "картинка", "картинки", "картинок")}, до {TgWords.PerImage} строк на каждой" : "")}", "Muted", 12.5)
+            U.T($"{n} {MainView.Plural(n, "слово", "слова", "слов")} юнита: кандзи, хирагана, латиница, перевод{(pages.Count > 1 ? $" — {pages.Count} {MainView.Plural(pages.Count, "картинка", "картинки", "картинок")}, до {TgWords.PerImage} строк на каждой" : "")}", "Muted", 12.5)
                 .Also(t => t.TextWrapping = TextWrapping.Wrap)).CenterV());
         var btns = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
         btns.Children.Add(U.Btn("Скопировать картинку", CopyTable, "", "").Tip("Вставь в Telegram (Ctrl+V) — отправится фото").M(0, 0, 6, 6));

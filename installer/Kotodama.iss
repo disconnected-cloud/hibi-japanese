@@ -2,7 +2,7 @@
 ; Установка для текущего пользователя, без прав администратора; данные хранятся в %AppData%\Matsubakira.
 
 #define AppName "Hibi"
-#define AppVersion "1.2.1"
+#define AppVersion "1.2.2"
 #define AppExe "Hibi.exe"
 
 [Setup]
@@ -14,7 +14,9 @@ AppPublisher=Hibi
 AppPublisherURL=https://github.com/disconnected-cloud/hibi-japanese
 AppSupportURL=https://github.com/disconnected-cloud/hibi-japanese/issues
 AppUpdatesURL=https://github.com/disconnected-cloud/hibi-japanese/releases
-DefaultDirName={localappdata}\Programs\Hibi
+; прошлую папку выбирает GetAppDir: установка поверх Kotodama переезжает из ...\Kotodama в ...\Hibi
+DefaultDirName={code:GetAppDir}
+UsePreviousAppDir=no
 DefaultGroupName=Hibi
 UsePreviousGroup=no
 DisableProgramGroupPage=yes
@@ -82,6 +84,26 @@ Filename: "{app}\{#AppExe}"; Description: "Запустить Hibi"; Flags: nowa
 [Code]
 var
   DownloadPage: TDownloadWizardPage;
+  OldDir: String;
+
+// Папка прошлой установки (тот же AppId); называлась Kotodama — ставим в соседнюю Hibi, старую удаляем после установки
+function GetAppDir(Param: String): String;
+var
+  Prev: String;
+begin
+  Result := ExpandConstant('{localappdata}\Programs\Hibi');
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E2B4C1A-3F7D-4B8E-9A51-7C0D2E4F6A13}_is1', 'Inno Setup: App Path', Prev) and (Prev <> '') then
+  begin
+    Prev := RemoveBackslash(Prev);
+    if CompareText(ExtractFileName(Prev), 'Kotodama') = 0 then
+    begin
+      OldDir := Prev;
+      Result := AddBackslash(ExtractFileDir(Prev)) + 'Hibi';
+    end
+    else
+      Result := Prev;
+  end;
+end;
 
 procedure InitializeWizard;
 begin
@@ -120,6 +142,11 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  // старая папка Kotodama: программа уже в новой; папку с данными портативной версии не трогаем
+  if (CurStep = ssPostInstall) and (OldDir <> '') and DirExists(OldDir)
+     and (CompareText(OldDir, RemoveBackslash(ExpandConstant('{app}'))) <> 0)
+     and not FileExists(OldDir + '\portable') and not DirExists(OldDir + '\data') then
+    DelTree(OldDir, True, True, True);
   // метка для программы: при первом запуске она сама поставит рекомендуемые голоса VOICEVOX в фоне
   if (CurStep = ssPostInstall) and WizardIsComponentSelected('voices') then
   begin
