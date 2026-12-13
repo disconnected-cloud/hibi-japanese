@@ -9,7 +9,7 @@ namespace Matsubakira.Services;
 
 /// <summary>
 /// Иконка приложения со значком числа карточек к повторению — для панели задач и трея.
-/// Рисуется на лету (иероглиф 言 + кружок с числом), в светлом и тёмном варианте под тему панели.
+/// Рисуется на лету (иероглиф 日 + кружок с числом), в светлом и тёмном варианте под тему панели.
 /// </summary>
 public static class Badge
 {
@@ -49,7 +49,7 @@ public static class Badge
         });
         root.Children.Add(new TextBlock
         {
-            Text = "言", FontSize = size * 0.62, Foreground = new SolidColorBrush(accent),
+            Text = "日", FontSize = size * 0.62, Foreground = new SolidColorBrush(accent),
             FontFamily = TryFont("JpSerif"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, size * 0.04),
         });
         if (count > 0)

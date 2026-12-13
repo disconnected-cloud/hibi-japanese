@@ -77,7 +77,7 @@ public static class QuickDict
         var w = new Window
         {
             SystemDecorations = SystemDecorations.BorderOnly, Topmost = true, ShowInTaskbar = false, SizeToContent = SizeToContent.WidthAndHeight,
-            CanResize = false, Background = U.B("Surface"), Content = sp, Title = "Kotodama — словарь",
+            CanResize = false, Background = U.B("Surface"), Content = sp, Title = "Hibi — словарь",
             WindowStartupLocation = WindowStartupLocation.Manual,
         };
         if (GetCursorPos(out var p)) w.Position = new PixelPoint(p.X + 12, p.Y + 16);

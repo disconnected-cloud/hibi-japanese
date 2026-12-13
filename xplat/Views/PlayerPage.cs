@@ -248,7 +248,7 @@ public sealed class PlayerPage : UserControl, IPage, IKeyTarget
         if (sp == null) return;
         var file = await sp.SaveFilePickerAsync(new()
         {
-            Title = "Сохранить аудиоурок", SuggestedFileName = $"Kotodama {DateTime.Today:yyyy-MM-dd}.mp3", DefaultExtension = "mp3",
+            Title = "Сохранить аудиоурок", SuggestedFileName = $"Hibi {DateTime.Today:yyyy-MM-dd}.mp3", DefaultExtension = "mp3",
             FileTypeChoices = new[] { new Avalonia.Platform.Storage.FilePickerFileType("MP3") { Patterns = new[] { "*.mp3" } } },
         });
         if (file == null || Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(file) is not { } path) return;

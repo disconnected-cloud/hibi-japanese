@@ -59,7 +59,7 @@ public static class Tray
         _d = new NOTIFYICONDATA
         {
             cbSize = Marshal.SizeOf<NOTIFYICONDATA>(), hWnd = hwnd, uID = 1, uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP,
-            uCallbackMessage = WM_APP_TRAY, hIcon = small, szTip = "Kotodama — японский", szInfo = "", szInfoTitle = "",
+            uCallbackMessage = WM_APP_TRAY, hIcon = small, szTip = "Hibi — японский", szInfo = "", szInfoTitle = "",
         };
         _added = Shell_NotifyIcon(NIM_ADD, ref _d);
     }
@@ -70,12 +70,12 @@ public static class Tray
         {
             var menu = new NativeMenu();
             void Item(string text, Action a) { var mi = new NativeMenuItem(text); mi.Click += (_, _) => a(); menu.Items.Add(mi); }
-            Item("Открыть Kotodama", ShowWindow);
+            Item("Открыть Hibi", ShowWindow);
             Item("Слово дня", () => { ShowWindow(); WordOfDay.Show(force: true); });
             Item("Повторение", () => { ShowWindow(); Shell.Go("review"); });
             menu.Items.Add(new NativeMenuItemSeparator());
             Item("Выход", () => Shell.Main.Quit());
-            _linuxIcon = new TrayIcon { ToolTipText = "Kotodama — японский", Menu = menu, IsVisible = true };
+            _linuxIcon = new TrayIcon { ToolTipText = "Hibi — японский", Menu = menu, IsVisible = true };
             _linuxIcon.Clicked += (_, _) => ShowWindow();
             if (Application.Current != null) TrayIcon.SetIcons(Application.Current, new TrayIcons { _linuxIcon });
         }
@@ -85,7 +85,7 @@ public static class Tray
     /// <summary>Новая картинка значка (PNG) и подсказка с числом карточек.</summary>
     public static void SetIcon(byte[] png, int due)
     {
-        string tip = due > 0 ? $"Kotodama — {due} {MainView.Plural(due, "карточка", "карточки", "карточек")} к повторению" : "Kotodama — японский";
+        string tip = due > 0 ? $"Hibi — {due} {MainView.Plural(due, "карточка", "карточки", "карточек")} к повторению" : "Hibi — японский";
         if (OperatingSystem.IsWindows())
         {
             if (!_added) return;

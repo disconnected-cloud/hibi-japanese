@@ -97,7 +97,7 @@ public partial class MainView : UserControl
             Classes = { "Card" }, Width = 460, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(26, 22),
             BoxShadow = BoxShadows.Parse("0 6 24 0 #59000000"),
             Child = U.Stack(
-                U.T("Kotodama", "Overline"),
+                U.T("Hibi", "Overline"),
                 U.T(text, "Body", 15).M(0, 8, 0, 20),
                 U.Row(10, U.Btn(yes, () => Done(true), "Primary"), U.Btn(no, () => Done(false))).Also(r => r.HorizontalAlignment = HorizontalAlignment.Right)),
         };
@@ -121,7 +121,7 @@ public partial class MainView : UserControl
     // ─────────── Интро ───────────
     bool _introClosing;
 
-    /// <summary>Черты 言霊 прорисовываются кистью, затем появляется название, и экран растворяется (~3 с, пропуск — клик/клавиша).</summary>
+    /// <summary>Черты 日々 прорисовываются кистью, затем появляется название, и экран растворяется (~3 с, пропуск — клик/клавиша).</summary>
     void PlayIntro()
     {
         var cl = Platform.Hooks.Args ?? Environment.GetCommandLineArgs();
@@ -132,12 +132,12 @@ public partial class MainView : UserControl
         _intro.Opacity = 1;
         var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-        var s1 = new Controls.StrokeView("言", 150, plain: true, ink: U.B("Accent"), thick: 4.4);
-        var s2 = new Controls.StrokeView("霊", 150, plain: true, ink: U.B("Text"), thick: 4.4) { Margin = new Thickness(14, 0, 0, 0) };
+        var s1 = new Controls.StrokeView("日", 150, plain: true, ink: U.B("Accent"), thick: 4.4);
+        var s2 = new Controls.StrokeView("々", 150, plain: true, ink: U.B("Text"), thick: 4.4) { Margin = new Thickness(14, 0, 0, 0) };
         row.Children.Add(s1); row.Children.Add(s2);
         stack.Children.Add(row);
-        var title = new TextBlock { Text = "Kotodama", FontSize = 30, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 26, 0, 0), Opacity = 0 };
-        var sub = new TextBlock { Text = "言霊 — душа слова · японский шаг за шагом", FontSize = 14, Foreground = U.B("Muted"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0), Opacity = 0 };
+        var title = new TextBlock { Text = "Hibi", FontSize = 30, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 26, 0, 0), Opacity = 0 };
+        var sub = new TextBlock { Text = "日々 — изо дня в день · японский шаг за шагом", FontSize = 14, Foreground = U.B("Muted"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0), Opacity = 0 };
         var line = new Border { Height = 2, Width = 0, CornerRadius = new CornerRadius(1), Background = U.B("Accent"), Margin = new Thickness(0, 18, 0, 0), HorizontalAlignment = HorizontalAlignment.Center };
         stack.Children.Add(title); stack.Children.Add(sub); stack.Children.Add(line);
         _intro.Children.Clear();

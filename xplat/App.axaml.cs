@@ -93,6 +93,7 @@ public partial class App : Application
         // Тяжёлое — в фоне, чтобы окно появилось сразу
         // данные курса нужны главной уже для первого кадра; словарь и акценты — после него (Perf.WarmUpAfterFirstFrame)
         Task.Run(() => { Db.Preload(); Perf.Mark("данные курса загружены"); });
+        if (OperatingSystem.IsWindows() && !Environment.GetCommandLineArgs().Skip(1).Any(a => a.StartsWith("--"))) Task.Run(Updater.RenameShortcuts);
         if (Environment.GetCommandLineArgs().Skip(1).All(a => a == SingleInstance.RestartArg) && Voicevox.Downloaded && !ProgressStore.P.Flags.Contains("vv-ok") && !ProgressStore.P.Flags.Contains("vv-crashed"))
             _ = Task.Run(async () =>
             {

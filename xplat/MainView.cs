@@ -124,7 +124,7 @@ public partial class MainView : UserControl
             _crumb.TextTrimming = TextTrimming.CharacterEllipsis; _crumb.MaxWidth = 300;
             // узкий экран (320 dp): длинный заголовок — с многоточием, а не за краем
             SizeChanged += (_, e) => _crumb.MaxWidth = Math.Clamp(e.NewSize.Width - 130, 120, 600);
-            _brand = new TextBlock { Text = "言霊", FontFamily = U.R<FontFamily>("JpSerif"), FontSize = 22, Foreground = U.B("Accent"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+            _brand = new TextBlock { Text = "日々", FontFamily = U.R<FontFamily>("JpSerif"), FontSize = 22, Foreground = U.B("Accent"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
             left.Children.Insert(0, _brand);
             _backBtn.Content = Controls.Art.Glyph("back", 22, U.B("Text"));
             _backBtn.Width = _backBtn.Height = 44; _backBtn.Padding = new Thickness(0); _backBtn.Margin = new Thickness(0);
@@ -370,7 +370,7 @@ public partial class MainView : UserControl
         _backBtn.IsVisible = _stack.Count > 1;
         if (_brand != null) _brand.IsVisible = _stack.Count <= 1;
         // телефон: на корневых экранах — логотип (у страниц свой баннер с названием), внутри — название экрана
-        _crumb.Text = Shell.Compact ? (_stack.Count > 1 ? (_stack[^1] as IPage)?.Title ?? "" : "Kotodama")
+        _crumb.Text = Shell.Compact ? (_stack.Count > 1 ? (_stack[^1] as IPage)?.Title ?? "" : "Hibi")
             : string.Join("  ›  ", _stack.OfType<IPage>().Select(p => p.Title));
         (page as IPage)?.OnShown();
         if (Anim.Lite) { Anim.Stop((_host, "op")); Anim.Stop((_hostShift, "y")); _host.Opacity = 1; _hostShift.Y = 0; }

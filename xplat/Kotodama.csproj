@@ -7,9 +7,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Kotodama</AssemblyName>
-    <Product>Kotodama</Product>
+    <Product>Hibi</Product>
+    <AssemblyTitle>Hibi — японский каждый день</AssemblyTitle>
+    <Company>Hibi</Company>
     <RootNamespace>Matsubakira</RootNamespace>
-    <Version>1.1.2</Version>
+    <Version>1.2.0</Version>
     <ApplicationIcon>../Assets/app.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <TieredPGO>true</TieredPGO>

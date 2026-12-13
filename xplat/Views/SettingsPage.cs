@@ -215,7 +215,7 @@ public sealed partial class SettingsPage : UserControl, IPage
                 var report = U.Row(10,
                     U.Btn("Сообщить об ошибке", () => CrashReport.Open(), "", ""),
                     U.Btn("Предложить идею", () => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"https://github.com/{Updater.Repo}/issues/new?labels=enhancement") { UseShellExecute = true }); } catch (Exception e) { CrashReport.Warn("Открытие ссылки", e); } }, "Ghost", ""));
-                yield return U.Card(Art.Say($"Kotodama {Updater.Current.ToString(3)} · 言霊 — «душа слова»: правильно произнесённое слово обретает силу. Я Википе-тан — буду помогать тебе учиться!", Mood.Joy, 120)).M(0, 0, 0, 16);
+                yield return U.Card(Art.Say($"Hibi {Updater.Current.ToString(3)} · 日々 — «изо дня в день»: японский складывается из маленьких ежедневных шагов. Я Википе-тан — буду помогать тебе учиться!", Mood.Joy, 120)).M(0, 0, 0, 16);
                 yield return Section("Обратная связь", CrashReport.LastEntry() is { } ? "В журнале есть ошибка — отчёт откроется на GitHub уже заполненным, ты только нажмёшь «Submit»." : "Нашёл ошибку или есть идея? Откроется форма на GitHub.", report);
                 yield return Section("Открытые данные", null, U.Stack(
                     U.T("Словарь: JMdict © EDRDG, лицензия CC BY-SA 4.0 (сборка jmdict-simplified).", "Muted"),
@@ -275,7 +275,7 @@ public sealed partial class SettingsPage : UserControl, IPage
         return sp;
     }
 
-    static readonly Avalonia.Platform.Storage.FilePickerFileType JsonType = new("Прогресс Kotodama") { Patterns = new[] { "*.json" } };
+    static readonly Avalonia.Platform.Storage.FilePickerFileType JsonType = new("Прогресс Hibi") { Patterns = new[] { "*.json" } };
 
     async void PickSyncFolder()
     {
@@ -293,7 +293,7 @@ public sealed partial class SettingsPage : UserControl, IPage
     {
         var sp = TopLevel.GetTopLevel(Shell.Main)?.StorageProvider;
         if (sp == null) return;
-        var file = await sp.SaveFilePickerAsync(new() { SuggestedFileName = $"kotodama-{DateTime.Today:yyyy-MM-dd}.json", FileTypeChoices = new[] { JsonType }, DefaultExtension = "json" });
+        var file = await sp.SaveFilePickerAsync(new() { SuggestedFileName = $"hibi-{DateTime.Today:yyyy-MM-dd}.json", FileTypeChoices = new[] { JsonType }, DefaultExtension = "json" });
         if (file == null) return;
         try
         {
@@ -319,7 +319,7 @@ public sealed partial class SettingsPage : UserControl, IPage
         var name = set switch { AnkiExport.Set.Level => "уровень-" + ProgressStore.P.Level, AnkiExport.Set.Mistakes => "ошибки", _ => "изучаемые" };
         var file = await sp.SaveFilePickerAsync(new()
         {
-            SuggestedFileName = $"kotodama-anki-{name}.txt", DefaultExtension = "txt",
+            SuggestedFileName = $"hibi-anki-{name}.txt", DefaultExtension = "txt",
             FileTypeChoices = new[] { new Avalonia.Platform.Storage.FilePickerFileType("Текст для Anki") { Patterns = new[] { "*.txt" } } },
         });
         if (file == null) return;
@@ -336,7 +336,7 @@ public sealed partial class SettingsPage : UserControl, IPage
         var files = await sp.OpenFilePickerAsync(new() { FileTypeFilter = new[] { JsonType }, AllowMultiple = false });
         if (files.Count == 0) return;
         var path = Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(files[0]);
-        if (path == null || !ProgressStore.Import(path)) { Shell.Toast("Файл не похож на прогресс Kotodama", "!"); return; }
+        if (path == null || !ProgressStore.Import(path)) { Shell.Toast("Файл не похож на прогресс Hibi", "!"); return; }
         Shell.Toast("Прогресс восстановлен", "復元");
         Shell.Go("home");
     }

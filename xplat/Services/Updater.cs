@@ -17,6 +17,32 @@ public static class Updater
     public const string Repo = "disconnected-cloud/kotodama-japanese";
     public sealed record Release(Version Version, string Tag, string Notes, string Url, long Size, string? SumsUrl = null);
 
+    /// <summary>
+    /// Программа переименована из Kotodama в Hibi, а обновление из программы не запускает установщик —
+    /// ярлыки «Kotodama» в «Пуске» и на рабочем столе переименовываем сами (только те, что ведут на эту программу).
+    /// </summary>
+    public static void RenameShortcuts()
+    {
+        try
+        {
+            var menu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Kotodama");
+            if (Directory.Exists(menu))
+            {
+                foreach (var (from, to) in new[] { ("Kotodama.lnk", "Hibi.lnk"), ("Удалить Kotodama.lnk", "Удалить Hibi.lnk") })
+                    if (File.Exists(Path.Combine(menu, from)) && !File.Exists(Path.Combine(menu, to))) File.Move(Path.Combine(menu, from), Path.Combine(menu, to));
+                var hibi = Path.Combine(Path.GetDirectoryName(menu)!, "Hibi");
+                if (!Directory.Exists(hibi)) Directory.Move(menu, hibi);
+            }
+            var desk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Kotodama.lnk");
+            var deskNew = Path.Combine(Path.GetDirectoryName(desk)!, "Hibi.lnk");
+            // ярлык — двоичный файл: имя программы в нём лежит и в ANSI, и в UTF-16
+            if (File.Exists(desk) && !File.Exists(deskNew) && File.ReadAllBytes(desk) is var lnk
+                && (lnk.AsSpan().IndexOf("Kotodama.exe"u8) >= 0 || lnk.AsSpan().IndexOf(System.Text.Encoding.Unicode.GetBytes("Kotodama.exe")) >= 0))
+                File.Move(desk, deskNew);
+        }
+        catch (Exception e) { CrashReport.Warn("Переименование ярлыков", e); }
+    }
+
     public static Version Current => typeof(Updater).Assembly.GetName().Version ?? new Version(0, 0);
     static string AppDir => AppContext.BaseDirectory;
 #if SELFCONTAINED
@@ -137,7 +163,7 @@ public static class Updater
         var dirs = Directory.GetDirectories(fresh);
         if (Directory.GetFiles(fresh).Length == 0 && dirs.Length == 1) fresh = dirs[0];
         if (!File.Exists(Path.Combine(fresh, OperatingSystem.IsLinux() ? "Kotodama" : "Kotodama.exe")))
-            throw new InvalidDataException("в архиве обновления нет программы Kotodama");
+            throw new InvalidDataException("в архиве обновления нет программы Hibi");
 
         ProgressStore.Save();
         int pid = Environment.ProcessId;

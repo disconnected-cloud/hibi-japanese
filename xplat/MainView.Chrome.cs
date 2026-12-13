@@ -22,13 +22,13 @@ public partial class MainView : UserControl
     {
         var dock = new DockPanel();
         var logo = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(26, 20, 0, 22) };
-        logo.Children.Add(new TextBlock { Text = "言", FontFamily = U.R<FontFamily>("JpSerif"), FontSize = 24, Foreground = U.B("Accent"), VerticalAlignment = VerticalAlignment.Center });
+        logo.Children.Add(new TextBlock { Text = "日", FontFamily = U.R<FontFamily>("JpSerif"), FontSize = 24, Foreground = U.B("Accent"), VerticalAlignment = VerticalAlignment.Center });
         logo.Children.Add(_logoText = new StackPanel
         {
             Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                new TextBlock { Text = "Kotodama", FontSize = 15, FontWeight = FontWeight.SemiBold },
+                new TextBlock { Text = "Hibi", FontSize = 15, FontWeight = FontWeight.SemiBold },
                 new TextBlock { Text = "日本語を学ぼう", FontFamily = U.R<FontFamily>("JpFont"), FontSize = 12, Foreground = U.B("Faint") },
             },
         });

@@ -195,8 +195,8 @@ public static class TgCover
         int idx = Array.IndexOf(Db.Course, u) + 1;
         var foot = U.Cols("auto", "*", "auto");
         var brand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        brand.Children.Add(new TextBlock { Text = "言霊", FontFamily = serif, FontSize = 32, Foreground = new SolidColorBrush(c), VerticalAlignment = VerticalAlignment.Center });
-        brand.Children.Add(new TextBlock { Text = "Kotodama · японский с нуля", FontFamily = ui, FontSize = 22, Foreground = muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) });
+        brand.Children.Add(new TextBlock { Text = "日々", FontFamily = serif, FontSize = 32, Foreground = new SolidColorBrush(c), VerticalAlignment = VerticalAlignment.Center });
+        brand.Children.Add(new TextBlock { Text = "Hibi · японский с нуля", FontFamily = ui, FontSize = 22, Foreground = muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) });
         foot.Children.Add(brand);
         var track = new Grid { Height = 6, Margin = new Thickness(36, 0, 22, 0), VerticalAlignment = VerticalAlignment.Center };
         track.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)) });

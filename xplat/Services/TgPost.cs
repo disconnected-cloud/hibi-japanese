@@ -22,7 +22,7 @@ public sealed class TgPostOptions
     public int MaxItems { get; set; } = 8;                 // слов, фраз, реплик, кандзи в разделе
     public string Format { get; set; } = "tg";             // tg — разметка Telegram, html — для ботов, text — без разметки
     public string Style { get; set; } = "short";           // short — коротко, подписью к альбому; full — все разделы, отдельным текстом
-    public string ExtraTags { get; set; } = "#японский #kotodama";
+    public string ExtraTags { get; set; } = "#японский #hibi";
     public string Signature { get; set; } = "";            // подпись канала: «@my_channel» или «Японский каждый день»
 }
 

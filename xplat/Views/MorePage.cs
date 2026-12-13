@@ -49,7 +49,7 @@ public sealed class MorePage : UserControl, IPage
     public void OnShown()
     {
         var sp = new StackPanel();
-        sp.Children.Add(U.Header("道", "Все разделы", "Всё, что есть в Kotodama"));
+        sp.Children.Add(U.Header("道", "Все разделы", "Всё, что есть в Hibi"));
         foreach (var (group, items) in Groups)
         {
             sp.Children.Add(U.T(group, "Overline").M(4, 6, 0, 10));

@@ -49,7 +49,7 @@ public static class WhatsNew
         var head = U.Cols("auto", "*");
         bool phone = Shell.Compact;
         head.Children.Add(Art.Mascot(phone ? 64 : 96, Mood.Joy));
-        head.Children.Add(U.Stack(U.Jp("新しくなりました！", phone ? 12 : 15, U.B("Accent")), U.T($"Что нового в Kotodama {Updater.Current.ToString(Updater.Current.Build > 0 ? 3 : 2)}", "H2", phone ? 19 : 22).Also(t => t.TextWrapping = TextWrapping.Wrap),
+        head.Children.Add(U.Stack(U.Jp("新しくなりました！", phone ? 12 : 15, U.B("Accent")), U.T($"Что нового в Hibi {Updater.Current.ToString(Updater.Current.Build > 0 ? 3 : 2)}", "H2", phone ? 19 : 22).Also(t => t.TextWrapping = TextWrapping.Wrap),
             U.T("Коротко о главном — всё уже внутри.", "Muted")).CenterV().M(phone ? 12 : 16, 0, 30, 0).Col(1));
         sp.Children.Add(head.M(0, 0, 0, 14));
         foreach (var (icon, title, text, open) in Shell.Compact ? PhoneItems : Items)

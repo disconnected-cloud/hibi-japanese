@@ -16,7 +16,7 @@ public class MainWindow : Window
 
     public MainWindow()
     {
-        Title = "Kotodama · 言霊 — японский язык";
+        Title = "Hibi · 日々 — японский язык";
         Width = 1280; Height = 820; MinWidth = 1020; MinHeight = 680;
         // 1366×768 при масштабе 125–150 % — это ~910×510: минимальный размер не должен быть больше экрана (Д9)
         Opened += (_, _) =>
@@ -75,7 +75,7 @@ public class MainWindow : Window
             if (ProgressStore.P.MinimizeToTray && !_reallyClose && !e.IsProgrammatic && e.CloseReason == WindowCloseReason.WindowClosing)
             {
                 e.Cancel = true;
-                if (Tray.Available) { Hide(); Shell.Toast("Kotodama работает в трее", "言"); }
+                if (Tray.Available) { Hide(); Shell.Toast("Hibi работает в трее", "日"); }
                 else WindowState = WindowState.Minimized; // значка нет — окно на панели задач, а не потеряно
             }
         };

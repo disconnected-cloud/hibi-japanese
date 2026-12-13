@@ -155,7 +155,7 @@ public sealed class TgPostPage : UserControl, IPage
         bool on = c.AutoTime.Length > 0;
         var next = TgAuto.NextUnit;
         var sub = next == null ? "Все юниты уже в канале"
-            : on ? $"Каждый день в {c.AutoTime}, пока Kotodama открыта или в трее. Следующий — юнит {next.Num}: {next.Title}"
+            : on ? $"Каждый день в {c.AutoTime}, пока Hibi открыта или в трее. Следующий — юнит {next.Num}: {next.Title}"
             : $"Следующий неопубликованный — юнит {next.Num}: {next.Title}";
         sp.Children.Add(U.Switch("Публиковать по юниту в день", on, v =>
         {
@@ -218,7 +218,7 @@ public sealed class TgPostPage : UserControl, IPage
         head.Children.Add(U.Stack(U.T("Обложка", "H3", 14.5), U.T(own ? "Своя картинка с компьютера — уйдёт в пост вместо нарисованной" : "Картинка 1280×720 для поста — цвет уровня, название и темы юнита", "Muted", 12.5).Also(t => t.TextWrapping = TextWrapping.Wrap)).CenterV());
         // обложка не нравится — своя картинка с компьютера
         head.Children.Add(U.Row(8,
-            own ? U.Btn("Вернуть нарисованную", () => SetCover(null), "", "").Tip("Убрать свою картинку — снова обложка, которую рисует Kotodama") : U.Btn("Своя картинка", PickCover, "", "").Tip("Выбрать картинку на компьютере — она заменит обложку этого юнита"),
+            own ? U.Btn("Вернуть нарисованную", () => SetCover(null), "", "").Tip("Убрать свою картинку — снова обложка, которую рисует Hibi") : U.Btn("Своя картинка", PickCover, "", "").Tip("Выбрать картинку на компьютере — она заменит обложку этого юнита"),
             U.Btn("Сохранить PNG", SaveCover, "", "")).CenterV().M(10, 0, 0, 0).Col(1));
         sp.Children.Add(head);
         try
@@ -465,7 +465,7 @@ public sealed class TgPostPage : UserControl, IPage
         if (full) sp.Children.Add(cnt);
 
         sp.Children.Add(U.T("ХЭШТЕГИ", "Overline").M(0, 14, 0, 6));
-        sp.Children.Add(Box(O.ExtraTags, "#японский #kotodama", v => O.ExtraTags = v));
+        sp.Children.Add(Box(O.ExtraTags, "#японский #hibi", v => O.ExtraTags = v));
         sp.Children.Add(U.T("Уровень и номер юнита (#N5 #юнит1) добавляются сами", "Muted", 12).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 4, 0, 0));
         sp.Children.Add(U.T("ПОДПИСЬ КАНАЛА", "Overline").M(0, 14, 0, 6));
         sp.Children.Add(Box(O.Signature, "@my_channel · Японский каждый день", v => O.Signature = v));

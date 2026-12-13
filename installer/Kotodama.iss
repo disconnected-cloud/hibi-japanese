@@ -1,8 +1,9 @@
-﻿; Установщик Kotodama (Inno Setup 6). Собирается скриптом build-installer.cmd из папки release\Kotodama-portable.
+﻿; Установщик Hibi (Inno Setup 6; до 1.2 программа называлась Kotodama). Собирается скриптом build-installer.cmd из папки release\Kotodama-portable.
 ; Установка для текущего пользователя, без прав администратора; данные хранятся в %AppData%\Matsubakira.
 
-#define AppName "Kotodama"
-#define AppVersion "1.1.2"
+#define AppName "Hibi"
+#define AppVersion "1.2.0"
+; имя файла программы прежнее: установленные копии обновляются из программы и ищут Kotodama.exe
 #define AppExe "Kotodama.exe"
 
 [Setup]
@@ -10,16 +11,17 @@ AppId={{6E2B4C1A-3F7D-4B8E-9A51-7C0D2E4F6A13}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=Kotodama
+AppPublisher=Hibi
 AppPublisherURL=https://github.com/disconnected-cloud/kotodama-japanese
 AppSupportURL=https://github.com/disconnected-cloud/kotodama-japanese/issues
 AppUpdatesURL=https://github.com/disconnected-cloud/kotodama-japanese/releases
-DefaultDirName={localappdata}\Programs\Kotodama
-DefaultGroupName=Kotodama
+DefaultDirName={localappdata}\Programs\Hibi
+DefaultGroupName=Hibi
+UsePreviousGroup=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\release
-OutputBaseFilename=Kotodama-Setup-{#AppVersion}
+OutputBaseFilename=Hibi-Setup-{#AppVersion}
 SetupIconFile=..\Assets\app.ico
 UninstallDisplayIcon={app}\{#AppExe}
 Compression=lzma2/ultra64
@@ -38,7 +40,7 @@ Name: "compact"; Description: "Только программа (голоса и 
 Name: "custom"; Description: "Выбрать самому"; Flags: iscustom
 
 [Components]
-Name: "main"; Description: "Kotodama"; Types: full compact custom; Flags: fixed
+Name: "main"; Description: "Hibi"; Types: full compact custom; Flags: fixed
 ; Голоса VOICEVOX: у каждого персонажа свои условия, распространять файлы голосов в установщике нельзя без проверки
 ; лицензии — поэтому они скачиваются с официального GitHub VOICEVOX при первом запуске программы (с проверкой SHA-256)
 Name: "voices"; Description: "Голоса VOICEVOX — японская озвучка без интернета (~330 МБ, скачаются при первом запуске)"; Types: full
@@ -52,10 +54,15 @@ Name: "autostart"; Description: "Запускать вместе с Windows (н�
 ; Переносная сборка без файла-метки portable (данные — в профиле пользователя)
 Source: "..\release\Kotodama-portable\*"; DestDir: "{app}"; Excludes: "portable,ПРОЧТИ.txt"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; ярлыки времён Kotodama
+Type: filesandordirs; Name: "{userprograms}\Kotodama"
+Type: files; Name: "{userdesktop}\Kotodama.lnk"
+
 [Icons]
-Name: "{group}\Kotodama"; Filename: "{app}\{#AppExe}"
-Name: "{group}\Удалить Kotodama"; Filename: "{uninstallexe}"
-Name: "{userdesktop}\Kotodama"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+Name: "{group}\Hibi"; Filename: "{app}\{#AppExe}"
+Name: "{group}\Удалить Hibi"; Filename: "{uninstallexe}"
+Name: "{userdesktop}\Hibi"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Kotodama"; ValueData: """{app}\{#AppExe}"""; Tasks: autostart; Flags: uninsdeletevalue
@@ -64,7 +71,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Name: "{userappdata}\Matsubakira\models"; Components: asr
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "Запустить Kotodama"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "Запустить Hibi"; Flags: nowait postinstall skipifsilent
 
 [Code]
 var

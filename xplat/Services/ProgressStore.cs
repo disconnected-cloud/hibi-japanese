@@ -172,8 +172,8 @@ public static class ProgressStore
                 if (attempt < 5) { Thread.Sleep(300); continue; }
                 CrashReport.Warn("Прогресс: файл занят", e);
                 ReadOnly = true;
-                LoadProblem = "Файл прогресса занят другой программой (антивирус, облачная синхронизация или вторая копия Kotodama). " +
-                              "Изменения в этот раз не сохраняются — закрой мешающую программу и перезапусти Kotodama.";
+                LoadProblem = "Файл прогресса занят другой программой (антивирус, облачная синхронизация или вторая копия Hibi). " +
+                              "Изменения в этот раз не сохраняются — закрой мешающую программу и перезапусти Hibi.";
                 return Backups().Select(TryRead).FirstOrDefault(x => x != null);
             }
             try { return JsonSerializer.Deserialize(bytes, ProgressJson.Default.Progress); }

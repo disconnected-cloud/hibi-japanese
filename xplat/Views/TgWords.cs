@@ -109,8 +109,8 @@ public static class TgWords
         layers.Children.Add(sp);
 
         var brand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(70, 0, 0, 30) };
-        brand.Children.Add(new TextBlock { Text = "言霊", FontFamily = U.R<FontFamily>("JpSerif"), FontSize = 28, Foreground = accent, VerticalAlignment = VerticalAlignment.Center });
-        brand.Children.Add(new TextBlock { Text = "Kotodama · японский с нуля", FontFamily = ui, FontSize = 20, Foreground = muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) });
+        brand.Children.Add(new TextBlock { Text = "日々", FontFamily = U.R<FontFamily>("JpSerif"), FontSize = 28, Foreground = accent, VerticalAlignment = VerticalAlignment.Center });
+        brand.Children.Add(new TextBlock { Text = "Hibi · японский с нуля", FontFamily = ui, FontSize = 20, Foreground = muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) });
         layers.Children.Add(brand);
         layers.Children.Add(new Rectangle { Height = 1, Fill = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(70, 0, 70, FootH - 10) });
 
