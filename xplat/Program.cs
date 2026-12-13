@@ -9,6 +9,8 @@ static class Program
     public static int Main(string[] args)
     {
         Services.Perf.Mark("Main");
+        // старый обновлятор запускает Kotodama.exe — передаём запуск Hibi.exe рядом
+        if (Updater.HandOffToHibi(args)) return 0;
         Directory.CreateDirectory(ProgressStore.Folder);
         // Профиль JIT: второй и последующие запуски стартуют быстрее
         System.Runtime.ProfileOptimization.SetProfileRoot(ProgressStore.Folder);
@@ -63,7 +65,6 @@ static class Program
 
     public static AppBuilder BuildAvaloniaApp() => App.WithFonts(AppBuilder.Configure<App>())
         .UsePlatformDetect()
-        .With(new X11PlatformOptions { WmClass = "Kotodama" })
         .LogToTrace();
 
     public static void LogCrash(Exception? ex)

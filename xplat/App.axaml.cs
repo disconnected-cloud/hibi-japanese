@@ -86,7 +86,7 @@ public partial class App : Application
         // Тяжёлое — в фоне, чтобы окно появилось сразу
         // данные курса нужны главной уже для первого кадра; словарь и акценты — после него (Perf.WarmUpAfterFirstFrame)
         Task.Run(() => { Db.Preload(); Perf.Mark("данные курса загружены"); });
-        if (OperatingSystem.IsWindows() && !Environment.GetCommandLineArgs().Skip(1).Any(a => a.StartsWith("--"))) Task.Run(Updater.RenameShortcuts);
+        if (OperatingSystem.IsWindows() && !Environment.GetCommandLineArgs().Skip(1).Any(a => a.StartsWith("--"))) Task.Run(Updater.MigrateFromKotodama);
         if (Environment.GetCommandLineArgs().Skip(1).All(a => a == SingleInstance.RestartArg) && Voicevox.Downloaded && !ProgressStore.P.Flags.Contains("vv-ok") && !ProgressStore.P.Flags.Contains("vv-crashed"))
             _ = Task.Run(async () =>
             {
@@ -105,7 +105,7 @@ public partial class App : Application
     /// </summary>
     public static AppBuilder WithFonts(AppBuilder b) => b.With(new FontManagerOptions
     {
-        FontFallbacks = new[] { new FontFallback { FontFamily = new FontFamily("avares://Kotodama/Assets/fonts#Kotodama Icons") } },
+        FontFallbacks = new[] { new FontFallback { FontFamily = new FontFamily("avares://Hibi/Assets/fonts#Kotodama Icons") } },
     });
 
     /// <summary>Палитра «тихий минимализм, один акцент (сакура)». Кисти кладутся в ресурсы до создания окна.</summary>
@@ -120,7 +120,7 @@ public partial class App : Application
     };
 
     /// <summary>Встроенные шрифты (SIL OFL): японский текст выглядит одинаково на любом компьютере, Yu Gothic на тёмном фоне был тонким.</summary>
-    const string EmbeddedSans = "avares://Kotodama/Assets/fonts#Noto Sans JP", EmbeddedSerif = "avares://Kotodama/Assets/fonts#Noto Serif JP";
+    const string EmbeddedSans = "avares://Hibi/Assets/fonts#Noto Sans JP", EmbeddedSerif = "avares://Hibi/Assets/fonts#Noto Serif JP";
 
     const string JpFallback = "Yu Gothic UI, Meiryo, Noto Sans CJK JP, Noto Sans JP, Source Han Sans JP, IPAGothic, TakaoGothic, VL Gothic, sans-serif";
 

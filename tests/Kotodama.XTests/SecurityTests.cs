@@ -14,7 +14,7 @@ public class SecurityTests
         var json = """
             {"tag_name":"v9.1.0","body":"notes","assets":[
               {"name":"Kotodama-win-x64.zip","browser_download_url":"https://x/win.zip","size":10},
-              {"name":"Kotodama-portable-win-x64.zip","browser_download_url":"https://x/p.zip","size":11},
+              {"name":"Hibi-win-x64.zip","browser_download_url":"https://x/p.zip","size":11},
               {"name":"Kotodama-linux-x64.tar.gz","browser_download_url":"https://x/l.tgz","size":12},
               {"name":"SHA256SUMS","browser_download_url":"https://x/sums","size":1}]}
             """;

@@ -1,17 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Kotodama на Avalonia: один код для Windows и Linux -->
+  <!-- Hibi (до 1.2 — Kotodama) на Avalonia, Windows -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>Kotodama</AssemblyName>
+    <AssemblyName>Hibi</AssemblyName>
     <Product>Hibi</Product>
     <AssemblyTitle>Hibi — японский каждый день</AssemblyTitle>
     <Company>Hibi</Company>
     <RootNamespace>Matsubakira</RootNamespace>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <ApplicationIcon>../Assets/app.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <TieredPGO>true</TieredPGO>
@@ -20,7 +20,7 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>
 
-  <!-- Портативная/Linux-сборка со встроенным .NET: обновление качает такой же архив -->
+  <!-- Сборка со встроенным .NET: обновление качает такой же архив -->
   <PropertyGroup Condition="'$(SelfContained)' == 'true'">
     <DefineConstants>$(DefineConstants);SELFCONTAINED</DefineConstants>
   </PropertyGroup>

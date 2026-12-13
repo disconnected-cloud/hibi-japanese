@@ -18,11 +18,32 @@ public static class Updater
     public const string Repo = "disconnected-cloud/hibi-japanese";
     public sealed record Release(Version Version, string Tag, string Notes, string Url, long Size, string? SumsUrl = null);
 
+    const string OldExe = "Kotodama.exe", NewExe = "Hibi.exe";
+
     /// <summary>
-    /// Программа переименована из Kotodama в Hibi, а обновление из программы не запускает установщик —
-    /// ярлыки «Kotodama» в «Пуске» и на рабочем столе переименовываем сами (только те, что ведут на эту программу).
+    /// До 1.2.1 программа называлась Kotodama.exe. Обновление из старой версии кладёт рядом Hibi.exe и копию под старым именем —
+    /// её запускает старый обновлятор. Запущены под старым именем, а Hibi.exe рядом — передаём запуск ему (true — этой копии выйти).
     /// </summary>
-    public static void RenameShortcuts()
+    public static bool HandOffToHibi(string[] args)
+    {
+        try
+        {
+            var hibi = Path.Combine(AppDir, NewExe);
+            if (!string.Equals(Path.GetFileName(Environment.ProcessPath), OldExe, StringComparison.OrdinalIgnoreCase) || !File.Exists(hibi)) return false;
+            var psi = new ProcessStartInfo(hibi) { UseShellExecute = false, WorkingDirectory = AppDir };
+            foreach (var a in args) psi.ArgumentList.Add(a);
+            Process.Start(psi);
+            return true;
+        }
+        catch (Exception e) { CrashReport.Warn("Запуск Hibi.exe", e); return false; }
+    }
+
+    /// <summary>
+    /// Переезд с Kotodama: обновление из программы не запускает установщик, поэтому сами переименовываем ярлыки «Kotodama»
+    /// в «Пуске» и на рабочем столе, направляем их (и закреплённый на панели задач) на Hibi.exe, переносим автозапуск
+    /// и удаляем Kotodama.exe — копию для старого обновлятора.
+    /// </summary>
+    public static void MigrateFromKotodama()
     {
         try
         {
@@ -31,28 +52,67 @@ public static class Updater
             {
                 foreach (var (from, to) in new[] { ("Kotodama.lnk", "Hibi.lnk"), ("Удалить Kotodama.lnk", "Удалить Hibi.lnk") })
                     if (File.Exists(Path.Combine(menu, from)) && !File.Exists(Path.Combine(menu, to))) File.Move(Path.Combine(menu, from), Path.Combine(menu, to));
-                var hibi = Path.Combine(Path.GetDirectoryName(menu)!, "Hibi");
-                if (!Directory.Exists(hibi)) Directory.Move(menu, hibi);
+                var hibiMenu = Path.Combine(Path.GetDirectoryName(menu)!, "Hibi");
+                if (!Directory.Exists(hibiMenu)) Directory.Move(menu, hibiMenu);
             }
-            var desk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Kotodama.lnk");
-            var deskNew = Path.Combine(Path.GetDirectoryName(desk)!, "Hibi.lnk");
-            // ярлык — двоичный файл: имя программы в нём лежит и в ANSI, и в UTF-16
-            if (File.Exists(desk) && !File.Exists(deskNew) && File.ReadAllBytes(desk) is var lnk
-                && (lnk.AsSpan().IndexOf("Kotodama.exe"u8) >= 0 || lnk.AsSpan().IndexOf(System.Text.Encoding.Unicode.GetBytes("Kotodama.exe")) >= 0))
-                File.Move(desk, deskNew);
+            var oldExe = Path.Combine(AppDir, OldExe);
+            var newExe = Path.Combine(AppDir, NewExe);
+            if (!File.Exists(newExe)) return;
+            var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            var pinned = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
+            foreach (var lnk in new[]
+            {
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Hibi", "Hibi.lnk"),
+                Path.Combine(desktop, "Kotodama.lnk"), Path.Combine(desktop, "Hibi.lnk"),
+                Path.Combine(pinned, "Kotodama.lnk"), Path.Combine(pinned, "Hibi.lnk"),
+            })
+                Retarget(lnk, oldExe, newExe);
+            // ярлык на рабочем столе — и под новым именем
+            var deskOld = Path.Combine(desktop, "Kotodama.lnk");
+            if (File.Exists(deskOld) && !File.Exists(Path.Combine(desktop, "Hibi.lnk")) && LinkTarget(deskOld) is { } t && t.Equals(newExe, StringComparison.OrdinalIgnoreCase))
+                File.Move(deskOld, Path.Combine(desktop, "Hibi.lnk"));
+            // автозапуск: значение «Kotodama» → «Hibi» с новым путём
+            using (var run = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                if (run?.GetValue("Kotodama") is string v && v.Contains(OldExe, StringComparison.OrdinalIgnoreCase))
+                {
+                    run.SetValue("Hibi", $"\"{newExe}\"");
+                    run.DeleteValue("Kotodama", false);
+                }
+            if (string.Equals(Path.GetFileName(Environment.ProcessPath), NewExe, StringComparison.OrdinalIgnoreCase) && File.Exists(oldExe))
+                File.Delete(oldExe);
         }
-        catch (Exception e) { CrashReport.Warn("Переименование ярлыков", e); }
+        catch (Exception e) { CrashReport.Warn("Переезд с Kotodama", e); }
+    }
+
+    static string? LinkTarget(string lnk)
+    {
+        dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+        return (string)sh.CreateShortcut(lnk).TargetPath;
+    }
+
+    /// <summary>Ярлык вёл на Kotodama.exe этой папки — теперь ведёт на Hibi.exe (и берёт его иконку).</summary>
+    static void Retarget(string lnk, string oldExe, string newExe)
+    {
+        if (!File.Exists(lnk)) return;
+        try
+        {
+            dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+            dynamic sc = sh.CreateShortcut(lnk);
+            if (!string.Equals((string)sc.TargetPath, oldExe, StringComparison.OrdinalIgnoreCase)) return;
+            sc.TargetPath = newExe;
+            sc.IconLocation = newExe + ",0";
+            sc.Save();
+        }
+        catch (Exception e) { CrashReport.Warn("Ярлык " + Path.GetFileName(lnk), e); }
     }
 
     public static Version Current => typeof(Updater).Assembly.GetName().Version ?? new Version(0, 0);
     static string AppDir => AppContext.BaseDirectory;
-#if SELFCONTAINED
-    static bool SelfContained => true;
-#else
-    static bool SelfContained => false;
-#endif
-    /// <summary>Архив своей сборки — обычная или портативная (имена прежние: по ним обновляются копии, установленные до переименования в Hibi).</summary>
-    static string AssetName => SelfContained ? "Kotodama-portable-win-x64.zip" : "Kotodama-win-x64.zip";
+    /// <summary>
+    /// Архив обновления (он же портативная версия: метку portable обновление обычной установки не копирует).
+    /// Архивы Kotodama-*.zip в релизах — те же файлы для копий до 1.2.1, которые ищут их по старым именам.
+    /// </summary>
+    const string AssetName = "Hibi-win-x64.zip";
     public static Release? Available { get; private set; }
 
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
@@ -148,12 +208,12 @@ public static class Updater
         // Если в архиве одна корневая папка — берём её содержимое
         var dirs = Directory.GetDirectories(fresh);
         if (Directory.GetFiles(fresh).Length == 0 && dirs.Length == 1) fresh = dirs[0];
-        if (!File.Exists(Path.Combine(fresh, "Kotodama.exe")))
+        if (!File.Exists(Path.Combine(fresh, NewExe)))
             throw new InvalidDataException("в архиве обновления нет программы Hibi");
 
         ProgressStore.Save();
         int pid = Environment.ProcessId;
-        var exe = Path.Combine(AppDir, "Kotodama.exe");
+        var exe = Path.Combine(AppDir, NewExe);
         var script = Path.Combine(work, "update.cmd");
         // Пути — только через переменные окружения с отложенным раскрытием (!VAR!): кавычки, &, % и ' в пути не ломают скрипт
         File.WriteAllText(script, $"""

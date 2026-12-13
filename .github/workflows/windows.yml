@@ -40,14 +40,14 @@ jobs:
       - name: Перерисовка всех экранов
         run: |
           mkdir -p snaps
-          timeout 300 ./build/Kotodama.exe --rerender snaps/rerender.txt || true
+          timeout 300 ./build/Hibi.exe --rerender snaps/rerender.txt || true
           cat snaps/rerender.txt
           test -s snaps/rerender.txt
           ! grep -h FAIL snaps/rerender.txt
 
       - name: Обрезанный текст на компьютере (минимальный размер окна)
         run: |
-          KOTODAMA_SIZE=1020x680 timeout 400 ./build/Kotodama.exe --cliptest snaps/cliptest-desktop.txt || true
+          KOTODAMA_SIZE=1020x680 timeout 400 ./build/Hibi.exe --cliptest snaps/cliptest-desktop.txt || true
           test -s snaps/cliptest-desktop.txt
           # «сжат» здесь — обычный перенос в колонке, ошибкой не считается
           ! grep -E "за краем|шире на|выше на|FAIL" snaps/cliptest-desktop.txt
@@ -56,12 +56,12 @@ jobs:
         if: always()
         run: |
           for page in home path words grammar speech settings dict kanji dialogs reader stats; do
-            timeout 60 ./build/Kotodama.exe --page $page --snap snaps/$page.png || true
+            timeout 60 ./build/Hibi.exe --page $page --snap snaps/$page.png || true
           done
           # те же главные экраны во всех темах: светлая, «Ночь», высокий контраст (Е3)
           for theme in light night contrast; do
             for page in home path words speech dict stats; do
-              timeout 60 ./build/Kotodama.exe --$theme --page $page --snap snaps/$theme-$page.png || true
+              timeout 60 ./build/Hibi.exe --$theme --page $page --snap snaps/$theme-$page.png || true
             done
           done
           ls -la snaps
@@ -70,7 +70,7 @@ jobs:
       - name: Замер запуска (метки Perf) — артефакт, чтобы видеть регрессии
         if: always()
         run: |
-          timeout 120 ./build/Kotodama.exe --perf snaps/perf.txt || true
+          timeout 120 ./build/Hibi.exe --perf snaps/perf.txt || true
           cat snaps/perf.txt || true
 
       - name: Сравнение с эталонами (tests/snapshots)

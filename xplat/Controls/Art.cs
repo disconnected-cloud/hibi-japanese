@@ -82,7 +82,7 @@ public static class Art
     {
         if (!Pics.TryGetValue(key, out var bmp))
         {
-            try { using var st = AssetLoader.Open(new Uri($"avares://Kotodama/Assets/anime/{key}.png")); bmp = new Bitmap(st); }
+            try { using var st = AssetLoader.Open(new Uri($"avares://Hibi/Assets/anime/{key}.png")); bmp = new Bitmap(st); }
             catch { bmp = null; }
             Pics[key] = bmp;
         }

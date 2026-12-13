@@ -15,7 +15,7 @@ public static class Emoji
         if (Cache.TryGetValue(key, out var s)) return s;
         try
         {
-            using var st = AssetLoader.Open(new Uri($"avares://Kotodama/Assets/emoji/{key}.png"));
+            using var st = AssetLoader.Open(new Uri($"avares://Hibi/Assets/emoji/{key}.png"));
             s = new Bitmap(st);
         }
         catch { s = null; }

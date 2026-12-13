@@ -75,7 +75,7 @@ public static class Badge
     static Bitmap? _icon;
     static Bitmap? AppIcon()
     {
-        try { return _icon ??= new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Kotodama/Assets/app.png"))); }
+        try { return _icon ??= new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Hibi/Assets/app.png"))); }
         catch (Exception e) { CrashReport.Warn("Иконка приложения", e); return null; }
     }
 
