@@ -66,6 +66,35 @@ public static class U
         TextWrapping = TextWrapping.Wrap,
     };
 
+    /// <summary>
+    /// Японский текст с фуриганой над кандзи, как в учебниках. Чтения — из полной записи каной (Reading.Align);
+    /// не сопоставились — обычный текст. У панели с фуриганой Tag = "ruby": строку с каной под ней можно не показывать.
+    /// </summary>
+    public static Control Ruby(string jp, string kana, double size, IBrush? fg = null)
+    {
+        var map = kana.Length > 0 && jp.Any(Reading.IsKanji) ? Reading.Align(jp, kana) : new();
+        if (map.Count == 0) return Jp(jp, size, fg);
+        double big = size * ProgressStore.P.JpScale, small = Math.Max(10, Math.Round(big * 0.5)), furiH = Math.Round(small * 1.3);
+        var font = R<FontFamily>("JpFont");
+        IBrush accent = B("Accent"), text = fg ?? B("Text");
+        var wrap = new WrapPanel { Tag = "ruby" };
+        for (int i = 0; i < jp.Length;)
+        {
+            bool kanji = Reading.IsKanji(jp[i]);
+            int e = i + 1;
+            // кана и знаки — кусками до 6 знаков, чтобы длинная фраза переносилась
+            while (e < jp.Length && Reading.IsKanji(jp[e]) == kanji && (kanji || e - i < 6)) e++;
+            var seg = jp[i..e]; i = e;
+            var reading = kanji && map.TryGetValue(seg, out var r) ? r : null;
+            var col = new StackPanel();
+            // чтение шире знака может выступать за края (как в книгах), а не раздвигать соседние знаки
+            if (reading != null) col.Children.Add(new TextBlock { Text = reading, FontSize = small, Height = furiH, FontFamily = font, Foreground = accent, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(-small, 0, -small, 0), TextAlignment = TextAlignment.Center });
+            col.Children.Add(new TextBlock { Text = seg, FontSize = big, FontFamily = font, Foreground = text, HorizontalAlignment = HorizontalAlignment.Center, Margin = reading == null ? new Thickness(0, furiH, 0, 0) : default });
+            wrap.Children.Add(col);
+        }
+        return wrap;
+    }
+
     public static Border Card(Control child, Thickness? pad = null)
     {
         var b = new Border { Child = child };

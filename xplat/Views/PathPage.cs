@@ -530,7 +530,7 @@ public sealed class UnitPage : UserControl, IPage, IResumable
     static Control ExampleRow(Example ex)
     {
         var g = U.Cols("*", "auto");
-        g.Children.Add(U.Stack(U.Jp(ex.Jp, 19), U.T(ex.Romaji, "Muted", 13).M(0, 1, 0, 0), U.T(ex.Ru, "Body", 13.5).M(0, 2, 0, 0)));
+        g.Children.Add(U.Stack(U.Ruby(ex.Jp, ex.Kana, 19), U.T(ex.Romaji, "Muted", 13).M(0, 1, 0, 0), U.T(ex.Ru, "Body", 13.5).M(0, 2, 0, 0)));
         g.Children.Add(U.Row(2, U.SpeakBtn(() => ex.Jp, true), U.SpeakBtn(() => ex.Jp)).CenterV().Col(1));
         return new Border { Background = U.B("Surface2"), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10, 8, 10), Margin = new Thickness(0, 0, 0, 8), Child = g };
     }

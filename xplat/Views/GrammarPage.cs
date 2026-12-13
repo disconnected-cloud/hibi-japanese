@@ -148,9 +148,11 @@ public sealed class GrammarLessonPage : UserControl, IPage, IResumable
             {
                 var row = U.Cols("4", "*", "auto");
                 row.Children.Add(new Border { Background = U.B("AccentGradient"), CornerRadius = new CornerRadius(2) });
+                // с фуриганой строка каны под фразой лишняя
+                var ruby = U.Ruby(ex.Jp, ex.Kana, 19);
                 row.Children.Add(U.Stack(
-                    U.Jp(ex.Jp, 19),
-                    U.Jp(ex.Kana, 13, U.B("Faint")),
+                    ruby,
+                    ruby.Tag is "ruby" ? new Border() : U.Jp(ex.Kana, 13, U.B("Faint")),
                     U.T(ex.Romaji, "Body", 13, U.B("Muted")),
                     U.T(ex.Ru, "Body", 13.5).M(0, 2, 0, 0)).M(14, 0, 0, 0).Col(1));
                 row.Children.Add(U.Row(4, U.SpeakBtn(() => ex.Jp, true), U.SpeakBtn(() => ex.Jp)).CenterV().Col(2));

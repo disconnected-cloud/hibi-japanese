@@ -168,8 +168,8 @@ public sealed class KanjiPage : UserControl, IPage
         {
             var row = U.Cols("*", "auto");
             row.Children.Add(U.Stack(
-                U.Jp(ex.Jp, 20),
-                U.T($"{ex.Kana} · {ex.Romaji}", "Muted", 12.5),
+                U.Ruby(ex.Jp, ex.Kana, 20),
+                U.T(ex.Romaji, "Muted", 12.5),
                 U.T(ex.Ru, "Body", 13.5)));
             row.Children.Add(U.SpeakBtnSmall(ex.Kana).Col(1));
             sp.Children.Add(new Border { Background = U.B("Surface2"), CornerRadius = new CornerRadius(14), Padding = new Thickness(14, 10, 10, 10), Margin = new Thickness(0, 0, 0, 8), Child = row });
