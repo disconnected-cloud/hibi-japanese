@@ -214,16 +214,17 @@ public sealed class TgPostPage : UserControl, IPage
     {
         var sp = new StackPanel();
         var head = U.Cols("*", "auto");
-        head.Children.Add(U.Stack(U.T("Обложка", "H3", 14.5), U.T("Картинка 1280×720 для поста — цвет уровня, название и темы юнита", "Muted", 12.5).Also(t => t.TextWrapping = TextWrapping.Wrap)).CenterV());
-        // обложка не нравится — подобрать свою: Pinterest в браузере с запросом «баннеры для постов»
+        bool own = TgCover.HasCustom(_u);
+        head.Children.Add(U.Stack(U.T("Обложка", "H3", 14.5), U.T(own ? "Своя картинка с компьютера — уйдёт в пост вместо нарисованной" : "Картинка 1280×720 для поста — цвет уровня, название и темы юнита", "Muted", 12.5).Also(t => t.TextWrapping = TextWrapping.Wrap)).CenterV());
+        // обложка не нравится — своя картинка с компьютера
         head.Children.Add(U.Row(8,
-            U.Btn("Найти свои превью", FindPreviews, "", "").Tip("Встроенный браузер: Pinterest с баннерами для постов, правой кнопкой по картинке — скачать"),
+            own ? U.Btn("Вернуть нарисованную", () => SetCover(null), "", "").Tip("Убрать свою картинку — снова обложка, которую рисует Kotodama") : U.Btn("Своя картинка", PickCover, "", "").Tip("Выбрать картинку на компьютере — она заменит обложку этого юнита"),
             U.Btn("Сохранить PNG", SaveCover, "", "")).CenterV().M(10, 0, 0, 0).Col(1));
         sp.Children.Add(head);
         try
         {
             using var ms = new System.IO.MemoryStream(TgCover.Png(_u));
-            var img = new Image { Source = new Avalonia.Media.Imaging.Bitmap(ms), Stretch = Stretch.Uniform, MaxWidth = 620, HorizontalAlignment = HorizontalAlignment.Left };
+            var img = new Image { Source = new Avalonia.Media.Imaging.Bitmap(ms), Stretch = Stretch.Uniform, MaxWidth = 620, MaxHeight = 400, HorizontalAlignment = HorizontalAlignment.Left };
             sp.Children.Add(new Border { CornerRadius = new CornerRadius(12), ClipToBounds = true, Child = img, Margin = new Thickness(0, 12, 0, 4), HorizontalAlignment = HorizontalAlignment.Left });
         }
         catch (Exception e) { CrashReport.Warn("Обложка поста", e); }
@@ -232,8 +233,19 @@ public sealed class TgPostPage : UserControl, IPage
         return U.Card(sp, new Thickness(18, 14, 18, 12)).M(0, 0, 0, 14);
     }
 
-    // встроенный браузер: Pinterest с подборкой, правой кнопкой по картинке — скачать
-    static void FindPreviews() => PreviewBrowser.Open();
+    async void PickCover()
+    {
+        var sp = TopLevel.GetTopLevel(Shell.Main)?.StorageProvider;
+        if (sp == null) return;
+        var files = await sp.OpenFilePickerAsync(new() { Title = "Своя обложка", FileTypeFilter = new[] { Avalonia.Platform.Storage.FilePickerFileTypes.ImageAll } });
+        if (files.Count > 0 && Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(files[0]) is { } path) SetCover(path);
+    }
+
+    void SetCover(string? path)
+    {
+        try { TgCover.SetCustom(_u, path); OnShown(); }
+        catch (Exception e) { CrashReport.Warn("Своя обложка", e); Shell.Toast("Не удалось открыть картинку: " + e.Message, "!"); }
+    }
 
     // ─────────── Таблица новых слов ───────────
 

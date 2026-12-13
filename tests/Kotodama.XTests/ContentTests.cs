@@ -151,15 +151,3 @@ public class TgShortPostCoverageTests
         }
     }
 }
-
-public class PreviewBrowserTests
-{
-    [Fact]
-    public void PinterestThumbnailUpgradesToFullSize()
-    {
-        // «Скачать картинку»: из уменьшенной копии Pinterest — сначала оригинал, потом 736x, потом как есть
-        var c = Matsubakira.Views.PreviewBrowser.Candidates("https://i.pinimg.com/236x/ab/cd/ef/abcdef.jpg").ToList();
-        Assert.Equal(new[] { "https://i.pinimg.com/originals/ab/cd/ef/abcdef.jpg", "https://i.pinimg.com/736x/ab/cd/ef/abcdef.jpg", "https://i.pinimg.com/236x/ab/cd/ef/abcdef.jpg" }, c);
-        Assert.Single(Matsubakira.Views.PreviewBrowser.Candidates("https://example.com/a.png"));
-    }
-}

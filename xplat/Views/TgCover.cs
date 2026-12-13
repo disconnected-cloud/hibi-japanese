@@ -211,9 +211,25 @@ public static class TgCover
         return bg;
     }
 
-    /// <summary>Обложка в PNG (вне окна: измеряем и раскладываем сами, рисуем в растр 1280×720).</summary>
+    /// <summary>Своя картинка юнита, выбранная с компьютера: заменяет нарисованную обложку везде — превью, бот, сохранение.</summary>
+    public static string CustomPath(CourseUnit u) => System.IO.Path.Combine(ProgressStore.Folder, "covers", u.Id + ".png");
+    public static bool HasCustom(CourseUnit u) => File.Exists(CustomPath(u));
+
+    /// <summary>Поставить свою картинку (любой формат, который читает Avalonia) — хранится PNG не шире 1920 px; null — вернуть нарисованную.</summary>
+    public static void SetCustom(CourseUnit u, string? file)
+    {
+        var path = CustomPath(u);
+        if (file == null) { File.Delete(path); return; }
+        using var src = new Bitmap(file);
+        using var scaled = src.PixelSize.Width > 1920 ? src.CreateScaledBitmap(new PixelSize(1920, src.PixelSize.Height * 1920 / src.PixelSize.Width)) : null;
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+        (scaled ?? src).Save(path);
+    }
+
+    /// <summary>Обложка в PNG: своя картинка, если выбрана, иначе рисуем (вне окна: измеряем и раскладываем сами, растр 1280×720).</summary>
     public static byte[] Png(CourseUnit u)
     {
+        if (HasCustom(u)) return File.ReadAllBytes(CustomPath(u));
         var c = Build(u);
         c.Measure(new Size(W, H));
         c.Arrange(new Rect(0, 0, W, H));

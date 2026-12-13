@@ -144,6 +144,8 @@ public static class ProgressStore
     {
         IsLoaded = true;
         Directory.CreateDirectory(Folder);
+        // профиль встроенного браузера из 1.1.1 (браузер убран) — десятки МБ впустую
+        try { if (Directory.Exists(Path.Combine(Folder, "browser"))) Directory.Delete(Path.Combine(Folder, "browser"), true); } catch (Exception e) { CrashReport.Warn("Профиль браузера", e); }
         P = ReadMain() ?? new();
         Prepare(P);
         DailyBackup();
