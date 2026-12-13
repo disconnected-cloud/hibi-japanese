@@ -181,7 +181,7 @@ public sealed class BuilderSession : Grid, IPage, IKeyTarget, IFocusPage
             .Select(x => (tokens: x.Kana.Replace("、", " ").Replace("。", "").Replace("！", "").Replace("？", "").Split(' ', StringSplitOptions.RemoveEmptyEntries), x.Jp, x.Ru))
             .Where(x => x.tokens.Length is >= 3 and <= 8).ToList();
         _items = src.Shuffled().Take(10).ToList();
-        Margin = Shell.Compact ? new Thickness(12, 10, 12, 12) : new Thickness(40, 10, 40, 24);
+        Margin = new Thickness(40, 10, 40, 24);
         var sp = new StackPanel { MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Center };
         sp.Children.Add(_bar.M(0, 0, 0, 24));
         sp.Children.Add(_ru.Center());
@@ -278,7 +278,7 @@ public sealed class TrainersPage : UserControl, IPage
             Tile("対", "Минимальные пары", "おばさん или おばあさん? Слух и произношение", () => Shell.Open(new PairsPage())));
         var write = Group(
             Tile("打", "Набор на японском", "Печатай латиницей — получай кану. Скорость и точность", () => Shell.Open(new TypingPage())),
-            Tile("書", "Прописи", Shell.Compact ? "Пиши кандзи пальцем — проверка порядка черт" : "Пиши кандзи мышью или пером — проверка порядка черт", () => Shell.Open(new WritingPage())),
+            Tile("書", "Прописи", "Пиши кандзи мышью или пером — проверка порядка черт", () => Shell.Open(new WritingPage())),
             Tile("似", "Похожие кандзи", "未 или 末? Вставь знак в слово — не путай похожие", () => Shell.Open(SimilarKanji.Quiz())),
             Tile("組", "Собери предложение", "Расставь слова по порядку", () => Shell.Open(new BuilderSession())));
         var grammar = Group(
@@ -299,7 +299,7 @@ public sealed class TrainersPage : UserControl, IPage
         var examCard = U.Card(exam, new Thickness(20, 16)).M(0, 20, 0, 0);
         root.Children.Add(U.T("Игры", "H2").M(0, 0, 0, 4));
         root.Children.Add(U.T("Закрепляют уже изученные слова — учиться веселее, а ошибки попадают в тетрадь.", "Muted").M(0, 0, 0, 10));
-        var games = new UniformGrid { Columns = U.Columns(3), Margin = new Thickness(-6, 0, -6, 0) };
+        var games = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
         games.Children.Add(Game("games", "Пары на скорость", "Соедини слово и перевод — минута на всё", "match", () => Shell.Open(new MatchRushGame())));
         games.Children.Add(Game("words", "Собери слово", "Сложи чтение из слогов каны", "build", () => Shell.Open(new WordBuilderGame())));
         games.Children.Add(Game("voice", "Ловец звуков", "Услышь слово и поймай его первым", "listen", () => Shell.Open(new ListenCatchGame())));
@@ -339,13 +339,13 @@ public sealed class TrainersPage : UserControl, IPage
         return card;
     }
 
-    /// <summary>Группа плиток: на компьютере по четыре в ряд, на телефоне одна колонка.</summary>
+    /// <summary>Группа плиток: по четыре в ряд, в узком окне — по две-три.</summary>
     static UniformGrid Group(params Border[] tiles)
     {
-        var g = new UniformGrid { Columns = U.Columns(4), Margin = new Thickness(-6, 0, -6, 0) };
+        var g = new UniformGrid { Columns = 4, Margin = new Thickness(-6, 0, -6, 0) };
         foreach (var t in tiles) g.Children.Add(t);
         // в узком окне — по две-три плитки в ряд (по четыре подписи не помещались)
-        if (!Shell.Compact) g.SizeChanged += (_, e) => g.Columns = Math.Clamp((int)(e.NewSize.Width / 230), 2, 4);
+        g.SizeChanged += (_, e) => g.Columns = Math.Clamp((int)(e.NewSize.Width / 230), 2, 4);
         return g;
     }
 

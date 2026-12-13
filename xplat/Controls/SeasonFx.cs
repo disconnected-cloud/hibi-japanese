@@ -16,7 +16,8 @@ public sealed class SeasonFx : Control
 
     public static Season Now(DateTime d) => d.Month switch { 12 or 1 or 2 => Season.Winter, >= 3 and <= 5 => Season.Spring, >= 6 and <= 8 => Season.Summer, _ => Season.Autumn };
 
-    public static bool Enabled => ProgressStore.P.SeasonFx && !Anim.Lite;
+    // в снимках экранов частиц нет: их положение случайное, сравнение с эталоном не сошлось бы
+    public static bool Enabled => ProgressStore.P.SeasonFx && !Anim.Lite && !Shell.TestRun;
 
     struct P { public double X, Y, Vx, Vy, R, Rot, Spin, Phase; }
 

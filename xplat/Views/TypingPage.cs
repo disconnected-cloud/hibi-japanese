@@ -27,7 +27,7 @@ public sealed class TypingPage : Grid, IPage, IKeyTarget
     int _i, _done, _typos, _typedChars;
     long _start;
     string _lastKana = "";
-    readonly TextBox _input = new() { FontSize = Shell.Compact ? 18 : 22, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Stretch, TextAlignment = TextAlignment.Center, Watermark = Shell.Compact ? "латиницей: ka, shi, kko…" : "печатай латиницей: ka, shi, kko, n…" };
+    readonly TextBox _input = new() { FontSize = 22, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Stretch, TextAlignment = TextAlignment.Center, Watermark = "печатай латиницей: ka, shi, kko, n…" };
     readonly TextBlock _target = new() { FontSize = 40, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap };
     readonly TextBlock _show = new() { FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center };
     readonly TextBlock _ru = U.T("", "Muted", 14).Center();
@@ -39,7 +39,7 @@ public sealed class TypingPage : Grid, IPage, IKeyTarget
 
     public TypingPage()
     {
-        Margin = Shell.Compact ? new Thickness(12, 8, 12, 20) : new Thickness(40, 8, 40, 30);
+        Margin = new Thickness(40, 8, 40, 30);
         MaxWidth = 980;
         RowDefinitions = new RowDefinitions("auto,auto,auto,*");
         _target.FontFamily = U.R<FontFamily>("JpFont");
@@ -61,11 +61,10 @@ public sealed class TypingPage : Grid, IPage, IKeyTarget
         top.Children.Add(U.Row(14, _stats.CenterV(), U.Switch("Подсказка ромадзи", _hint, v => { _hint = v; _romaji.IsVisible = v; }).Also(s => s.Width = 220)).Col(1));
         Children.Add(top.RowAt(2).M(0, 0, 0, 14));
 
-        _card.Padding = Shell.Compact ? new Thickness(16, 24) : new Thickness(30, 34);
-        _input.AnswerBox(); // телефон: без «Ka» с заглавной и без подсказок клавиатуры
+        _card.Padding = new Thickness(30, 34);
+        _input.AnswerBox();
         _card.Child = U.Stack(_target, _show.M(0, 10, 0, 0), _ru.M(0, 4, 0, 0), _romaji.M(0, 4, 0, 18), _input,
-            Shell.Compact ? U.Btn("Пропустить слово", () => { if (_input.IsEnabled) Finish(false); }, "Ghost").Center().M(0, 10, 0, 0)
-                          : U.T("Enter — пропустить слово", "Muted", 12).Center().M(0, 12, 0, 0));
+            U.T("Enter — пропустить слово", "Muted", 12).Center().M(0, 12, 0, 0));
         Children.Add(new StackPanel { Children = { _card } }.RowAt(3));
         Restart();
     }

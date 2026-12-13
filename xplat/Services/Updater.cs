@@ -50,10 +50,8 @@ public static class Updater
 #else
     static bool SelfContained => false;
 #endif
-    /// <summary>Архив своей сборки: Linux — tar.gz (права на запуск сохраняются), Windows — обычная или портативная.</summary>
-    static string AssetName => OperatingSystem.IsAndroid() ? "Kotodama-android.apk"
-        : OperatingSystem.IsLinux() ? "Kotodama-linux-x64.tar.gz"
-        : SelfContained ? "Kotodama-portable-win-x64.zip" : "Kotodama-win-x64.zip";
+    /// <summary>Архив своей сборки — обычная или портативная (имена прежние: по ним обновляются копии, установленные до переименования в Hibi).</summary>
+    static string AssetName => SelfContained ? "Kotodama-portable-win-x64.zip" : "Kotodama-win-x64.zip";
     public static Release? Available { get; private set; }
 
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
@@ -124,17 +122,10 @@ public static class Updater
 
     public static async Task InstallAsync(Release r, IProgress<double> progress)
     {
-        // Телефон: APK ставит сама система — открываем страницу релиза, там файл для скачивания
-        if (OperatingSystem.IsAndroid())
-        {
-            var launcher = Avalonia.Controls.TopLevel.GetTopLevel(Shell.Main)?.Launcher;
-            if (launcher != null) await launcher.LaunchUriAsync(new Uri($"https://github.com/{Repo}/releases/latest"));
-            return;
-        }
         var work = Path.Combine(Path.GetTempPath(), "kotodama-update");
         if (Directory.Exists(work)) Directory.Delete(work, true);
         Directory.CreateDirectory(work);
-        var pkg = Path.Combine(work, OperatingSystem.IsLinux() ? "pkg.tar.gz" : "pkg.zip");
+        var pkg = Path.Combine(work, "pkg.zip");
         ProgressStore.EnsureNetworkAllowed();
         // Без контрольной суммы не ставим: архив целиком заменит программу
         if (r.SumsUrl == null) throw new InvalidDataException("в релизе нет файла контрольных сумм — скачай новую версию вручную со страницы релиза");
@@ -152,66 +143,33 @@ public static class Updater
                 throw new InvalidDataException("архив обновления повреждён или подменён (контрольная сумма не совпала)");
         var fresh = Path.Combine(work, "new");
         Directory.CreateDirectory(fresh);
-        if (OperatingSystem.IsLinux())
-        {
-            await using var fs = File.OpenRead(pkg);
-            await using var gz = new GZipStream(fs, CompressionMode.Decompress);
-            await System.Formats.Tar.TarFile.ExtractToDirectoryAsync(gz, fresh, true);
-        }
-        else ZipFile.ExtractToDirectory(pkg, fresh);
+        ZipFile.ExtractToDirectory(pkg, fresh);
         // Если в архиве одна корневая папка — берём её содержимое
         var dirs = Directory.GetDirectories(fresh);
         if (Directory.GetFiles(fresh).Length == 0 && dirs.Length == 1) fresh = dirs[0];
-        if (!File.Exists(Path.Combine(fresh, OperatingSystem.IsLinux() ? "Kotodama" : "Kotodama.exe")))
+        if (!File.Exists(Path.Combine(fresh, "Kotodama.exe")))
             throw new InvalidDataException("в архиве обновления нет программы Hibi");
 
         ProgressStore.Save();
         int pid = Environment.ProcessId;
-        if (OperatingSystem.IsLinux())
-        {
-            var exeL = Path.Combine(AppDir, "Kotodama");
-            var sh = Path.Combine(work, "update.sh");
-            // Ждём выхода программы, копируем новые файлы поверх (папку data не трогаем) и перезапускаем
-            File.WriteAllText(sh, """
-                #!/bin/sh
-                while kill -0 "$KD_PID" 2>/dev/null; do sleep 1; done
-                cd "$KD_SRC" || exit 1
-                find . -path ./data -prune -o -type f -print | while read -r f; do
-                  mkdir -p "$KD_DST/$(dirname "$f")"
-                  cp -f "$f" "$KD_DST/$f"
-                done
-                chmod +x "$KD_EXE"
-                nohup "$KD_EXE" >/dev/null 2>&1 &
-                """.Replace("\r", ""));
-            var psi = new ProcessStartInfo("/bin/sh") { UseShellExecute = false, CreateNoWindow = true };
-            psi.ArgumentList.Add(sh);
-            psi.Environment["KD_PID"] = pid.ToString();
-            psi.Environment["KD_SRC"] = fresh;
-            psi.Environment["KD_DST"] = AppDir.TrimEnd('/');
-            psi.Environment["KD_EXE"] = exeL;
-            Process.Start(psi);
-        }
-        else
-        {
-            var exe = Path.Combine(AppDir, "Kotodama.exe");
-            var script = Path.Combine(work, "update.cmd");
-            // Пути — только через переменные окружения с отложенным раскрытием (!VAR!): кавычки, &, % и ' в пути не ломают скрипт
-            File.WriteAllText(script, $"""
-                @echo off
-                setlocal EnableDelayedExpansion
-                chcp 65001 >nul
-                :wait
-                tasklist /FI "PID eq !KD_PID!" | find "!KD_PID!" >nul && (timeout /t 1 /nobreak >nul & goto wait)
-                robocopy "!KD_SRC!" "!KD_DST!" /E /XD data{(ProgressStore.Portable ? "" : " /XF portable ПРОЧТИ.txt")} /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul
-                start "" "!KD_EXE!"
-                """);
-            var psi = new ProcessStartInfo("cmd.exe", $"/c \"{script}\"") { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden };
-            psi.Environment["KD_PID"] = pid.ToString();
-            psi.Environment["KD_SRC"] = fresh.TrimEnd('\\');
-            psi.Environment["KD_DST"] = AppDir.TrimEnd('\\');
-            psi.Environment["KD_EXE"] = exe;
-            Process.Start(psi);
-        }
+        var exe = Path.Combine(AppDir, "Kotodama.exe");
+        var script = Path.Combine(work, "update.cmd");
+        // Пути — только через переменные окружения с отложенным раскрытием (!VAR!): кавычки, &, % и ' в пути не ломают скрипт
+        File.WriteAllText(script, $"""
+            @echo off
+            setlocal EnableDelayedExpansion
+            chcp 65001 >nul
+            :wait
+            tasklist /FI "PID eq !KD_PID!" | find "!KD_PID!" >nul && (timeout /t 1 /nobreak >nul & goto wait)
+            robocopy "!KD_SRC!" "!KD_DST!" /E /XD data{(ProgressStore.Portable ? "" : " /XF portable ПРОЧТИ.txt")} /R:3 /W:1 /NFL /NDL /NJH /NJS /NP >nul
+            start "" "!KD_EXE!"
+            """);
+        var psi = new ProcessStartInfo("cmd.exe", $"/c \"{script}\"") { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden };
+        psi.Environment["KD_PID"] = pid.ToString();
+        psi.Environment["KD_SRC"] = fresh.TrimEnd('\\');
+        psi.Environment["KD_DST"] = AppDir.TrimEnd('\\');
+        psi.Environment["KD_EXE"] = exe;
+        Process.Start(psi);
         (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
     }
 }

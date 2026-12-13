@@ -50,7 +50,6 @@ public static class Report
             hs.Children.Add(row);
         }
         g.Children.Add(hs.Col(4));
-        U.Stackify(g);
         var all = new StackPanel();
         all.Children.Add(g);
         all.Children.Add(new Border { Height = 1, Background = U.B("Stroke"), Margin = new Thickness(0, 18, 0, 14) });
@@ -78,7 +77,7 @@ public static class Report
         g.Children.Add(Meter("Слова " + lvl, wk, words.Count, "Info"));
         g.Children.Add(Meter("Кандзи " + lvl, kk, kanji.Count, "Good").Col(2));
         g.Children.Add(Meter("Грамматика " + lvl, gk, gram.Count, "Accent2").Col(4));
-        return U.Stack(U.T("ЦЕЛЬ: JLPT " + lvl, "Overline"), U.T(forecast, "H3", 15).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 4, 0, 12), U.Stackify(g));
+        return U.Stack(U.T("ЦЕЛЬ: JLPT " + lvl, "Overline"), U.T(forecast, "H3", 15).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 4, 0, 12), g);
     }
 
     static Control Meter(string label, int done, int total, string brush)

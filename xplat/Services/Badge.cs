@@ -16,7 +16,7 @@ public static class Badge
     static int _lastCount = -1;
     static bool _lastLight;
 
-    /// <summary>Тема панели задач Windows: светлая или тёмная (в Linux берём тему приложения наоборот — панели обычно тёмные).</summary>
+    /// <summary>Тема панели задач Windows: светлая или тёмная.</summary>
     static (long at, bool light) _theme = (long.MinValue, false);
 
     /// <summary>Светлая ли панель задач. Реестр читается не чаще раза в минуту: значок обновляется на каждый ответ (раздел 6).</summary>

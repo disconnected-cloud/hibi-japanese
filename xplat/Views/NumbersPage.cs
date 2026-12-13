@@ -29,7 +29,7 @@ public sealed class NumbersPage : UserControl, IPage
         }
         root.Children.Add(U.Header("数", "Числа и время", "Цифры на слух, цены, время и даты — с особыми чтениями: さんびゃく, はっせん, よじ, ついたち.", tiers));
 
-        var grid = new UniformGrid { Columns = U.Columns(3), Margin = new Thickness(-6, 0, -6, 0) };
+        var grid = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
         grid.Children.Add(Mode("headphone", "Числа на слух", "Слушай и записывай цифрами", () => Shell.Open(ListenNumbers())));
         grid.Children.Add(Mode("input_numbers", "Прочитай число", "Выбери правильное чтение", () => Shell.Open(ReadNumbers())));
         grid.Children.Add(Mode("money_bag", "Цены на слух", "Сколько стоит? Пиши сумму в иенах", () => Shell.Open(Prices())));

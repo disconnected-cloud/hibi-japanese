@@ -84,7 +84,7 @@ public static class Results
         var line = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var mascot = pct >= 95 ? Art.Anime("flower", 230) : Art.Mascot(250, pct >= 90 ? Mood.Joy : pct >= 70 ? Mood.Happy : pct >= 50 ? Mood.Wink : Mood.Think);
         mascot.VerticalAlignment = VerticalAlignment.Bottom; mascot.Margin = new Thickness(0, 0, 18, 30);
-        if (!Shell.Compact) line.Children.Add(mascot);
+        line.Children.Add(mascot);
         line.Children.Add(card);
         root.Children.Add(line);
         Anim.FadeUp(mascot, 120, 30, 500);

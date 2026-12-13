@@ -7,7 +7,7 @@ using Matsubakira.Services;
 
 namespace Matsubakira.Views;
 
-/// <summary>Все разделы плитками по группам: на телефоне — вкладка «Ещё», на компьютере — пункт меню «Все разделы».</summary>
+/// <summary>Все разделы плитками по группам — пункт меню «Все разделы».</summary>
 public sealed class MorePage : UserControl, IPage
 {
     public string Title => "Все разделы";
@@ -53,7 +53,7 @@ public sealed class MorePage : UserControl, IPage
         foreach (var (group, items) in Groups)
         {
             sp.Children.Add(U.T(group, "Overline").M(4, 6, 0, 10));
-            var grid = new UniformGrid { Columns = Shell.Compact ? 2 : 4, Margin = new Thickness(-5, 0, -5, 10) };
+            var grid = new UniformGrid { Columns = 4, Margin = new Thickness(-5, 0, -5, 10) };
             foreach (var e in items) grid.Children.Add(Tile(e));
             sp.Children.Add(grid);
         }

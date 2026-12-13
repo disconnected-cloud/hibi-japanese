@@ -64,7 +64,7 @@ public sealed class LearnSession : Grid, IPage, IKeyTarget, IFocusPage
         _items = items.ToList();
         _done = done;
         _customQuiz = quiz;
-        Margin = Shell.Compact ? new Thickness(0, 8, 0, 8) : new Thickness(40, 8, 40, 24); // на телефоне поля даёт U.Page
+        Margin = new Thickness(40, 8, 40, 24);
         Children.Add(U.Page(new StackPanel { MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Center, Children = { _dots, _body } }));
         Render();
     }
@@ -100,7 +100,7 @@ public sealed class LearnSession : Grid, IPage, IKeyTarget, IFocusPage
                 : Bulk ? $"Здесь {_items.Count} {Noun(_items.Count)}. Нажимай на любой — услышишь, как он звучит. Когда будешь готов, начнём проверку."
                 : $"Сегодня {_items.Count} {Noun(_items.Count)}. Сначала просто посмотри на все, потом разберём каждый по очереди — и только после этого проверка.",
             final ? Mood.Joy : Mood.Happy, 120).M(0, 0, 0, 18));
-        var grid = new UniformGrid { Columns = U.Columns(_items.Count <= 5 ? _items.Count : _items.Count <= 6 ? 3 : 5, 2), Margin = new Thickness(-6, 0, -6, 0) };
+        var grid = new UniformGrid { Columns = _items.Count <= 5 ? _items.Count : _items.Count <= 6 ? 3 : 5, Margin = new Thickness(-6, 0, -6, 0) };
         bool kana = _items.All(x => x.IsKana);
         for (int k = 0; k < _items.Count; k++)
         {
@@ -125,7 +125,7 @@ public sealed class LearnSession : Grid, IPage, IKeyTarget, IFocusPage
             U.Btn(final || Bulk ? "Проверить себя  →" : "Изучить по одному  →", Bulk ? StartQuiz : Next, "Primary", ""));
         acts.HorizontalAlignment = HorizontalAlignment.Center; acts.Margin = new Thickness(0, 22, 0, 0);
         sp.Children.Add(acts);
-        sp.Children.Add(U.T("Пробел / → — дальше", "Muted", 12).Center().M(0, 10, 0, 0).DesktopOnly());
+        sp.Children.Add(U.T("Пробел / → — дальше", "Muted", 12).Center().M(0, 10, 0, 0));
         return sp;
     }
 
@@ -204,7 +204,7 @@ public sealed class LearnSession : Grid, IPage, IKeyTarget, IFocusPage
         }
         g.Children.Add(right.Col(2));
 
-        var card = U.Card(U.Stackify(g), new Thickness(28, 24, 28, 24));
+        var card = U.Card(g, new Thickness(28, 24, 28, 24));
         var nav = U.Cols("auto", "*", "auto");
         nav.Margin = new Thickness(0, 18, 0, 0);
         nav.Children.Add(U.Btn("Назад", () => { _i--; Render(); }, "Ghost", ""));
@@ -264,7 +264,7 @@ public sealed class LearnSession : Grid, IPage, IKeyTarget, IFocusPage
             if (!it.IsKanji && !ProgressStore.P.QuietMode) // в тихом режиме — без вопросов на слух
                 qs.Add(new QuizQ
                 {
-                    Prompt = "🔊", PromptSize = 64, PromptJp = false, Sub = Shell.Compact ? "Послушай и выбери перевод" : "Послушай и выбери перевод (R — ещё раз)", Answer = it.Meaning, SpeakOnShow = true,
+                    Prompt = "🔊", PromptSize = 64, PromptJp = false, Sub = "Послушай и выбери перевод (R — ещё раз)", Answer = it.Meaning, SpeakOnShow = true,
                     Options = Opts(it.Meaning, meanings, poolRu), Speak = it.Speak, Key = key, OnResult = mark,
                 });
             else if (it.Examples.Length > 0)

@@ -38,11 +38,7 @@ public sealed class MicCheckPage : UserControl, IPage
         // Устройство
         var devs = Recorder.Devices();
         var devPanel = new WrapPanel();
-        if (!OperatingSystem.IsWindows())
-            devPanel.Children.Add(U.T(Recorder.HasMicrophone
-                ? "Используется микрофон по умолчанию из настроек звука системы (PulseAudio / PipeWire). Сменить его можно в настройках звука."
-                : "Не найдена программа записи звука. Установи пакет pulseaudio-utils (parecord), pipewire (pw-record) или alsa-utils (arecord).", "Body", 14, Recorder.HasMicrophone ? null : U.B("Bad")));
-        else if (devs.Count == 0) devPanel.Children.Add(U.T("Микрофон не найден. Подключи его и открой страницу снова.", "Body", 14, U.B("Bad")));
+        if (devs.Count == 0) devPanel.Children.Add(U.T("Микрофон не найден. Подключи его и открой страницу снова.", "Body", 14, U.B("Bad")));
         if (p.MicDevice >= devs.Count) p.MicDevice = -1;
         for (int i = devs.Count > 0 ? -1 : 0; i < devs.Count; i++)
         {
@@ -63,7 +59,7 @@ public sealed class MicCheckPage : UserControl, IPage
         }
         var modeBox = U.Stack(mode, U.T(p.MicMode == "auto"
             ? "Запись остановится сама, когда ты замолчишь. Если обрезает на паузах — увеличь паузу ниже или выбери ручной режим."
-            : Shell.Compact ? "Нажми на микрофон, говори сколько нужно и нажми ещё раз, чтобы закончить." : "Нажми на микрофон, говори сколько нужно и нажми ещё раз (или пробел), чтобы закончить.", "Muted").M(0, 8, 0, 0));
+            : "Нажми на микрофон, говори сколько нужно и нажми ещё раз (или пробел), чтобы закончить.", "Muted").M(0, 8, 0, 0));
         if (p.MicMode == "auto")
         {
             var pause = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
@@ -139,7 +135,7 @@ public sealed class MicCheckPage : UserControl, IPage
         if (!r.Heard) tips.Add(("Голос не обнаружен. Проверь, тот ли микрофон выбран и не выключен ли он.", "Bad"));
         else
         {
-            if (r.PeakLevel < 0.05f) tips.Add(("Очень тихо: подвинь микрофон ближе или увеличь его громкость в «Звук Windows» (в Linux — в настройках звука системы). Приложение усиливает голос, но шум усиливается тоже.", "Gold"));
+            if (r.PeakLevel < 0.05f) tips.Add(("Очень тихо: подвинь микрофон ближе или увеличь его громкость в «Звук Windows» . Приложение усиливает голос, но шум усиливается тоже.", "Gold"));
             else if (r.PeakLevel > 0.97f) tips.Add(("Слишком громко — есть перегруз (клиппинг). Уменьши громкость микрофона на 10–20%.", "Gold"));
             else tips.Add(("Уровень громкости в норме.", "Good"));
             if (r.NoiseLevel > 0.02f) tips.Add(("Много фонового шума — закрой окно, выключи вентилятор рядом или говори ближе к микрофону.", "Gold"));

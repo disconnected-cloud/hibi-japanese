@@ -40,7 +40,7 @@ public sealed class TgPostPage : UserControl, IPage
         var root = new StackPanel();
         root.Children.Add(U.Header("送", "Пост для Telegram", $"Юнит {u.Num} · {u.Level} — {u.Title}", nav));
 
-        var cols = new Grid { ColumnDefinitions = new ColumnDefinitions(Shell.Compact ? "*" : "340,*") };
+        var cols = new Grid { ColumnDefinitions = new ColumnDefinitions("340,*") };
         var settings = Settings();
         var right = new StackPanel();
         // сверху то, что публикуется: обложка, таблица слов, текст; карта «что уже в канале» — внизу
@@ -49,17 +49,8 @@ public sealed class TgPostPage : UserControl, IPage
         if (TgWords.Of(u).Count > 0) right.Children.Add(WordsCard());
         right.Children.Add(_preview);
         right.Children.Add(PublishedRow().M(0, 18, 0, 0));
-        if (Shell.Compact)
-        {
-            cols.RowDefinitions = new RowDefinitions("auto,auto");
-            cols.Children.Add(right);
-            cols.Children.Add(settings.M(0, 16, 0, 0).RowAt(1));
-        }
-        else
-        {
-            cols.Children.Add(settings);
-            cols.Children.Add(right.M(24, 0, 0, 0).Col(1));
-        }
+        cols.Children.Add(settings);
+        cols.Children.Add(right.M(24, 0, 0, 0).Col(1));
         root.Children.Add(cols);
         Refresh();
         Content = U.Page(root);
@@ -260,8 +251,7 @@ public sealed class TgPostPage : UserControl, IPage
             U.T($"{n} {MainView.Plural(n, "слово", "слова", "слов")} юнита: слово с чтением, латиница, перевод{(pages.Count > 1 ? $" — {pages.Count} {MainView.Plural(pages.Count, "картинка", "картинки", "картинок")}, до {TgWords.PerImage} строк на каждой" : "")}", "Muted", 12.5)
                 .Also(t => t.TextWrapping = TextWrapping.Wrap)).CenterV());
         var btns = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
-        if (!OperatingSystem.IsAndroid())
-            btns.Children.Add(U.Btn("Скопировать картинку", CopyTable, "", "").Tip("Вставь в Telegram (Ctrl+V) — отправится фото").M(0, 0, 6, 6));
+        btns.Children.Add(U.Btn("Скопировать картинку", CopyTable, "", "").Tip("Вставь в Telegram (Ctrl+V) — отправится фото").M(0, 0, 6, 6));
         btns.Children.Add(U.Btn("Сохранить PNG", SaveTable, "", "").M(0, 0, 6, 6));
         if (TgBot.Configured)
             btns.Children.Add(U.Btn("В канал", SendTable, "Primary", "").Tip("Опубликовать только таблицу, без текста поста").M(0, 0, 0, 6));
@@ -470,13 +460,9 @@ public sealed class TgPostPage : UserControl, IPage
         sp.Children.Add(U.T("ПОДПИСЬ КАНАЛА", "Overline").M(0, 14, 0, 6));
         sp.Children.Add(Box(O.Signature, "@my_channel · Японский каждый день", v => O.Signature = v));
 
-        // Android отдаёт папку как content://, а не путь — экспорт папкой только на компьютере
-        if (!OperatingSystem.IsAndroid())
-        {
-            sp.Children.Add(U.T("ВСЕ ЮНИТЫ СРАЗУ", "Overline").M(0, 18, 0, 6));
-            sp.Children.Add(U.T($"Посты всех {Db.Course.Length} юнитов — текст и обложка на каждый юнит, в выбранном формате. Удобно готовить публикации заранее.", "Muted", 12).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 0, 0, 8));
-            sp.Children.Add(U.Btn("Сохранить в папку", ExportAll, "", "").Also(b => b.HorizontalAlignment = HorizontalAlignment.Left));
-        }
+        sp.Children.Add(U.T("ВСЕ ЮНИТЫ СРАЗУ", "Overline").M(0, 18, 0, 6));
+        sp.Children.Add(U.T($"Посты всех {Db.Course.Length} юнитов — текст и обложка на каждый юнит, в выбранном формате. Удобно готовить публикации заранее.", "Muted", 12).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 0, 0, 8));
+        sp.Children.Add(U.Btn("Сохранить в папку", ExportAll, "", "").Also(b => b.HorizontalAlignment = HorizontalAlignment.Left));
         return U.Card(sp, new Thickness(20, 18, 20, 18)).Also(c => c.VerticalAlignment = VerticalAlignment.Top);
     }
 

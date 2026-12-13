@@ -64,32 +64,27 @@ public sealed record VoicePack(string File, long Size, (string Name, (string Sty
 /// </summary>
 public static class Voicevox
 {
-    // Сборки ядра и ONNX Runtime под свою ОС и процессор (Windows — .dll; Linux и Android — .so)
-    static readonly bool Win = OperatingSystem.IsWindows();
-    static readonly bool Droid = OperatingSystem.IsAndroid();
-    static readonly bool Arm = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
-    static string CorePlatform => Win ? "windows-x64" : Droid ? (Arm ? "android-arm64" : "android-x86_64") : Arm ? "linux-arm64" : "linux-x64";
-    static string OrtPlatform => Win ? "win-x64" : Droid ? (Arm ? "android-arm64" : "android-x64") : Arm ? "linux-arm64" : "linux-x64";
+    // Сборки ядра и ONNX Runtime для Windows x64
+    const string CorePlatform = "windows-x64", OrtPlatform = "win-x64";
     static string CoreUrl => $"https://github.com/VOICEVOX/voicevox_core/releases/download/0.17.1/voicevox_core-{CorePlatform}-0.17.1.zip";
     static string OrtUrl => $"https://github.com/VOICEVOX/onnxruntime-builder/releases/download/voicevox_onnxruntime-1.23.2/voicevox_onnxruntime-{OrtPlatform}-1.23.2.tgz";
-    static string LibExt => Win ? ".dll" : ".so";
+    const string LibExt = ".dll";
     const string DictUrl = "https://github.com/r9y9/open_jtalk/releases/download/v1.11.1/open_jtalk_dic_utf_8-1.11.tar.gz";
     const string VvmUrl = "https://github.com/VOICEVOX/voicevox_vvm/releases/download/0.17.1/";
 
     public static readonly string Dir = Path.Combine(ProgressStore.Folder, "voicevox");
-    static string CoreDll => Path.Combine(Dir, "core", Win ? "voicevox_core.dll" : "libvoicevox_core.so");
+    static string CoreDll => Path.Combine(Dir, "core", "voicevox_core.dll");
     static string? OrtDll => Directory.Exists(Path.Combine(Dir, "ort"))
-        ? Directory.EnumerateFiles(Path.Combine(Dir, "ort"), Win ? "voicevox_onnxruntime*.dll" : "libvoicevox_onnxruntime*.so*", SearchOption.AllDirectories).FirstOrDefault(f => !f.Contains("providers"))
+        ? Directory.EnumerateFiles(Path.Combine(Dir, "ort"), "voicevox_onnxruntime*.dll", SearchOption.AllDirectories).FirstOrDefault(f => !f.Contains("providers"))
         : null;
     static string? DictDir => Directory.Exists(Path.Combine(Dir, "dict"))
         ? Directory.EnumerateFiles(Path.Combine(Dir, "dict"), "sys.dic", SearchOption.AllDirectories).Select(Path.GetDirectoryName).FirstOrDefault()
         : null;
     static string ModelsDir => Path.Combine(Dir, "models");
 
-    // Для какой платформы скачано ядро. Старые установки без метки — только на компьютере (там скачивалась верная сборка);
-    // на телефоне до версии 2.1 скачивалась сборка для Linux-ПК — её нужно заменить.
+    // Для какой платформы скачано ядро (старые установки без метки скачивали верную сборку)
     static string PlatformMark => Path.Combine(Dir, "core", "platform.txt");
-    static bool PlatformOk => File.Exists(PlatformMark) ? File.ReadAllText(PlatformMark).Trim() == CorePlatform : !Droid;
+    static bool PlatformOk => !File.Exists(PlatformMark) || File.ReadAllText(PlatformMark).Trim() == CorePlatform;
     public static bool BaseInstalled => File.Exists(CoreDll) && OrtDll != null && DictDir != null && PlatformOk;
     /// <summary>Установлен и прошёл проверку в отдельном процессе (несовместимая библиотека не уронит приложение).</summary>
     public static bool Installed => BaseInstalled && InstalledPacks.Count > 0 && ProgressStore.P.Flags.Contains("vv-ok");
@@ -98,7 +93,6 @@ public static class Voicevox
     /// <summary>Пробный синтез в дочернем процессе: Kotodama --vv-check. Код 0 — всё работает.</summary>
     public static async Task<(bool ok, string message)> SelfCheckAsync()
     {
-        if (Droid) return await SelfCheckInProcessAsync();
         try
         {
             var resultFile = Path.Combine(Dir, "check.txt");
@@ -115,34 +109,6 @@ public static class Voicevox
             return (ok, ok ? "VOICEVOX работает" : "VOICEVOX не запустился: " + (output.Trim().Length > 0 ? output.Trim() : $"код {proc.ExitCode}"));
         }
         catch (Exception ex) { return (false, ex.Message); }
-    }
-
-    /// <summary>
-    /// Android не позволяет запустить приложение вторым процессом — проверяем прямо здесь. Если нативная библиотека
-    /// уронит приложение, метка vv-checking останется, и при следующем запуске проверка считается непройденной.
-    /// </summary>
-    static async Task<(bool ok, string message)> SelfCheckInProcessAsync()
-    {
-        void Flags(Action<HashSet<string>> f) { f(ProgressStore.P.Flags); ProgressStore.Notify(); ProgressStore.Save(); }
-        if (ProgressStore.P.Flags.Contains("vv-checking"))
-        {
-            Flags(s => { s.Remove("vv-checking"); s.Remove("vv-ok"); s.Add("vv-crashed"); });
-            return (false, "VOICEVOX не запустился на этом телефоне (прошлая проверка закрыла приложение)");
-        }
-        Flags(s => s.Add("vv-checking"));
-        var (code, msg) = await Task.Run(() =>
-        {
-            try
-            {
-                var wav = Synthesize("こんにちは。", PickStyleRaw());
-                return wav is { Length: > 1000 } ? (0, "ok") : (1, LastError ?? "пустой результат");
-            }
-            catch (Exception ex) { return (2, ex.Message); }
-        });
-        bool ok = code == 0;
-        Flags(s => { s.Remove("vv-checking"); s.Remove("vv-crashed"); if (ok) s.Add("vv-ok"); else s.Remove("vv-ok"); });
-        if (!ok) CrashReport.Warn("VOICEVOX: проверка", new Exception(msg));
-        return (ok, ok ? "VOICEVOX работает" : "VOICEVOX не запустился: " + msg);
     }
 
     /// <summary>Вызывается в дочернем процессе проверки.</summary>
@@ -332,9 +298,6 @@ public static class Voicevox
         if (!BaseInstalled) throw new InvalidOperationException("VOICEVOX не установлен");
         if (!_resolverSet)
         {
-            // Android: ядру нужна libc++_shared.so из APK — загружаем её заранее, тогда загрузчик найдёт её по имени
-            if (Droid && !NativeLibrary.TryLoad("libc++_shared.so", out _))
-                throw new InvalidOperationException("в этой сборке приложения нет libc++_shared.so");
             NativeLibrary.SetDllImportResolver(typeof(Voicevox).Assembly, (name, asm, path) =>
                 name == Lib ? NativeLibrary.Load(CoreDll) : IntPtr.Zero);
             _resolverSet = true;

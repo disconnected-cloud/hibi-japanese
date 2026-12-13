@@ -17,7 +17,7 @@ namespace Matsubakira;
 
 /// <summary>
 /// Весь интерфейс приложения: меню, область страниц со стеком навигации, тосты, интро, Ctrl+K.
-/// На компьютере живёт внутри окна MainWindow, на телефоне — показывается напрямую.
+/// Живёт внутри окна MainWindow.
 /// </summary>
 public partial class MainView : UserControl
 {
@@ -47,7 +47,6 @@ public partial class MainView : UserControl
     readonly TranslateTransform _navShift = new();
     readonly Dictionary<string, RadioButton> _navItems = new();
     readonly Button _backBtn;
-    TextBlock? _brand;
     readonly TextBlock _crumb = new() { FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center };
     readonly Border _toast = new();
     readonly TextBlock _toastJp = new(), _toastText = new();
@@ -59,12 +58,10 @@ public partial class MainView : UserControl
     readonly Border _dueBadge = new();
     readonly TextBlock _dueText = new();
     readonly Button? _maxBtn;
-    static readonly bool CustomChrome = OperatingSystem.IsWindows() && !Shell.Compact;
-    readonly Grid _tabs = new();
-    readonly Dictionary<string, TabItem> _tabItems = new();
+    static readonly bool CustomChrome = OperatingSystem.IsWindows();
     string _rootKey = "home";
 
-    /// <summary>Окно, в котором показан интерфейс (на телефоне — null).</summary>
+    /// <summary>Окно, в котором показан интерфейс.</summary>
     Window? Win => TopLevel.GetTopLevel(this) as Window;
     bool _opened;
 
@@ -94,11 +91,9 @@ public partial class MainView : UserControl
         _sidebar.BorderBrush = U.B("Stroke");
         _sidebar.BorderThickness = new Thickness(0, 0, 1, 0);
         layout.Children.Add(_sidebar);
-        // телефон: с самого первого кадра без бокового меню (иначе до первой страницы мелькала раскладка компьютера)
-        if (Shell.Compact) { _sideCol.Width = new GridLength(0); _sidebar.IsVisible = false; }
 
         // ── Основная область: строка заголовка + страница
-        var main = new Grid { RowDefinitions = new RowDefinitions(Shell.Compact ? "56,*,auto" : "44,*") };
+        var main = new Grid { RowDefinitions = new RowDefinitions("44,*") };
         var bar = new Grid { Background = Brushes.Transparent };
         var left = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         _backBtn = new Button
@@ -118,23 +113,8 @@ public partial class MainView : UserControl
         _backBtn.Click += (_, _) => Pop();
         _crumb.Foreground = U.B("Faint");
         left.Children.Add(_backBtn); left.Children.Add(_crumb);
-        if (Shell.Compact)
-        {
-            // телефон: верхняя панель как в Android — круглая стрелка «назад» и крупный заголовок экрана
-            left.Margin = new Thickness(6, 0, 0, 0);
-            _crumb.FontSize = 20; _crumb.FontWeight = FontWeight.SemiBold; _crumb.Foreground = U.B("Text"); _crumb.Margin = new Thickness(10, 0, 0, 0);
-            _crumb.TextTrimming = TextTrimming.CharacterEllipsis; _crumb.MaxWidth = 300;
-            // узкий экран (320 dp): длинный заголовок — с многоточием, а не за краем
-            SizeChanged += (_, e) => _crumb.MaxWidth = Math.Clamp(e.NewSize.Width - 130, 120, 600);
-            _brand = new TextBlock { Text = "日々", FontFamily = U.R<FontFamily>("JpSerif"), FontSize = 22, Foreground = U.B("Accent"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
-            left.Children.Insert(0, _brand);
-            _backBtn.Content = Controls.Art.Glyph("back", 22, U.B("Text"));
-            _backBtn.Width = _backBtn.Height = 44; _backBtn.Padding = new Thickness(0); _backBtn.Margin = new Thickness(0);
-            _backBtn.CornerRadius = new CornerRadius(22);
-            _backBtn.HorizontalContentAlignment = HorizontalAlignment.Center; _backBtn.VerticalContentAlignment = VerticalAlignment.Center;
-        }
         bar.Children.Add(left);
-        if (!Shell.Compact) bar.Children.Add(BuildFocusButton().Also(b => b.Margin = new Thickness(0, 4, CustomChrome ? 152 : 16, 0)));
+        bar.Children.Add(BuildFocusButton().Also(b => b.Margin = new Thickness(0, 4, CustomChrome ? 152 : 16, 0)));
         if (CustomChrome)
         {
             var caps = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
@@ -162,7 +142,6 @@ public partial class MainView : UserControl
         main.Children.Add(_host.RowAt(1));
         main.Children.Add(BuildToast().RowAt(1));
         main.Children.Add(_mini.RowAt(1));
-        if (Shell.Compact) main.Children.Add(BuildTabs().RowAt(2));
         layout.Children.Add(main.Col(1));
         _main = main;
         _root.Children.Add(layout);
@@ -186,7 +165,7 @@ public partial class MainView : UserControl
             _statsPending = true;
             Dispatcher.UIThread.Post(() => { _statsPending = false; UpdateStats(); }, DispatcherPriority.Background);
         };
-        if (!Shell.Compact) SizeChanged += (_, e) => OnWidthChanged(e.NewSize.Width);
+        SizeChanged += (_, e) => OnWidthChanged(e.NewSize.Width);
         // Клавиши ловим на уровне окна: если фокус ни на чём (клик по пустому месту), событие не доходит до MainView
         AttachedToVisualTree += (_, _) =>
         {
@@ -198,22 +177,12 @@ public partial class MainView : UserControl
             }
             if (_opened) return;
             _opened = true;
-            // системная кнопка «Назад» на телефоне — шаг назад по страницам
+            // «Назад» системы (боковая кнопка мыши) — шаг назад по страницам
             if (TopLevel.GetTopLevel(this) is { } tl) tl.BackRequested += (_, e) =>
             {
                 if (_overlay != null) { CloseOverlay(); e.Handled = true; }
                 else if (_stack.Count > 1) { Pop(); e.Handled = true; }
-                // телефон: «назад» с раздела не закрывает приложение, а ведёт в «Ещё» (откуда раздел открыт) или на главную
-                else if (Shell.Compact && _rootKey != "home") { NavigateRoot(Tabs.Any(t => t.key == _rootKey) ? "home" : "more"); e.Handled = true; }
             };
-            // Android 15+ рисует приложение под строкой состояния и жестовой панелью — отступаем на их высоту
-            if (TopLevel.GetTopLevel(this)?.InsetsManager is { } im)
-            {
-                im.DisplayEdgeToEdgePreference = true;
-                im.SystemBarColor = ((ISolidColorBrush)U.B("Bg")).Color;
-                Padding = im.SafeAreaPadding;
-                im.SafeAreaChanged += (_, e) => Padding = e.SafeAreaPadding;
-            }
             Dispatcher.UIThread.Post(OnOpened, DispatcherPriority.Loaded);
             if (ProgressStore.ShieldsUsedOnLoad > 0)
                 DispatcherTimer.RunOnce(() => ShowToast(ProgressStore.ShieldsUsedOnLoad == 1 ? "Щит серии спас серию за пропущенный день!" : $"Щиты серии спасли серию за {ProgressStore.ShieldsUsedOnLoad} пропущенных дня!", "盾"), TimeSpan.FromSeconds(4));
@@ -221,11 +190,7 @@ public partial class MainView : UserControl
     }
 
     /// <summary>Выход из программы (из меню трея).</summary>
-#if MOBILE
-    public void Quit() => Environment.Exit(0);
-#else
     public void Quit() { if (Win is MainWindow mw) mw.Quit(); else Environment.Exit(0); }
-#endif
 
     void OnOpened()
     {
@@ -237,7 +202,7 @@ public partial class MainView : UserControl
         _navItems["home"].IsChecked = true;
         PlayIntro();
         if (Win is { } win && !Shell.TestRun) { Tray.Init(win); Views.QuickDict.Init(win); } // проверки не показывают значок в трее; Ctrl+Alt+J — быстрый словарь
-        var args = Platform.Hooks.Args ?? Environment.GetCommandLineArgs();
+        var args = Environment.GetCommandLineArgs();
         bool plain = !args.Skip(1).Any();
         if (!ProgressStore.P.Flags.Contains("onboarded") && plain) Push(new OnboardingPage());
         if (plain)
@@ -284,7 +249,6 @@ public partial class MainView : UserControl
 
     public void NavigateRoot(string key)
     {
-        if (Shell.Compact && Factories.ContainsKey(key) && (key == "more" || !_navItems.ContainsKey(key))) { ShowRoot(key); return; }
         // разделов нет в меню (диалоги, книги…) — в меню подсвечены «Все разделы», откуда они открываются
         if (!_navItems.ContainsKey(key) && Factories.ContainsKey(key))
         {
@@ -308,7 +272,6 @@ public partial class MainView : UserControl
         _rootOrder.Remove(key); _rootOrder.Add(key);
         while (_rootOrder.Count > 6) { _roots.Remove(_rootOrder[0]); _rootOrder.RemoveAt(0); }
         _rootKey = key;
-        HighlightTab();
         _stack.Clear();
         _scrollY.Clear();
         _stack.Add(page);
@@ -361,19 +324,14 @@ public partial class MainView : UserControl
         _host.Content = page;
         // Режим фокуса: во время упражнений боковое меню скрывается
         bool focus = page is IFocusPage { WantsFocus: true }; // упражнения помечены интерфейсом — новое не забудется (Ж5)
-        _sideCol.Width = new GridLength(focus || Shell.Compact ? 0 : SideWidth);
-        _sidebar.IsVisible = !focus && !Shell.Compact;
+        _sideCol.Width = new GridLength(focus ? 0 : SideWidth);
+        _sidebar.IsVisible = !focus;
         // меню снова видно (например, после упражнения) — индикатор к текущему разделу
         if (_sidebar.IsVisible && _navItems.TryGetValue(_navItems.ContainsKey(_rootKey) ? _rootKey : "more", out var curItem)) Dispatcher.UIThread.Post(() => MoveNavIndicator(curItem), DispatcherPriority.Loaded);
-        _tabs.IsVisible = Shell.Compact && !focus;
         _mini.OnPlayerPage = page is PlayerPage;
-        if (Shell.Compact && page is not PlayerPage && Player.Active) Player.Close(); // на телефоне уход со страницы останавливает плеер
         _mini.Render();
         _backBtn.IsVisible = _stack.Count > 1;
-        if (_brand != null) _brand.IsVisible = _stack.Count <= 1;
-        // телефон: на корневых экранах — логотип (у страниц свой баннер с названием), внутри — название экрана
-        _crumb.Text = Shell.Compact ? (_stack.Count > 1 ? (_stack[^1] as IPage)?.Title ?? "" : "Hibi")
-            : string.Join("  ›  ", _stack.OfType<IPage>().Select(p => p.Title));
+        _crumb.Text = string.Join("  ›  ", _stack.OfType<IPage>().Select(p => p.Title));
         (page as IPage)?.OnShown();
         if (Anim.Lite) { Anim.Stop((_host, "op")); Anim.Stop((_hostShift, "y")); _host.Opacity = 1; _hostShift.Y = 0; }
         else
@@ -400,7 +358,7 @@ public partial class MainView : UserControl
         if (_intro.IsVisible) { CloseIntro(fast: true); e.Handled = true; return; }
         if (_overlay != null && e.Key == Key.Escape) { CloseOverlay(); e.Handled = true; return; }
         if (_palette != null) return;
-        if (!Shell.Compact && HandleHotkey(e)) { e.Handled = true; return; }
+        if (HandleHotkey(e)) { e.Handled = true; return; }
         var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
         if (focused is TextBox && e.Key is not (Key.Enter or Key.Escape)) return;
         if (_host.Content is IKeyTarget kt && kt.HandleKey(e.Key)) { e.Handled = true; return; }
@@ -430,7 +388,6 @@ public partial class MainView : UserControl
         int due = ProgressStore.DueCount();
         _dueBadge.IsVisible = due > 0;
         _dueText.Text = due > 99 ? "99+" : due.ToString();
-        if (_tabBadge != null) { _tabBadge.IsVisible = due > 0; ((TextBlock)_tabBadge.Child!).Text = _dueText.Text; }
         if (Win is { IsVisible: true } bw && !Shell.TestRun) Badge.Update(bw);
     }
 

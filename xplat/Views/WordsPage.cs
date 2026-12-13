@@ -31,10 +31,6 @@ public sealed class WordsPage : UserControl, IPage
     /// <summary>Открыть «Слова» сразу на нужном уровне (например «Живой язык» из тренажёров).</summary>
     public static void OpenLevel(string level) { _pending = level; Shell.Go("words"); }
     readonly ListBox _list;
-    // Телефон: вся страница прокручивается, список — порциями (вложенный список в узком экране получал нулевую высоту)
-    readonly StackPanel _plainList = new();
-    List<WordRow> _rows = new();
-    int _shown = 40, _gen;
     readonly TextBlock _countText = U.T("", "Muted");
 
     public WordsPage()
@@ -44,26 +40,10 @@ public sealed class WordsPage : UserControl, IPage
         ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
     }
 
-    /// <summary>Телефон: слово и чтение сверху, перевод и пример ниже.</summary>
-    static Control CompactRow(WordRow r)
-    {
-        var top = U.Cols("auto", "*", "auto");
-        top.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = r.StatusBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
-        top.Children.Add(U.Row(10, new TextBlock { Text = r.W.Jp, FontFamily = U.R<FontFamily>("JpFont"), FontSize = 22 },
-            U.Stack(new TextBlock { Text = r.W.Kana, FontFamily = U.R<FontFamily>("JpFont"), FontSize = 13, Foreground = U.B("Accent") }, new TextBlock { Text = r.W.Romaji, FontSize = 12, Foreground = U.B("Muted") }).CenterV()).Col(1));
-        top.Children.Add(new TextBlock { Text = "\uE767", FontFamily = U.R<FontFamily>("Icons"), FontSize = 16, Foreground = U.B("Muted"), VerticalAlignment = VerticalAlignment.Center }.Col(2));
-        var sp = U.Stack(top, new TextBlock { Text = r.W.Ru, FontSize = 14, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(18, 4, 0, 0) });
-        if (r.ExVis) sp.Children.Add(new TextBlock { Text = r.W.ExJp, FontFamily = U.R<FontFamily>("JpFont"), FontSize = 12.5, Foreground = U.B("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(18, 3, 0, 0) });
-        var bd = new Border { Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(14, 10), CornerRadius = new CornerRadius(14), Background = U.B("Surface"), BorderBrush = U.B("Stroke"), BorderThickness = new Thickness(1), Child = sp };
-        bd.OnClick(() => Speech.Say(r.W.Kana));
-        return bd;
-    }
-
     /// <summary>Строка списка слов (аналог WPF DataTemplate «WordRow»).</summary>
     static Control RowView(WordRow? r)
     {
         if (r == null) return new Border();
-        if (Shell.Compact) return CompactRow(r);
         var g = U.Cols("22", "200", "230", "*", "auto");
         g.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = r.StatusBrush, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center });
         g.Children.Add(new TextBlock { Text = r.W.Jp, FontFamily = U.R<FontFamily>("JpFont"), FontSize = 24, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }.Col(1));
@@ -103,9 +83,9 @@ public sealed class WordsPage : UserControl, IPage
     public void OnShown()
     {
         if (_pending != null) { _level = _pending; _topic = null; _pending = null; }
-        var g = new Grid { Margin = Shell.Compact ? new Thickness(12, 8, 12, 12) : new Thickness(40, 12, 40, 16), MaxWidth = 1240 };
+        var g = new Grid { Margin = new Thickness(40, 12, 40, 16), MaxWidth = 1240 };
         for (int i = 0; i < 3; i++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        g.RowDefinitions.Add(Shell.Compact ? new RowDefinition { Height = GridLength.Auto } : new RowDefinition());
+        g.RowDefinitions.Add(new RowDefinition());
 
         bool themes = _level == "Темы";
         var words = themes ? Themes.Words(null).ToArray() : Db.Words.Where(w => w.Level == _level).ToArray();
@@ -129,25 +109,15 @@ public sealed class WordsPage : UserControl, IPage
         var rev = U.Btn($"Повторить ({due})", () => Shell.Open(new FlashSession("Повторение слов", words.Where(w => ProgressStore.IsDue(w.Id)).Shuffled().Select(FlashSession.FromWord))), "", "").M(0, 0, 10, 10);
         rev.IsEnabled = due > 0;
         acts.Children.Add(rev);
-        acts.Children.Add(U.Btn(Shell.Compact ? "Перевод" : "Квиз: перевод", () => Quiz(0), "", "").M(0, 0, 10, 10));
-        acts.Children.Add(U.Btn(Shell.Compact ? "Обратный" : "Квиз: обратный", () => Quiz(1), "", "").M(0, 0, 10, 10));
-        acts.Children.Add(U.Btn(Shell.Compact ? "На слух" : "Аудирование", () => Quiz(2), "", "").M(0, 0, 10, 10));
-        acts.Children.Add(U.Btn(Shell.Compact ? "Ромадзи" : "Письмо (ромадзи)", () => Quiz(3), "", "").M(0, 0, 10, 10));
-        Control actBody = acts;
-        if (Shell.Compact)
-        {
-            // телефон: главное — в строку, четыре квиза — сеткой 2×2 (столбиком они занимали полэкрана)
-            var all = acts.Children.ToList(); acts.Children.Clear();
-            var top = new WrapPanel(); var quiz = new TileGrid { MinTile = 140, MaxColumns = 2 };
-            foreach (var c in all.Take(2)) top.Children.Add(c);
-            foreach (var c in all.Skip(2)) { c.Margin = new Thickness(0, 0, 8, 8); c.HorizontalAlignment = HorizontalAlignment.Stretch; quiz.Children.Add(c); }
-            actBody = U.Stack(top, quiz);
-        }
-        var actCard = U.Card(actBody, Shell.Compact ? new Thickness(12, 12, 4, 4) : new Thickness(18, 18, 8, 8));
+        acts.Children.Add(U.Btn("Квиз: перевод", () => Quiz(0), "", "").M(0, 0, 10, 10));
+        acts.Children.Add(U.Btn("Квиз: обратный", () => Quiz(1), "", "").M(0, 0, 10, 10));
+        acts.Children.Add(U.Btn("Аудирование", () => Quiz(2), "", "").M(0, 0, 10, 10));
+        acts.Children.Add(U.Btn("Письмо (ромадзи)", () => Quiz(3), "", "").M(0, 0, 10, 10));
+        var actCard = U.Card(acts, new Thickness(18, 18, 8, 8));
         g.Children.Add(actCard.RowAt(1));
 
         // Фильтр по темам + поиск
-        var filter = Shell.Compact ? new Grid { RowDefinitions = new RowDefinitions("auto,auto") } : U.Cols("*", "auto");
+        var filter = U.Cols("*", "auto");
         filter.Margin = new Thickness(0, 18, 0, 12);
         var chips = new WrapPanel();
         foreach (var t in new string?[] { null }.Concat(themes ? Themes.All.Select(x => x.name) : words.Select(w => w.Topic).Distinct()))
@@ -157,25 +127,24 @@ public sealed class WordsPage : UserControl, IPage
             rb.Checked += (_, _) => { _topic = topic; Refill(); };
             chips.Children.Add(rb);
         }
-        filter.Children.Add(Shell.Compact ? chips.RowAt(1).M(0, 10, 0, 0) : chips);
+        filter.Children.Add(chips);
         var search = SearchBox();
-        filter.Children.Add(Shell.Compact ? search : search.Col(1));
+        filter.Children.Add(search.Col(1));
         g.Children.Add(filter.RowAt(2));
 
         var listWrap = U.Cols("*");
         if (_list.Parent is Panel oldParent) oldParent.Children.Remove(_list); // список переиспользуется между показами
-        if (_plainList.Parent is Panel oldPlain) oldPlain.Children.Remove(_plainList);
-        listWrap.Children.Add(Shell.Compact ? _plainList : _list);
+        listWrap.Children.Add(_list);
         _countText.HorizontalAlignment = HorizontalAlignment.Right; _countText.VerticalAlignment = VerticalAlignment.Bottom; _countText.IsHitTestVisible = false;
         g.Children.Add(listWrap.RowAt(3));
-        Content = Shell.Compact ? new ScrollViewer { Content = g, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled } : g;
+        Content = g;
         Refill();
         Anim.Stagger(g, 60, 0, 4);
     }
 
     Control SearchBox()
     {
-        var box = new TextBox { Width = Shell.Compact ? double.NaN : 240, FontSize = 14, Padding = new Thickness(36, 8, 12, 8), Text = _search, VerticalAlignment = VerticalAlignment.Top };
+        var box = new TextBox { Width = 240, FontSize = 14, Padding = new Thickness(36, 8, 12, 8), Text = _search, VerticalAlignment = VerticalAlignment.Top };
         var ph = U.T("Поиск: русский, кана, romaji", "Muted", 13).Also(t => { t.TextWrapping = TextWrapping.NoWrap; t.TextTrimming = TextTrimming.CharacterEllipsis; });
         ph.IsHitTestVisible = false; ph.Margin = new Thickness(38, 9, 0, 0); ph.VerticalAlignment = VerticalAlignment.Top;
         ph.IsVisible = _search.Length == 0 ? true : false;
@@ -213,30 +182,7 @@ public sealed class WordsPage : UserControl, IPage
                 : c.Mastered ? new WordRow(w, "выучено · повтор через " + ProgressStore.FormatInterval((c.Due - DateTime.Now).TotalDays), U.B("Good"))
                 : new WordRow(w, c.Due <= DateTime.Now ? "пора повторить" : "в изучении · через " + ProgressStore.FormatInterval(Math.Max(0, (c.Due - DateTime.Now).TotalDays)), c.Due <= DateTime.Now ? U.B("Accent") : U.B("Gold"));
         }).ToList();
-        if (!Shell.Compact) { _list.ItemsSource = rows; return; }
-        _rows = rows; _shown = 40;
-        RenderPlain();
-    }
-
-    void RenderPlain()
-    {
-        _plainList.Children.Clear();
-        int gen = ++_gen, now = _shown - 40 + 12; // при «Показать ещё» верхние строки снова сразу, новые 28 — после кадра
-        var later = new List<Func<Control>>();
-        foreach (var (r, i) in _rows.Take(_shown).Select((r, i) => (r, i)))
-            if (i < now) _plainList.Children.Add(RowView(r)); else later.Add(() => RowView(r));
-        if (_rows.Count > _shown)
-        {
-            int left = _rows.Count - _shown;
-            later.Add(() =>
-            {
-                var more = U.Btn($"Показать ещё {Math.Min(40, left)} (осталось {left})", () => { _shown += 40; RenderPlain(); }, "", "");
-                more.HorizontalAlignment = HorizontalAlignment.Stretch;
-                return more.M(0, 4, 0, 12);
-            });
-        }
-        U.Deferred(_plainList, later, 6, () => gen == _gen);
-        if (_rows.Count == 0) _plainList.Children.Add(U.T("Ничего не найдено", "Muted").M(4, 8, 0, 0));
+        _list.ItemsSource = rows;
     }
 
     void LearnNew()

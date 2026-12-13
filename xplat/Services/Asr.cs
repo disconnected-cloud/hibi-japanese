@@ -15,7 +15,7 @@ public static class Asr
         // Выбор по замерам: small — меньше всего ошибок и быстрее больших; kotoba — лучшая из двух больших
         ("kotoba-v2-q5_0", "Максимальная", "Kotoba-Whisper v2.0 · обучена на японской речи; медленнее, для мощных ПК с 8 ГБ памяти и больше", 537_819_875),
         ("small-q5_1", "Точная", "Whisper small · рекомендуем: лучшая точность на замерах при умеренной скорости", 190_085_487),
-        ("base-q5_1", "Быстрая", OperatingSystem.IsAndroid() ? "Whisper base · для слабых телефонов, втрое быстрее" : "Whisper base · для слабых ПК", 59_707_625),
+        ("base-q5_1", "Быстрая", "Whisper base · для слабых ПК", 59_707_625),
     };
 
     static string UrlFor(string id) => id == "kotoba-v2-q5_0"
@@ -26,7 +26,7 @@ public static class Asr
     public static string BestInstalled => Models.Select(m => m.id).OrderBy(id => id == DefaultId ? 0 : 1).FirstOrDefault(id => File.Exists(PathFor(id))) ?? DefaultId;
 
     /// <summary>Что предложить скачать, пока пользователь не выбрал сам: «Точная» (по замерам — лучшая), на слабом устройстве — «Быстрая».</summary>
-    public static string DefaultId => Anim.LowEndDevice ? "base-q5_1" : "small-q5_1";
+    public static string DefaultId => "small-q5_1";
 
     static string Dir => Path.Combine(ProgressStore.Folder, "models");
     public static string ModelId => Models.Any(m => m.id == ProgressStore.P.AsrModel) && File.Exists(PathFor(ProgressStore.P.AsrModel)) ? ProgressStore.P.AsrModel
@@ -126,15 +126,14 @@ public static class Asr
             int ctx = Math.Clamp((int)(sec * 50) + 128, 256, 1500);
             var b = _factory!.CreateBuilder()
                 .WithLanguage("ja")
-                // телефон: у big.LITTLE половина ядер медленные — с ними все потоки ждут отстающих, 4 потока быстрее 8
-                .WithThreads(OperatingSystem.IsAndroid() ? Math.Clamp(Environment.ProcessorCount / 2, 2, 4) : Math.Clamp(Environment.ProcessorCount - 1, 2, 8))
+                .WithThreads(Math.Clamp(Environment.ProcessorCount - 1, 2, 8))
                 .WithAudioContextSize(ctx)
                 .WithSingleSegment()
                 .WithNoContext()
                 .WithProbabilities()
                 .WithTemperatureInc(0);
-            // На ПК — поиск лучом: короткие фразы с акцентом распознаются заметно точнее, а время для 2–3 секунд записи почти то же
-            if (!OperatingSystem.IsAndroid()) b = b.WithBeamSearchSamplingStrategy(s => s.WithBeamSize(4));
+            // поиск лучом: короткие фразы с акцентом распознаются заметно точнее, а время для 2–3 секунд записи почти то же
+            b = b.WithBeamSearchSamplingStrategy(s => s.WithBeamSize(4));
             if (!string.IsNullOrWhiteSpace(prompt)) b = b.WithPrompt(prompt);
             using var proc = b.Build();
             var sb = new StringBuilder();

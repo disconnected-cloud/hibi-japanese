@@ -6,9 +6,7 @@ using Avalonia.Controls;
 namespace Matsubakira.Services;
 
 /// <summary>
-/// Значок в трее и системные уведомления.
-/// Windows — Shell_NotifyIcon (всплывающие уведомления, клик открывает окно), иконка со счётчиком карточек.
-/// Linux — значок Avalonia (StatusNotifier) с меню, уведомления через notify-send.
+/// Значок в трее и системные уведомления: Shell_NotifyIcon (всплывающие уведомления, клик открывает окно), иконка со счётчиком карточек.
 /// </summary>
 public static class Tray
 {
@@ -34,19 +32,17 @@ public static class Tray
     static NOTIFYICONDATA _d;
     static bool _added;
     static Window? _win;
-    static TrayIcon? _linuxIcon;
     static IntPtr _hIcon;
     /// <summary>Куда перейти по клику на последнее уведомление.</summary>
     static string? _clickTarget;
 
-    /// <summary>Значок в трее действительно создан (в GNOME без StatusNotifier его нет — прятать окно туда нельзя).</summary>
-    public static bool Available => OperatingSystem.IsWindows() ? _added : _linuxIcon != null && Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")?.Contains("GNOME", StringComparison.OrdinalIgnoreCase) != true;
+    /// <summary>Значок в трее действительно создан (иначе прятать окно туда нельзя).</summary>
+    public static bool Available => _added;
 
     public static void Init(Window w)
     {
         _win = w;
-        if (OperatingSystem.IsWindows()) InitWindows(w);
-        else InitLinux();
+        InitWindows(w);
         w.Closed += (_, _) => Remove();
     }
 
@@ -64,56 +60,24 @@ public static class Tray
         _added = Shell_NotifyIcon(NIM_ADD, ref _d);
     }
 
-    static void InitLinux()
-    {
-        try
-        {
-            var menu = new NativeMenu();
-            void Item(string text, Action a) { var mi = new NativeMenuItem(text); mi.Click += (_, _) => a(); menu.Items.Add(mi); }
-            Item("Открыть Hibi", ShowWindow);
-            Item("Слово дня", () => { ShowWindow(); WordOfDay.Show(force: true); });
-            Item("Повторение", () => { ShowWindow(); Shell.Go("review"); });
-            menu.Items.Add(new NativeMenuItemSeparator());
-            Item("Выход", () => Shell.Main.Quit());
-            _linuxIcon = new TrayIcon { ToolTipText = "Hibi — японский", Menu = menu, IsVisible = true };
-            _linuxIcon.Clicked += (_, _) => ShowWindow();
-            if (Application.Current != null) TrayIcon.SetIcons(Application.Current, new TrayIcons { _linuxIcon });
-        }
-        catch { _linuxIcon = null; }
-    }
-
     /// <summary>Новая картинка значка (PNG) и подсказка с числом карточек.</summary>
     public static void SetIcon(byte[] png, int due)
     {
         string tip = due > 0 ? $"Hibi — {due} {MainView.Plural(due, "карточка", "карточки", "карточек")} к повторению" : "Hibi — японский";
-        if (OperatingSystem.IsWindows())
-        {
-            if (!_added) return;
-            var h = CreateIconFromResourceEx(png, png.Length, true, 0x00030000, 32, 32, 0);
-            if (h == IntPtr.Zero) return;
-            _d.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
-            _d.hIcon = h; _d.szTip = tip;
-            Shell_NotifyIcon(NIM_MODIFY, ref _d);
-            if (_hIcon != IntPtr.Zero) DestroyIcon(_hIcon);
-            _hIcon = h;
-        }
-        else if (_linuxIcon != null)
-        {
-            _linuxIcon.Icon = new WindowIcon(new MemoryStream(png));
-            _linuxIcon.ToolTipText = tip;
-        }
+        if (!_added) return;
+        var h = CreateIconFromResourceEx(png, png.Length, true, 0x00030000, 32, 32, 0);
+        if (h == IntPtr.Zero) return;
+        _d.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
+        _d.hIcon = h; _d.szTip = tip;
+        Shell_NotifyIcon(NIM_MODIFY, ref _d);
+        if (_hIcon != IntPtr.Zero) DestroyIcon(_hIcon);
+        _hIcon = h;
     }
 
     public static void Notify(string title, string text, string? clickTarget = null, bool force = false)
     {
         if (!force && !ProgressStore.P.Reminders) return;
         _clickTarget = clickTarget;
-        if (!OperatingSystem.IsWindows())
-        {
-            Sfx.Reminder();
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notify-send", new[] { "-a", "Kotodama", "-i", "kotodama", title, text }) { UseShellExecute = false }); } catch (Exception e) { CrashReport.Warn("Открытие ссылки", e); }
-            return;
-        }
         if (!_added) return;
         _d.uFlags = NIF_INFO | NIF_ICON | NIF_TIP | NIF_MESSAGE;
         _d.szInfoTitle = title.Length > 63 ? title[..63] : title;
@@ -126,7 +90,6 @@ public static class Tray
     public static void Remove()
     {
         if (_added) { Shell_NotifyIcon(NIM_DELETE, ref _d); _added = false; }
-        if (_linuxIcon != null) { _linuxIcon.IsVisible = false; _linuxIcon.Dispose(); _linuxIcon = null; }
     }
 
     public static void ShowWindow()

@@ -54,8 +54,7 @@ public sealed class QuizSession : Grid, IPage, IKeyTarget, IFocusPage
     readonly Border _promptCard;
     readonly TextBlock _prompt = new() { HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
     readonly TextBlock _sub = new() { FontSize = 15, Foreground = U.B("Muted"), HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
-    // на телефоне варианты — в один столбец: в двух колонках длинный перевод не помещался рядом с номером
-    readonly UniformGrid _options = new() { Columns = Shell.Compact ? 1 : 2, MaxWidth = 760 };
+    readonly UniformGrid _options = new() { Columns = 2, MaxWidth = 760 };
     readonly TextBox _input = new TextBox { MaxWidth = 520, TextAlignment = TextAlignment.Center }.AnswerBox();
     readonly Grid _typePanel = new() { MaxWidth = 520 };
     readonly Border _feedback;
@@ -88,7 +87,7 @@ public sealed class QuizSession : Grid, IPage, IKeyTarget, IFocusPage
         _auto = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(750) };
         _auto.Tick += (_, _) => { _auto.Stop(); if (TopLevel.GetTopLevel(this) != null) Next(); };
 
-        Margin = Shell.Compact ? new Thickness(12, 8, 12, 16) : new Thickness(40, 8, 40, 28);
+        Margin = new Thickness(40, 8, 40, 28);
         _main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _main.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         _main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -237,10 +236,9 @@ public sealed class QuizSession : Grid, IPage, IKeyTarget, IFocusPage
         });
         g.Children.Add(new TextBlock
         {
-            // телефон: длинное чтение (はっぴゃくさんじゅうに) — кегль по длине, чтобы не оставался один слог на второй строке
-            Text = text, FontSize = jp ? (Shell.Compact && text.Length > 8 ? Math.Max(17, 230.0 / text.Length) : 26) : 18, FontFamily = U.R<FontFamily>(jp ? "JpFont" : "UiFont"),
+            Text = text, FontSize = jp ? 26 : 18, FontFamily = U.R<FontFamily>(jp ? "JpFont" : "UiFont"),
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = Shell.Compact ? new Thickness(46, 6, 14, 6) : new Thickness(48, 8, 48, 8),
+            TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(48, 8, 48, 8),
         });
         var b = new Button { Classes = { "Option" }, Content = g, Margin = new Thickness(6), Tag = text };
         b.Click += (_, _) => Choose(b);

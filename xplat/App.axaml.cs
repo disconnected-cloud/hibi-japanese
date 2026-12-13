@@ -26,7 +26,7 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         Perf.Mark("Avalonia готова");
-        if (!ProgressStore.IsLoaded) ProgressStore.Load(); // на телефоне нет Program.Main
+        if (!ProgressStore.IsLoaded) ProgressStore.Load();
         // «Как в системе»: светлая или тёмная — по настройке Windows (7.2)
         bool light = ProgressStore.P.SystemTheme && !Environment.GetCommandLineArgs().Any(a => a is "--night" or "--contrast")
             ? PlatformSettings?.GetColorValues().ThemeVariant == Avalonia.Platform.PlatformThemeVariant.Light
@@ -36,11 +36,6 @@ public partial class App : Application
         ApplyPalette(Resources, light, ProgressStore.P.AccentColor, night);
         ApplyJpFont(Resources, ProgressStore.P.JpFontName);
         Anim.ApplyMotion(ProgressStore.P.Motion);
-        // Телефон: любая надпись переносится на следующую строку, а не обрезается краем узкого экрана.
-        // Где перенос не нужен (иконки, цифры), он ничего не меняет; явный TextWrapping в коде сильнее стиля.
-        if (Shell.Compact)
-            Styles.Add(new Style(x => x.OfType<TextBlock>()) { Setters = { new Setter(TextBlock.TextWrappingProperty, TextWrapping.Wrap) } });
-
         Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
             CrashReport.Log(e.Exception);
@@ -66,16 +61,12 @@ public partial class App : Application
             catch { } // уведомление об ошибке не показалось — ошибка уже в журнале
         };
 
-        if (ApplicationLifetime is ISingleViewApplicationLifetime single)
-            single.MainView = new MainView(); // телефон: интерфейс без окна
-#if !MOBILE
-        else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow();
             desktop.ShutdownRequested += (_, _) => { Sync.Run(); ProgressStore.Save(); };
             desktop.Exit += (_, _) => ProgressStore.Save();
         }
-#endif
         // Установщик отметил компонент «Голоса VOICEVOX» — ставим рекомендуемый набор в фоне после показа окна
         var vvMark = System.IO.Path.Combine(ProgressStore.Folder, "install-voicevox");
         if (System.IO.File.Exists(vvMark) && !ProgressStore.P.NoNetwork && !Voicevox.Installed && Environment.GetCommandLineArgs().Length <= 2)
@@ -109,16 +100,12 @@ public partial class App : Application
     static bool _reportAsked;
 
     /// <summary>
-    /// Запасной шрифт для всего интерфейса: значки ✓ ★ ♥ ⚠ и эмодзи 🔊 💡, которых нет в системном шрифте
-    /// (на Android в Roboto их нет — без этого они просто не видны). Глифы — в Kotodama Icons (tools/make_icon_font.py).
+    /// Запасной шрифт для всего интерфейса: значки ✓ ★ ♥ ⚠ и эмодзи 🔊 💡, которых нет в системном шрифте.
+    /// Глифы — в Kotodama Icons (tools/make_icon_font.py).
     /// </summary>
     public static AppBuilder WithFonts(AppBuilder b) => b.With(new FontManagerOptions
     {
-        FontFallbacks = OperatingSystem.IsAndroid()
-            // Android: японский шрифт свой, в APK (Noto Sans JP, обычный и жирный). На части телефонов (китайские прошивки)
-            // системный CJK-шрифт без каны — хирагана и катакана были квадратиками, а иероглифы видны
-            ? new[] { new FontFallback { FontFamily = new FontFamily("avares://Kotodama/Assets/fonts#Kotodama Icons") }, new FontFallback { FontFamily = new FontFamily(AndroidJp) } }
-            : new[] { new FontFallback { FontFamily = new FontFamily("avares://Kotodama/Assets/fonts#Kotodama Icons") } },
+        FontFallbacks = new[] { new FontFallback { FontFamily = new FontFamily("avares://Kotodama/Assets/fonts#Kotodama Icons") } },
     });
 
     /// <summary>Палитра «тихий минимализм, один акцент (сакура)». Кисти кладутся в ресурсы до создания окна.</summary>
@@ -132,8 +119,6 @@ public partial class App : Application
         ("mincho", "Книжный", "Yu Mincho"),
     };
 
-    const string AndroidJp = "avares://Kotodama/Assets/fonts#Noto Sans JP";
-
     /// <summary>Встроенные шрифты (SIL OFL): японский текст выглядит одинаково на любом компьютере, Yu Gothic на тёмном фоне был тонким.</summary>
     const string EmbeddedSans = "avares://Kotodama/Assets/fonts#Noto Sans JP", EmbeddedSerif = "avares://Kotodama/Assets/fonts#Noto Serif JP";
 
@@ -144,11 +129,6 @@ public partial class App : Application
 
     static void ApplyJpFont(IResourceDictionary r, string key)
     {
-        if (OperatingSystem.IsAndroid())
-        {
-            r["JpFont"] = r["JpSerif"] = new FontFamily(AndroidJp);
-            return;
-        }
         r["JpSerif"] = new FontFamily(EmbeddedSerif + ", " + JpFallback);
         var f = JpFonts.FirstOrDefault(x => x.name == key).family;
         r["JpFont"] = string.IsNullOrEmpty(f) || !FontInstalled(f) ? new FontFamily(EmbeddedSans + ", " + JpFallback) : new FontFamily(f + ", " + JpFallback);

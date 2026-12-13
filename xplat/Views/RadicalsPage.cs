@@ -58,7 +58,7 @@ public sealed class RadicalsPage : UserControl, IPage
         }
         body.Children.Add(grid);
         body.Children.Add(_detail.Detach().Col(2));
-        root.Children.Add(U.Stackify(body));
+        root.Children.Add(body);
         Content = U.Page(root);
         ShowDetail(all.First(x => x.part == _sel));
     }

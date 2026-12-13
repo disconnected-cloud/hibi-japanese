@@ -71,13 +71,12 @@ public static class Player
     {
         if (List.Count == 0) Load();
         if (List.Count == 0) return;
-        if (Playing) Stop(); else { Playing = true; Active = true; StartLoop(); Platform.Hooks.BackgroundAudio?.Invoke(true); }
+        if (Playing) Stop(); else { Playing = true; Active = true; StartLoop(); }
         Notify();
     }
 
     public static void Stop()
     {
-        if (Playing) Platform.Hooks.BackgroundAudio?.Invoke(false);
         Playing = false;
         _run++;
         Speech.Stop();
@@ -183,7 +182,7 @@ public sealed class PlayerPage : UserControl, IPage, IKeyTarget
     void Build()
     {
         var root = new StackPanel { MaxWidth = 1080 };
-        root.Children.Add(U.Header("播", "Аудиоплеер", "Слушай без экрана: японский, пауза, чтобы вспомнить, перевод и ещё раз японский. " + (Shell.Compact ? "Можно выключить экран — плеер продолжит играть, остановить можно из уведомления." : "Можно уйти в другой раздел — плеер продолжит внизу окна.")));
+        root.Children.Add(U.Header("播", "Аудиоплеер", "Слушай без экрана: японский, пауза, чтобы вспомнить, перевод и ещё раз японский. " + ("Можно уйти в другой раздел — плеер продолжит внизу окна.")));
 
         var src = new WrapPanel();
         foreach (var (key, name) in new[] { ("learned", "Изученные слова"), ("due", "На повторение"), ("new", "Новые слова уровня"), ("mistakes", "Мои ошибки"), ("phrases", "Разговорник"), ("dialogs", "Диалоги") })
@@ -194,8 +193,8 @@ public sealed class PlayerPage : UserControl, IPage, IKeyTarget
         }
         root.Children.Add(src);
 
-        Panel opts = Shell.Compact ? new StackPanel { Margin = new Thickness(0, 6, 0, 14) } : new WrapPanel { Margin = new Thickness(0, 6, 0, 14) };
-        Control Sw(string text, bool on, Action<bool> set, double w) => U.Switch(text, on, set).Also(s => { if (!Shell.Compact) s.Width = w; else s.HorizontalAlignment = HorizontalAlignment.Stretch; }).M(0, 0, 24, 0);
+        Panel opts = new WrapPanel { Margin = new Thickness(0, 6, 0, 14) };
+        Control Sw(string text, bool on, Action<bool> set, double w) => U.Switch(text, on, set).Also(s => s.Width = w).M(0, 0, 24, 0);
         opts.Children.Add(Sw("Сначала перевод (вспомни по-японски)", Player.RuFirst, v => Player.RuFirst = v, 340));
         opts.Children.Add(Sw("Перевод голосом", Player.RuVoice, v => Player.RuVoice = v, 220));
         opts.Children.Add(Sw("Японский дважды", Player.Twice, v => Player.Twice = v, 210));
@@ -209,9 +208,8 @@ public sealed class PlayerPage : UserControl, IPage, IKeyTarget
         }
         opts.Children.Add(pauses);
         root.Children.Add(opts);
-        // компьютер: вся очередь одним MP3 — слушать на телефоне, в дороге, без приложения
-        if (!Shell.Compact)
-            root.Children.Add(U.Row(12, U.Btn("Сохранить аудиоурок в MP3", SaveMp3, "", "").Tip("Очередь с этими настройками — одним файлом для телефона или прогулки"), _saveStatus.CenterV()).M(0, 0, 0, 14));
+        // вся очередь одним MP3 — слушать на телефоне, в дороге, без приложения
+        root.Children.Add(U.Row(12, U.Btn("Сохранить аудиоурок в MP3", SaveMp3, "", "").Tip("Очередь с этими настройками — одним файлом для телефона или прогулки"), _saveStatus.CenterV()).M(0, 0, 0, 14));
 
         _playBtn.Classes.Add("Primary");
         _playBtn.Width = 64; _playBtn.Height = 64; _playBtn.CornerRadius = new CornerRadius(32);
@@ -219,17 +217,17 @@ public sealed class PlayerPage : UserControl, IPage, IKeyTarget
         _playBtn.Click += (_, _) => Player.Toggle();
         var controls = U.Row(18, MiniPlayer.Round("prev", "Назад (←)", () => Player.Jump(-1), 46).CenterV(), _playBtn, MiniPlayer.Round("next", "Вперёд (→)", () => Player.Jump(1), 46).CenterV()).Center();
         var stage = U.Stack(_pos, _jp.M(0, 18, 0, 0), _kana.M(0, 6, 0, 0), _ru.M(0, 14, 0, 0), _phase.M(0, 12, 0, 18), _bar.M(0, 0, 0, 20), controls,
-            U.T("Пробел — пауза · ← → — листать", "Muted", 12).Center().M(0, 12, 0, 0).DesktopOnly());
+            U.T("Пробел — пауза · ← → — листать", "Muted", 12).Center().M(0, 12, 0, 0));
         var stageCard = U.Card(stage, new Thickness(30, 26));
 
         _queueScroll.Content = _queue;
         _queueScroll.MaxHeight = 420;
         var side = U.Card(U.Stack(U.T("Очередь", "H3", 15).M(0, 0, 0, 8), _queueScroll), new Thickness(16));
-        var g = U.Stackify(U.Cols("*", "20", "320").Also(c =>
+        var g = U.Cols("*", "20", "320").Also(c =>
         {
             c.Children.Add(stageCard);
             c.Children.Add(side.Col(2));
-        }));
+        });
         root.Children.Add(g);
         Content = U.Page(root);
     }
@@ -341,7 +339,7 @@ public sealed class MiniPlayer : Border
         HorizontalAlignment = HorizontalAlignment.Center; VerticalAlignment = VerticalAlignment.Bottom;
         Margin = new Thickness(0, 0, 0, 18); Padding = new Thickness(10, 8, 10, 8);
         CornerRadius = new CornerRadius(26); Background = U.B("Surface3"); BorderBrush = U.B("StrokeStrong"); BorderThickness = new Thickness(1);
-        if (!Shell.Compact) BoxShadow = BoxShadows.Parse("0 8 28 0 #66000000");
+        BoxShadow = BoxShadows.Parse("0 8 28 0 #66000000");
         IsVisible = false;
         _play = Round("play", "Пауза / продолжить", Player.Toggle, 38);
         _play.Classes.Add("Primary");
@@ -363,7 +361,7 @@ public sealed class MiniPlayer : Border
 
     public void Render()
     {
-        bool show = Player.Active && !OnPlayerPage && !Shell.Compact; // телефон: прежнее поведение, без мини-плеера
+        bool show = Player.Active && !OnPlayerPage;
         if (show != IsVisible)
         {
             IsVisible = show;

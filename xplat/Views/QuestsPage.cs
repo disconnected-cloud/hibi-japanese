@@ -28,7 +28,7 @@ public sealed class QuestsPage : UserControl, IPage
         int stars = Db.Quests.Sum(Stars), max = Db.Quests.Length * 3;
         root.Children.Add(U.Header("旅", "Приключения", $"Ты в Японии: собеседник говорит — ты выбираешь ответ по-японски и можешь сказать его вслух. Звёзды — за ответы с первого раза · собрано {stars} из {max} ★"));
 
-        var grid = new UniformGrid { Columns = U.Columns(2), Margin = new Thickness(-6, 0, -6, 0) };
+        var grid = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 0) };
         foreach (var q in Db.Quests) grid.Children.Add(Card(q));
         root.Children.Add(grid);
 

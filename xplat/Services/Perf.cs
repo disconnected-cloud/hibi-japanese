@@ -45,7 +45,7 @@ public static class Perf
         Mark("первый кадр");
         WarmedUp = Task.Run(async () =>
         {
-            await Task.Delay(OperatingSystem.IsAndroid() ? 1500 : 600);
+            await Task.Delay(600);
             await JDict.LoadAsync(); Mark("словарь загружен");
             Pitch.Preload(); Mark("акценты загружены");
         });
@@ -55,6 +55,6 @@ public static class Perf
             {
                 if (!ProgressStore.P.Flags.Contains("study:" + DateTime.Today.ToString("yyyy-MM-dd")))
                     Views.StudyPage.Prefetch(Math.Clamp(ProgressStore.P.StudyMode, 0, 2));
-            }, TimeSpan.FromSeconds(OperatingSystem.IsAndroid() ? 8 : 4));
+            }, TimeSpan.FromSeconds(4));
     }
 }

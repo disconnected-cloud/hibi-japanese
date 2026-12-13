@@ -60,15 +60,6 @@ public sealed class HomePage : UserControl, IPage
         left.Children.Add(U.T(studied ? "СЕССИЯ НА СЕГОДНЯ ВЫПОЛНЕНА ✓" : resume ? "СЕССИЯ НА ПАУЗЕ" : "СЕССИЯ НА СЕГОДНЯ", "Overline").M(0, 20, 0, 0));
         left.Children.Add(U.T(studied ? "Отлично! Можно закрепить ещё раз или выбрать раздел" : $"{plan.Count} {MainView.Plural(plan.Count, "шаг", "шага", "шагов")} · около {plan.Sum(x => x.Minutes)} минут", "H2", 19).M(0, 4, 0, 10));
         var chips = new WrapPanel();
-        if (Shell.Compact)
-        {
-            // телефон: шаги одним рядом — иконка и короткая подпись (длинные «таблетки» выстраивались столбиком)
-            var steps = new UniformGrid { Columns = Math.Max(1, plan.Count), Rows = 1, Margin = new Thickness(-4, 0, -4, 0) };
-            foreach (var st in plan)
-                steps.Children.Add(U.Stack(Art.Icon(st.Icon, 34).Center(), U.T(Short(st), "Muted", 12).Also(x => { x.TextAlignment = TextAlignment.Center; x.TextWrapping = TextWrapping.NoWrap; }).Center().M(0, 4, 0, 0)).M(4, 0, 4, 0).Tip(st.Title));
-            left.Children.Add(steps);
-        }
-        else
         foreach (var st in plan)
             chips.Children.Add(new Border
             {
@@ -80,9 +71,7 @@ public sealed class HomePage : UserControl, IPage
         var acts = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
         var go = U.Btn(studied ? "Ещё сессия" : resume ? "Продолжить сессию" : "Учиться", StudyPage.Start, "Primary", "");
         go.MinWidth = 190; go.Height = 44; go.FontSize = 15;
-        // телефон: главная кнопка во всю ширину, остальные — рядом под ней
-        if (Shell.Compact) { go.HorizontalAlignment = HorizontalAlignment.Stretch; go.HorizontalContentAlignment = HorizontalAlignment.Center; left.Children.Add(go.M(0, 14, 0, 0)); }
-        else acts.Children.Add(go.M(0, 0, 10, 6));
+        acts.Children.Add(go.M(0, 0, 10, 6));
         // одна главная кнопка: остальные — контурные той же высоты, чтобы не спорили с «Учиться» (7.4.2)
         // «Продолжить, где остановился» — сразу за «Учиться»: самое частое действие после неё
         if (Resume.Opener() is { } reopen)
@@ -98,7 +87,7 @@ public sealed class HomePage : UserControl, IPage
         var kotoha = p.HideMascot ? new Control() : studiedToday ? Art.Anime("zen", 230) : Art.Mascot(mood == Mood.Joy ? 250 : 340, mood);
         kotoha.VerticalAlignment = VerticalAlignment.Top;
         kotoha.Margin = new Thickness(0, 14, 24, studiedToday || mood == Mood.Joy ? 0 : -280);
-        hero.Children.Add(kotoha.DesktopOnly().Col(1));
+        hero.Children.Add(kotoha.Col(1));
         var heroCard = new Border
         {
             CornerRadius = new CornerRadius(22), ClipToBounds = true, BorderBrush = U.B("Stroke"), BorderThickness = new Thickness(1),
@@ -116,7 +105,7 @@ public sealed class HomePage : UserControl, IPage
         // ─────────── Статистика ───────────
         int wordsKnown = Db.Words.Count(w => ProgressStore.Card(w.Id)?.Reps > 0);
         int kanjiKnown = Db.Kanji.Count(k => ProgressStore.Card(k.Id)?.Reps > 0);
-        var stats = new UniformGrid { Columns = U.Columns(4, 2), Margin = new Thickness(-6, 16, -6, 0) };
+        var stats = new UniformGrid { Columns = 4, Margin = new Thickness(-6, 16, -6, 0) };
         // серия и цель дня — в сводке меню; здесь — сколько пройдено по курсу
         int unitsDone = Db.Course.Count(Course.Complete);
         // у юнитов — последние печати: пройденное видно, а не только число
@@ -132,7 +121,7 @@ public sealed class HomePage : UserControl, IPage
         bottom.Margin = new Thickness(0, 28, 0, 0);
         bottom.Children.Add(Activity());
         bottom.Children.Add(WordOfDay().Col(2));
-        root.Children.Add(U.Stackify(bottom));
+        root.Children.Add(bottom);
 
         // Факт о Японии — каждый день новый, ведёт в раздел «Япония»
         var facts = JapanPage.All.SelectMany(a => a.Facts.Select(f => (a, f))).ToArray();
@@ -145,24 +134,15 @@ public sealed class HomePage : UserControl, IPage
             jf.Children.Add(U.Btn(fa.Title, () => Shell.Open(new ArticlePage(fa)), "", "").CenterV().Col(2));
             root.Children.Add(U.Card(jf, new Thickness(20, 14, 20, 14)).M(0, 16, 0, 0));
         }
-        var hint = U.T("Совет: Ctrl+K — быстрый поиск по всему приложению", "Muted", 12).DesktopOnly();
+        var hint = U.T("Совет: Ctrl+K — быстрый поиск по всему приложению", "Muted", 12);
         hint.Margin = new Thickness(2, 10, 0, 0);
         root.Children.Add(hint);
 
 
         Anim.FadeUp(row, 40, 12, 380);
         Anim.FadeUp(stats, 90, 12, 380);
-        // телефон: испытания, активность, слово и факт дня — ниже первого экрана, их разметка после первого кадра
-        if (Shell.Compact) U.DeferTail(root, root.Children.IndexOf(stats) + 1);
         return root;
     }
-
-    /// <summary>Короткое имя шага для ряда иконок на телефоне.</summary>
-    static string Short(StudyStage s) => s.Icon switch
-    {
-        "target" => "Ошибки", "path" => "Путь", "words" => "Слова", "voice" => "На слух", "speech" => "Речь",
-        "review" => "Повтор", "games" => "Игра", _ => s.Title.Split(' ')[0],
-    };
 
     static Border Stat(string label, int value, string unit, string color, Control? extra = null)
     {
@@ -176,7 +156,6 @@ public sealed class HomePage : UserControl, IPage
     /// <summary>Лёгкий подъём карточки и подсветка рамки при наведении (только трансформация, без перерасчёта layout).</summary>
     public static void Hover(Border card)
     {
-        if (Shell.Compact) return; // сенсорный экран: «наведение» срабатывает при касании во время прокрутки и дёргает кадры
         var t = new TranslateTransform();
         card.RenderTransform = t;
         var normal = card.BorderBrush;
@@ -191,7 +170,7 @@ public sealed class HomePage : UserControl, IPage
         h.Children.Add(U.T("Активность", "H3"));
         h.Children.Add(U.Btn("Весь прогресс", () => Shell.Go("stats"), "Ghost", "").Col(1));
         sp.Children.Add(h);
-        int weeks = Shell.Compact ? 12 : 18; // на телефоне сетка 18 недель шире экрана
+        int weeks = 18;
         sp.Children.Add(U.T($"Последние {weeks} недель", "Muted", 12).M(0, 2, 0, 14));
         var grid = new UniformGrid { Rows = 7, Columns = weeks, HorizontalAlignment = HorizontalAlignment.Left };
         var start = DateTime.Today.AddDays(-(weeks * 7 - 1) - ((int)DateTime.Today.DayOfWeek + 6) % 7 + 6);

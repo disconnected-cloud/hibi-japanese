@@ -7,7 +7,7 @@ namespace Matsubakira.Services;
 
 /// <summary>
 /// Японская озвучка без интернета. Порядок: 1) VOICEVOX (нейросетевые голоса, ставятся из Настроек);
-/// 2) системный японский голос (Windows — языковой пакет, Linux — Open JTalk; телефон — голос Android);
+/// 2) системный японский голос (языковой пакет Windows);
 /// 3) фразы, озвученные прежними версиями онлайн, — только воспроизведение из кэша, кэш не пополняется.
 /// Каждая фраза кэшируется: повторно звучит мгновенно.
 /// </summary>
@@ -25,7 +25,7 @@ public static class Tts
     public static bool UseOffline => Voicevox.Installed;
 
     /// <summary>Есть ли вообще чем озвучивать японский (иначе показываем, как установить голос).</summary>
-    public static bool HasVoice => UseOffline || SystemVoice.HasJa || Hooks.SystemTts != null;
+    public static bool HasVoice => UseOffline || SystemVoice.HasJa;
 
     public static string CachePath(string text, bool slow, bool male)
     {
@@ -76,7 +76,6 @@ public static class Tts
         else data = SystemVoice.SpeakJa(text, slow);
         if (data is not { Length: > 1000 })
         {
-            if (Hooks.SystemTts is { } sys) return await sys(text, slow); // телефон: системный японский голос
             LastError ??= "Нет японского голоса. " + SystemVoice.HowToInstallJa;
             return null;
         }
@@ -98,8 +97,8 @@ public static class Tts
     }
 
     /// <summary>
-    /// Русская озвучка перевода (аудиоплеер): системный русский голос (Windows — есть в русской системе,
-    /// Linux — RHVoice или espeak-ng). null — голоса нет; тогда плеер просто показывает перевод.
+    /// Русская озвучка перевода (аудиоплеер): системный русский голос (есть в русской Windows).
+    /// null — голоса нет; тогда плеер просто показывает перевод.
     /// </summary>
     public static async Task<string?> GetRuAsync(string text)
     {

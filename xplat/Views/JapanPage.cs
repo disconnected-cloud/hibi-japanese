@@ -50,7 +50,7 @@ public sealed class JapanPage : UserControl, IPage
         root.Children.Add(U.Card(fact, new Thickness(22, 18, 22, 18)).M(0, 0, 0, 10));
 
         root.Children.Add(U.T("Статьи", "H2").M(0, 18, 0, 10));
-        var grid = new UniformGrid { Columns = U.Columns(3), Margin = new Thickness(-6, 0, -6, 0) };
+        var grid = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
         foreach (var a in All) grid.Children.Add(Card(a));
         root.Children.Add(grid);
         Content = U.Page(root);
@@ -102,8 +102,7 @@ public sealed class ArticlePage : UserControl, IPage
             Control Jw() => U.Jp(jp, 22).CenterV();
             Control Jk() => U.Stack(U.Jp(kana != jp ? kana : "", 13, U.B("Accent")), U.T(Kana.ToRomaji(kana), "Muted", 12)).CenterV();
             var tr = U.T(ru, "Body", 14).Also(t => t.TextWrapping = TextWrapping.Wrap).CenterV();
-            // телефон: перевод под словом — рядом он сжимался в узкий столбик
-            g.Children.Add(Shell.Compact ? U.Stack(U.Row(14, Jw(), Jk()), tr.M(0, 2, 0, 0)) : U.Row(14, Jw(), Jk(), tr));
+            g.Children.Add(U.Row(14, Jw(), Jk(), tr));
             var entry = new DictEntry(0, true, jp == kana ? "" : jp, kana, ru);
             var add = new Button { Content = JDict.InStudy(entry) ? "" : "", Width = 34, Height = 34, Classes = { "IconButton" } }.Tip("Добавить в мои карточки");
             add.Click += (_, _) =>
@@ -123,7 +122,7 @@ public sealed class ArticlePage : UserControl, IPage
             facts.Children.Add(U.Row(10, Art.Glyph("sparkle", 16, U.B("Gold")).Also(x => x.VerticalAlignment = VerticalAlignment.Top), U.T(f, "Body", 14).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.MaxWidth = 700; })).M(0, 0, 0, 8));
         var fb = U.Cols("*", "auto");
         fb.Children.Add(facts);
-        fb.Children.Add(Art.Anime("teacher", 170).Col(1).M(12, 0, 0, 0).DesktopOnly());
+        fb.Children.Add(Art.Anime("teacher", 170).Col(1).M(12, 0, 0, 0));
         root.Children.Add(U.Card(fb).M(0, 16, 0, 0));
 
         root.Children.Add(Quiz().M(0, 16, 0, 0));

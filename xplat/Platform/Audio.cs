@@ -7,7 +7,7 @@ namespace Matsubakira.Platform;
 /// <summary>Декодирование и обработка звука без зависимостей от ОС: MP3 (NLayer), WAV PCM16, ресемплинг, замедление.</summary>
 public static class Pcm
 {
-    /// <summary>Файл → моно float + частота. MP3 декодируется управляемым кодом, поэтому работает и в Linux.</summary>
+    /// <summary>Файл → моно float + частота. MP3 декодируется управляемым кодом.</summary>
     public static (float[] x, int rate) Decode(string path)
     {
         var bytes = File.ReadAllBytes(path);
@@ -158,24 +158,8 @@ public static class Pcm
     }
 }
 
-/// <summary>Воспроизведение одного звука (реализация зависит от платформы).</summary>
+/// <summary>Воспроизведение одного звука.</summary>
 public interface IPlayback { Task<bool> PlayAsync(float[] x, int rate); void Stop(); }
-
-/// <summary>
-/// Реализации, которые подставляет платформа (Android): звук, микрофон, системный голос.
-/// На компьютере всё null — используются встроенные варианты.
-/// </summary>
-public static class Hooks
-{
-    public static Func<IPlayback>? Playback;
-    public static Func<IMic>? Mic;
-    /// <summary>Системный синтез речи → путь к WAV (на Android — голос Google/Samsung, если VOICEVOX не установлен).</summary>
-    public static Func<string, bool, Task<string?>>? SystemTts;
-    /// <summary>Аргументы запуска там, где нет командной строки (Android: отладочная сборка, extra «args» у intent).</summary>
-    public static string[]? Args;
-    /// <summary>Аудиоплеер играет / остановлен (Android: служба, чтобы играть при выключенном экране).</summary>
-    public static Action<bool>? BackgroundAudio;
-}
 
 /// <summary>Один канал воспроизведения (озвучка и звуки интерфейса — разные экземпляры, не перебивают друг друга).</summary>
 public sealed class AudioPlayer
@@ -188,7 +172,7 @@ public sealed class AudioPlayer
     public Task<bool> PlayAsync(float[] x, int rate)
     {
         Stop();
-        var pb = Hooks.Playback?.Invoke() ?? (OperatingSystem.IsWindows() ? (IPlayback)new WinPlayback() : new LinuxPlayback());
+        IPlayback pb = new WinPlayback();
         lock (_lock) _cur = pb;
         return pb.PlayAsync(x, rate);
     }
@@ -199,8 +183,6 @@ public sealed class AudioPlayer
         lock (_lock) { p = _cur; _cur = null; }
         try { p?.Stop(); } catch { } // процесс или запись уже остановлены
     }
-
-
 
     /// <summary>Windows: NAudio WaveOut (winmm) — без WinRT, работает на любом .NET.</summary>
     sealed class WinPlayback : IPlayback
@@ -228,33 +210,6 @@ public sealed class AudioPlayer
         public void Stop() { _stopped = true; try { _out?.Stop(); } catch { } _tcs.TrySetResult(false); } // процесс или запись уже остановлены
     }
 
-    /// <summary>Linux: PulseAudio/PipeWire (paplay, pw-play) или ALSA (aplay); звук подаётся в stdin.</summary>
-    sealed class LinuxPlayback : IPlayback
-    {
-        Process? _p;
-        bool _stopped;
-
-        public async Task<bool> PlayAsync(float[] x, int rate)
-        {
-            var cmd = Tools.Player(rate);
-            if (cmd == null) return false;
-            try
-            {
-                // stderr не перенаправляем: непрочитанный канал заполнялся, и процесс зависал (Д4)
-                using var p = _p = Process.Start(new ProcessStartInfo(cmd.Value.exe, cmd.Value.args) { RedirectStandardInput = true, UseShellExecute = false, CreateNoWindow = true });
-                if (p == null) return false;
-                var pcm = Pcm.ToPcm16(x);
-                await p.StandardInput.BaseStream.WriteAsync(pcm);
-                p.StandardInput.Close();
-                await p.WaitForExitAsync();
-                return !_stopped && p.ExitCode == 0;
-            }
-            catch (Exception e) { if (!_stopped) Services.CrashReport.Warn("Звук (Linux)", e); return false; }
-            finally { _p = null; }
-        }
-
-        public void Stop() { _stopped = true; try { if (_p is { HasExited: false }) _p.Kill(); } catch { } } // процесс или запись уже остановлены
-    }
 }
 
 /// <summary>Источник звука с микрофона: 16 кГц, 16 бит, моно, кусками по ~40 мс.</summary>
@@ -268,14 +223,13 @@ public interface IMic : IDisposable
 
 public static class Mic
 {
-    public static IMic Create(int device) => Hooks.Mic?.Invoke() ?? (OperatingSystem.IsWindows() ? new WinMic(device) : new LinuxMic());
+    public static IMic Create(int device) => new WinMic(device);
 
-    public static bool Available => Hooks.Mic != null || (OperatingSystem.IsWindows() ? SafeCount() > 0 : Tools.Recorder() != null);
+    public static bool Available => SafeCount() > 0;
 
     public static List<string> Devices()
     {
         var list = new List<string>();
-        if (!OperatingSystem.IsWindows()) return list;
         try { for (int i = 0; i < NAudio.Wave.WaveInEvent.DeviceCount; i++) list.Add(NAudio.Wave.WaveInEvent.GetCapabilities(i).ProductName); } catch { } // драйвер звука не отвечает — список микрофонов просто пуст
         return list;
     }
@@ -303,82 +257,5 @@ public static class Mic
         public void Start() => _in.StartRecording();
         public void Stop() { try { _in.StopRecording(); } catch { Stopped?.Invoke(null); } }
         public void Dispose() { try { _in.Dispose(); } catch { } } // уже освобождён — повторное освобождение не нужно
-    }
-
-    /// <summary>Linux: parecord / pw-record / arecord пишут сырой PCM в stdout, мы читаем его кусками.</summary>
-    sealed class LinuxMic : IMic
-    {
-        Process? _p;
-        volatile bool _stop;
-        public event Action<byte[], int>? Data;
-        public event Action<Exception?>? Stopped;
-
-        public void Start()
-        {
-            var cmd = Tools.Recorder() ?? throw new InvalidOperationException("Не найдена программа записи звука (parecord, pw-record или arecord). Установи пакет pulseaudio-utils, pipewire или alsa-utils.");
-            _p = Process.Start(new ProcessStartInfo(cmd.exe, cmd.args) { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })
-                 ?? throw new InvalidOperationException("Не удалось запустить запись звука");
-            var stream = _p.StandardOutput.BaseStream;
-            new Thread(() =>
-            {
-                Exception? err = null;
-                try
-                {
-                    var buf = new byte[1280]; // 40 мс
-                    while (!_stop)
-                    {
-                        int got = 0;
-                        while (got < buf.Length && !_stop)
-                        {
-                            int n = stream.Read(buf, got, buf.Length - got);
-                            if (n <= 0) { _stop = true; break; }
-                            got += n;
-                        }
-                        if (got > 0) Data?.Invoke(buf, got - (got & 1));
-                    }
-                }
-                catch (Exception ex) { err = _stop ? null : ex; }
-                try { if (_p is { HasExited: false }) _p.Kill(); } catch { } // уже завершился — ничего страшного
-                try { _p?.Dispose(); } catch { } // уже освобождён — повторное освобождение не нужно
-                Stopped?.Invoke(err);
-            }) { IsBackground = true, Name = "mic" }.Start();
-        }
-
-        public void Stop() { _stop = true; try { if (_p is { HasExited: false }) _p.Kill(); } catch { } } // процесс или запись уже остановлены
-        public void Dispose() => Stop();
-    }
-}
-
-/// <summary>Поиск консольных аудиоутилит Linux в PATH.</summary>
-static class Tools
-{
-    static readonly Dictionary<string, string?> Found = new();
-
-    static string? Which(string name)
-    {
-        lock (Found)
-        {
-            if (Found.TryGetValue(name, out var v)) return v;
-            v = (Environment.GetEnvironmentVariable("PATH") ?? "/usr/bin:/bin").Split(':')
-                .Select(d => Path.Combine(d, name)).FirstOrDefault(File.Exists);
-            if (v != null) Found[name] = v; // не нашли — проверим снова: пакет могли поставить, не перезапуская программу (Д4)
-            return v;
-        }
-    }
-
-    public static (string exe, string args)? Player(int rate)
-    {
-        if (Which("paplay") is { } pa) return (pa, $"--raw --rate={rate} --channels=1 --format=s16le --latency-msec=60");
-        if (Which("pw-play") is { } pw) return (pw, $"--rate {rate} --channels 1 --format s16 -");
-        if (Which("aplay") is { } ap) return (ap, $"-q -f S16_LE -r {rate} -c 1 -t raw -");
-        return null;
-    }
-
-    public static (string exe, string args)? Recorder()
-    {
-        if (Which("parecord") is { } pa) return (pa, "--raw --rate=16000 --channels=1 --format=s16le --latency-msec=40");
-        if (Which("pw-record") is { } pw) return (pw, "--rate 16000 --channels 1 --format s16 -");
-        if (Which("arecord") is { } ar) return (ar, "-q -f S16_LE -r 16000 -c 1 -t raw");
-        return null;
     }
 }

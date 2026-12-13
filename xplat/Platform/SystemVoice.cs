@@ -1,13 +1,10 @@
-using System.Diagnostics;
 using System.IO;
 
 namespace Matsubakira.Platform;
 
 /// <summary>
 /// Системный синтез речи — запасной голос, когда VOICEVOX не установлен. Всё офлайн.
-/// Windows: голоса SAPI из языкового пакета (японский — Haruka/Ayumi/Ichiro, русский — Irina/Pavel), в т.ч. голоса OneCore.
-/// Linux: японский — Open JTalk (если установлен вместе со словарём и голосом), русский — RHVoice или espeak-ng.
-/// Вызовы Windows идут через COM по имени, поэтому сборка для Linux от них не зависит.
+/// Голоса SAPI из языкового пакета Windows (японский — Haruka/Ayumi/Ichiro, русский — Irina/Pavel), в т.ч. голоса OneCore.
 /// </summary>
 public static class SystemVoice
 {
@@ -25,16 +22,14 @@ public static class SystemVoice
     public static byte[]? SpeakRu(string text) => HasRu ? Speak(Lang.Ru, text, false) : null;
 
     /// <summary>Как добавить японский голос — для сообщения пользователю.</summary>
-    public static string HowToInstallJa => OperatingSystem.IsWindows()
-        ? "Японский голос Windows: Параметры → Время и язык → Язык и регион → Добавить язык → Японский (с речевым пакетом). Или установи VOICEVOX в Настройках → Голоса."
-        : "Установи офлайн-голоса VOICEVOX в Настройках → Голоса (или пакеты open-jtalk, open-jtalk-mecab-naist-jdic и hts-voice-nitech-jp-atr503-m001).";
+    public static string HowToInstallJa =>
+        "Японский голос Windows: Параметры → Время и язык → Язык и регион → Добавить язык → Японский (с речевым пакетом). Или установи VOICEVOX в Настройках → Голоса.";
 
     static string? Find(Lang lang)
     {
         try
         {
-            if (OperatingSystem.IsWindows()) return Sapi.Find(lang == Lang.Ja ? "411" : "419");
-            if (OperatingSystem.IsLinux()) return lang == Lang.Ja ? (JTalk.Ready ? "open_jtalk" : null) : RuLinux.Engine;
+            return Sapi.Find(lang == Lang.Ja ? "411" : "419");
         }
         catch (Exception e) { Services.CrashReport.Warn("Системный голос", e); }
         return null;
@@ -44,8 +39,7 @@ public static class SystemVoice
     {
         try
         {
-            if (OperatingSystem.IsWindows()) return Sapi.Speak(lang == Lang.Ja ? "411" : "419", text, slow);
-            if (OperatingSystem.IsLinux()) return lang == Lang.Ja ? JTalk.Speak(text, slow) : RuLinux.Speak(text);
+            return Sapi.Speak(lang == Lang.Ja ? "411" : "419", text, slow);
         }
         catch (Exception e) { Services.CrashReport.Warn("Системный голос: синтез", e); }
         return null;
@@ -106,61 +100,5 @@ public static class SystemVoice
                 finally { try { File.Delete(tmp); } catch { } } // временный или лишний файл: не удалился сейчас — не мешает работе
             }
         }
-    }
-
-    /// <summary>Open JTalk из пакетов дистрибутива (Debian/Ubuntu: open-jtalk, open-jtalk-mecab-naist-jdic, hts-voice-*).</summary>
-    static class JTalk
-    {
-        static readonly string[] Dics = { "/var/lib/mecab/dic/open-jtalk/naist-jdic", "/usr/share/open-jtalk/dic", "/usr/lib/open_jtalk/dic" };
-        static readonly string[] VoiceDirs = { "/usr/share/hts-voice", "/usr/share/open-jtalk/voice", "/usr/lib/open_jtalk/voice" };
-        static string? Dic => Dics.FirstOrDefault(Directory.Exists);
-        static string? Voice => VoiceDirs.Where(Directory.Exists)
-            .SelectMany(d => Directory.EnumerateFiles(d, "*.htsvoice", SearchOption.AllDirectories)).OrderBy(f => f.Contains("normal") ? 0 : 1).FirstOrDefault();
-        public static bool Ready => Which("open_jtalk") != null && Dic != null && Voice != null;
-
-        public static byte[]? Speak(string text, bool slow)
-        {
-            var tmp = Path.Combine(Path.GetTempPath(), "kotodama-jt-" + Guid.NewGuid().ToString("N")[..8]);
-            try
-            {
-                File.WriteAllText(tmp + ".txt", text);
-                Run("open_jtalk", "-x", Dic!, "-m", Voice!, "-r", slow ? "0.8" : "1.0", "-ow", tmp + ".wav", tmp + ".txt");
-                return File.Exists(tmp + ".wav") ? File.ReadAllBytes(tmp + ".wav") : null;
-            }
-            finally { foreach (var f in new[] { tmp + ".txt", tmp + ".wav" }) try { File.Delete(f); } catch { } } // временный или лишний файл: не удалился сейчас — не мешает работе
-        }
-    }
-
-    /// <summary>Русский голос Linux: RHVoice (естественнее) или espeak-ng (есть почти везде).</summary>
-    static class RuLinux
-    {
-        public static string? Engine => Which("RHVoice-test") != null ? "RHVoice" : Which("espeak-ng") != null ? "espeak-ng" : null;
-
-        public static byte[]? Speak(string text)
-        {
-            var tmp = Path.Combine(Path.GetTempPath(), "kotodama-ru-" + Guid.NewGuid().ToString("N")[..8] + ".wav");
-            try
-            {
-                if (Engine == "RHVoice") Run("RHVoice-test", stdin: text, "-p", "Anna", "-o", tmp);
-                else Run("espeak-ng", "-v", "ru", "-w", tmp, text);
-                return File.Exists(tmp) ? File.ReadAllBytes(tmp) : null;
-            }
-            finally { try { File.Delete(tmp); } catch { } } // временный или лишний файл: не удалился сейчас — не мешает работе
-        }
-    }
-
-    static string? Which(string exe) =>
-        (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator).Select(d => Path.Combine(d, exe)).FirstOrDefault(File.Exists);
-
-    static void Run(string exe, params string[] args) => Run(exe, null, args);
-
-    static void Run(string exe, string? stdin, params string[] args)
-    {
-        var psi = new ProcessStartInfo(exe) { UseShellExecute = false, RedirectStandardInput = stdin != null, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
-        foreach (var a in args) psi.ArgumentList.Add(a);
-        using var p = Process.Start(psi)!;
-        if (stdin != null) { p.StandardInput.Write(stdin); p.StandardInput.Close(); }
-        _ = p.StandardOutput.ReadToEndAsync(); _ = p.StandardError.ReadToEndAsync();
-        if (!p.WaitForExit(30_000)) { try { p.Kill(true); } catch { } } // процесс или запись уже остановлены
     }
 }

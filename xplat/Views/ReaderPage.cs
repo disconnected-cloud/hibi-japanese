@@ -149,7 +149,7 @@ public sealed class ReaderPage : UserControl, IPage
         // ─────────── Книги ───────────
         root.Children.Add(U.T("Японская литература в оригинале", "H2").M(0, 0, 0, 4));
         root.Children.Add(U.T("Настоящие произведения японских писателей — полный текст с фуриганой, озвучкой и переводом каждого предложения. Сложнее учебных текстов: читай с переводом по клику.", "Muted").Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 0, 0, 12));
-        var classics = new UniformGrid { Columns = U.Columns(3), Margin = new Thickness(-8, 0, -8, 0) };
+        var classics = new UniformGrid { Columns = 3, Margin = new Thickness(-8, 0, -8, 0) };
         foreach (var g in Texts.Where(t => t.Book != null && Classics.Contains(t.Book)).GroupBy(t => t.Book!))
             classics.Children.Add(BookCard(g.Key, g.ToArray()));
         root.Children.Add(classics);
@@ -157,7 +157,7 @@ public sealed class ReaderPage : UserControl, IPage
 
         root.Children.Add(U.T("Учебные повести", "H2").M(0, 26, 0, 4));
         root.Children.Add(U.T("Написаны простым языком для уровней N5–N4: каждая глава — 8–11 предложений с озвучкой и вопросами.", "Muted").M(0, 0, 0, 12));
-        var books = new UniformGrid { Columns = U.Columns(3), Margin = new Thickness(-8, 0, -8, 0) };
+        var books = new UniformGrid { Columns = 3, Margin = new Thickness(-8, 0, -8, 0) };
         foreach (var g in Texts.Where(t => t.Book != null && !Classics.Contains(t.Book)).GroupBy(t => t.Book!))
             books.Children.Add(BookCard(g.Key, g.ToArray()));
         root.Children.Add(books);
@@ -166,7 +166,7 @@ public sealed class ReaderPage : UserControl, IPage
         // ─────────── Русские книги о Японии ───────────
         root.Children.Add(U.T("Русские книги о Японии", "H2").M(0, 26, 0, 4));
         root.Children.Add(U.T("Что почитать по-русски о стране, языке и людях. Старые книги — в общественном достоянии (бесплатно в Викитеке), новые — в библиотеке или книжном.", "Muted").Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 0, 0, 12));
-        var ru = new UniformGrid { Columns = U.Columns(2), Margin = new Thickness(-6, 0, -6, 0) };
+        var ru = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 0) };
         foreach (var (title, author, year, about, free, jp) in RussianBooks)
         {
             var g = U.Cols("auto", "*");
@@ -190,7 +190,7 @@ public sealed class ReaderPage : UserControl, IPage
 
         // ─────────── Рассказы ───────────
         root.Children.Add(U.T("Короткие рассказы", "H2").M(0, 26, 0, 12));
-        var grid = new UniformGrid { Columns = U.Columns(3), Margin = new Thickness(-6, 0, -6, 0) };
+        var grid = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
         // сначала то, что легче прочитать: больше знакомых слов, затем уровень попроще
         foreach (var t in Texts.Where(t => t.Book == null).OrderByDescending(KnownPercent).ThenBy(t => t.Level, StringComparer.Ordinal).ThenBy(t => t.Title))
         {

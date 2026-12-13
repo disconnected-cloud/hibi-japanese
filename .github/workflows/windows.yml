@@ -37,32 +37,19 @@ jobs:
       - name: Сборка (Debug — в ней есть отладочные флаги)
         run: dotnet build xplat/Kotodama.csproj -c Debug -o build
 
-      - name: Перерисовка всех экранов (компьютер и телефон)
+      - name: Перерисовка всех экранов
         run: |
           mkdir -p snaps
           timeout 300 ./build/Kotodama.exe --rerender snaps/rerender.txt || true
-          KOTODAMA_PHONE=360x780 timeout 300 ./build/Kotodama.exe --phone --rerender snaps/rerender-phone.txt || true
-          cat snaps/rerender.txt snaps/rerender-phone.txt
-          test -s snaps/rerender.txt && test -s snaps/rerender-phone.txt
-          ! grep -h FAIL snaps/rerender.txt snaps/rerender-phone.txt
-
-      - name: Обрезанный текст на телефоне
-        run: |
-          mkdir -p snaps/phone
-          KOTODAMA_PHONE=360x780 KOTODAMA_CLIPSNAP=snaps/phone timeout 400 ./build/Kotodama.exe --phone --cliptest snaps/cliptest.txt || true
-          cat snaps/cliptest.txt
-          test -s snaps/cliptest.txt
-          # «многоточие» в превью — намеренно; всё остальное (за краем, сжат, шире, выше) — ошибка вёрстки
-          KOTODAMA_PHONE=320x640 timeout 400 ./build/Kotodama.exe --phone --cliptest snaps/cliptest-320.txt || true
-          cat snaps/cliptest-320.txt
-          test -s snaps/cliptest-320.txt
-          ! grep -E "за краем|сжат|столбиком|разрыв слова|наложение|шире на|выше на|FAIL" snaps/cliptest.txt snaps/cliptest-320.txt
+          cat snaps/rerender.txt
+          test -s snaps/rerender.txt
+          ! grep -h FAIL snaps/rerender.txt
 
       - name: Обрезанный текст на компьютере (минимальный размер окна)
         run: |
           KOTODAMA_SIZE=1020x680 timeout 400 ./build/Kotodama.exe --cliptest snaps/cliptest-desktop.txt || true
           test -s snaps/cliptest-desktop.txt
-          # «сжат» — признак для узкого экрана телефона, на компьютере это обычный перенос в колонке
+          # «сжат» здесь — обычный перенос в колонке, ошибкой не считается
           ! grep -E "за краем|шире на|выше на|FAIL" snaps/cliptest-desktop.txt
 
       - name: Снимки экранов
@@ -70,7 +57,6 @@ jobs:
         run: |
           for page in home path words grammar speech settings dict kanji dialogs reader stats; do
             timeout 60 ./build/Kotodama.exe --page $page --snap snaps/$page.png || true
-            KOTODAMA_PHONE=360x780 timeout 60 ./build/Kotodama.exe --phone --page $page --snap snaps/phone-$page.png || true
           done
           # те же главные экраны во всех темах: светлая, «Ночь», высокий контраст (Е3)
           for theme in light night contrast; do

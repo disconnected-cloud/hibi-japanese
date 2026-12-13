@@ -58,7 +58,7 @@ public sealed class GrammarPage : UserControl, IPage
             Control Head() => U.T(LevelName(lv), "H2").M(0, 6, 0, 10);
             Control Grid()
             {
-                var grid = new UniformGrid { Columns = U.Columns(2), Margin = new Thickness(-6, 0, -6, 16) };
+                var grid = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 16) };
                 foreach (var (l, isDone, recommended) in items) grid.Children.Add(LessonCard(l, isDone, recommended));
                 if (first) Anim.Stagger(grid, 30, 60);
                 return grid;
@@ -89,7 +89,7 @@ public sealed class GrammarPage : UserControl, IPage
         var g = U.Cols("auto", "*", "auto");
         g.Children.Add(new Border
         {
-            Width = Shell.Compact ? 42 : 54, Height = Shell.Compact ? 42 : 54, CornerRadius = new CornerRadius(Shell.Compact ? 13 : 16),
+            Width = 54, Height = 54, CornerRadius = new CornerRadius(16),
             Background = done ? U.B("GreenGradient") : next ? U.B("AccentGradient") : U.B("Surface2"),
             Child = new TextBlock
             {
@@ -104,13 +104,10 @@ public sealed class GrammarPage : UserControl, IPage
             U.T(l.Points.Length > 0 ? string.Join("  ·  ", l.Points.Select(p => p.Pattern)) : "", "Muted", 13).M(0, 4, 0, 0));
         ((TextBlock)info.Children[1]).FontFamily = U.R<FontFamily>("JpFont");
         ((TextBlock)info.Children[1]).TextTrimming = TextTrimming.CharacterEllipsis;
-        // на компьютере — одна строка, на телефоне — до трёх (иначе от схемы урока видно два слова)
-        ((TextBlock)info.Children[1]).TextWrapping = Shell.Compact ? TextWrapping.Wrap : TextWrapping.NoWrap;
-        if (Shell.Compact) ((TextBlock)info.Children[1]).MaxLines = 3;
-        g.Children.Add(info.CenterV().M(Shell.Compact ? 12 : 16, 0, Shell.Compact ? 0 : 10, 0).Col(1));
-        // телефон: уровень уже в заголовке раздела — значок не нужен, а ширина нужна заголовку
-        if (!Shell.Compact) g.Children.Add(U.Pill(l.Level).CenterV().Col(2));
-        var card = new Border { Classes = { "Card" }, Child = g, Margin = new Thickness(Shell.Compact ? 4 : 8), Padding = new Thickness(Shell.Compact ? 14 : 18), Cursor = Cursors.Hand };
+        ((TextBlock)info.Children[1]).TextWrapping = TextWrapping.NoWrap;
+        g.Children.Add(info.CenterV().M(16, 0, 10, 0).Col(1));
+        g.Children.Add(U.Pill(l.Level).CenterV().Col(2));
+        var card = new Border { Classes = { "Card" }, Child = g, Margin = new Thickness(8), Padding = new Thickness(18), Cursor = Cursors.Hand };
         HomePage.Hover(card);
         card.OnClick(() => Shell.OpenFrom(card, new GrammarLessonPage(l)));
         return card;
@@ -164,7 +161,7 @@ public sealed class GrammarLessonPage : UserControl, IPage, IResumable
         var cta = U.Cols("*", "auto");
         cta.Children.Add(U.Stack(U.T("Закрепим?", "H2"), U.T($"{_l.Quiz.Length} упражнений. Набери 70%, чтобы пройти урок.", "Muted")).CenterV());
         cta.Children.Add(U.Btn("Начать упражнения", StartQuiz, "Primary", "").Col(1));
-        var ctaCard = U.Card(U.Stackify(cta)).M(0, 20, 0, 0);
+        var ctaCard = U.Card(cta).M(0, 20, 0, 0);
         ctaCard.BorderBrush = U.B("Accent");
         root.Children.Add(ctaCard);
 

@@ -66,7 +66,7 @@ public sealed class ParticlesPage : UserControl, IPage
         var root = new StackPanel { MaxWidth = 1080 };
         root.Children.Add(U.Header("助", "Частицы", "Маленькие слова, на которых держится японское предложение. Шпаргалка со звуком и квизы: «вставь частицу» с разбором каждого ответа."));
 
-        var grid = new UniformGrid { Columns = U.Columns(3), Margin = new Thickness(-6, 0, -6, 0) };
+        var grid = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
         foreach (var m in Modes)
         {
             var mode = m;

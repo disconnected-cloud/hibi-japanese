@@ -37,7 +37,7 @@ static class GameUi
             U.T(score.ToString(), "H1", 56).Center().M(0, 10, 0, 0),
             U.T($"Рекорд: {Best(bestKey)}", "Muted").Center(),
             U.Row(10, U.Btn("Ещё раз", again, "Primary", ""), U.Btn("Выйти", Shell.Back, "", "")).Center().M(0, 20, 0, 0));
-        var card = U.Card(sp, (Shell.Compact ? new Thickness(12, 30, 12, 30) : new Thickness(40, 30, 40, 30)));
+        var card = U.Card(sp, new Thickness(40, 30, 40, 30));
         card.HorizontalAlignment = HorizontalAlignment.Center; card.VerticalAlignment = VerticalAlignment.Center;
         Anim.Pop(card, 0.85);
         if (record) card.Loaded += (_, _) => { if (card.Parent is Panel p) Results.Confetti(p); };
@@ -63,7 +63,7 @@ public sealed class KanaRainGame : Grid, IPage, IFocusPage
     public KanaRainGame(bool katakana)
     {
         _kata = katakana;
-        Margin = (Shell.Compact ? new Thickness(12, 8, 12, 20) : new Thickness(40, 8, 40, 20));
+        Margin = new Thickness(40, 8, 40, 20);
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         RowDefinitions.Add(new RowDefinition());
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -170,7 +170,7 @@ public sealed class KanaRainGame : Grid, IPage, IFocusPage
 public sealed class MemoryGame : Grid, IPage, IFocusPage
 {
     public string Title => "Найди пару";
-    readonly UniformGrid _grid = new() { Columns = Shell.Compact ? 3 : 4, MaxWidth = 860 };
+    readonly UniformGrid _grid = new() { Columns = 4, MaxWidth = 860 };
     readonly TextBlock _hud = U.T("", "H3", 15);
     Border? _open;
     int _moves, _pairs;
@@ -179,7 +179,7 @@ public sealed class MemoryGame : Grid, IPage, IFocusPage
 
     public MemoryGame()
     {
-        Margin = (Shell.Compact ? new Thickness(12, 8, 12, 20) : new Thickness(40, 8, 40, 20));
+        Margin = new Thickness(40, 8, 40, 20);
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         RowDefinitions.Add(new RowDefinition());
         Children.Add(_hud);
@@ -203,14 +203,12 @@ public sealed class MemoryGame : Grid, IPage, IFocusPage
 
     Border Card(Word w, bool jp)
     {
-        // телефон: три колонки и кегль поменьше — иначе слово вставало столбиком
-        double big = Shell.Compact ? (w.Jp.Length > 3 ? 18 : w.Jp.Length > 2 ? 22 : 28) : w.Jp.Length > 3 ? 26 : 34;
+        double big = w.Jp.Length > 3 ? 26 : 34;
         var face = jp ? U.Stack(U.Jp(w.Jp, big).Also(t => t.TextWrapping = TextWrapping.NoWrap).Center(), U.T(w.Romaji, "Muted", 12).Center())
-                      : U.Stack(U.T(w.Ru, "H3", Shell.Compact ? 13 : 15).Also(t => t.TextAlignment = TextAlignment.Center).Center());
+                      : U.Stack(U.T(w.Ru, "H3", 15).Also(t => t.TextAlignment = TextAlignment.Center).Center());
         face.VerticalAlignment = VerticalAlignment.Center;
         var back = U.Jp("?", 34, U.B("Faint"), true).Center().CenterV();
-        var b = new Border { Classes = { "Card" }, Height = Shell.Compact ? 104 : 120, Margin = new Thickness(Shell.Compact ? 4 : 6), Cursor = Cursors.Hand, Child = back, Tag = (w, jp, face, back) };
-        if (Shell.Compact) b.Padding = new Thickness(6);
+        var b = new Border { Classes = { "Card" }, Height = 120, Margin = new Thickness(6), Cursor = Cursors.Hand, Child = back, Tag = (w, jp, face, back) };
         b.OnClick(() => Click(b));
         return b;
     }
@@ -269,7 +267,7 @@ public sealed class SprintGame : Grid, IPage, IKeyTarget, IFocusPage
 
     public SprintGame()
     {
-        Margin = (Shell.Compact ? new Thickness(12, 8, 12, 20) : new Thickness(40, 8, 40, 20));
+        Margin = new Thickness(40, 8, 40, 20);
         _jp.FontFamily = U.R<FontFamily>("JpFont"); _jp.Foreground = U.B("Text");
         var sp = new StackPanel { MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Center };
         sp.Children.Add(_timer);
@@ -278,8 +276,8 @@ public sealed class SprintGame : Grid, IPage, IKeyTarget, IFocusPage
         sp.Children.Add(_card);
         var btns = U.Cols("*", "16", "*");
         btns.Margin = new Thickness(0, 20, 0, 0);
-        btns.Children.Add(U.Btn(Shell.Compact ? "Неверно" : "Неверно  ←", () => Answer(false), "", "").Also(b => b.Padding = new Thickness(16, 16, 16, 16)));
-        btns.Children.Add(U.Btn(Shell.Compact ? "Верно" : "Верно  →", () => Answer(true), "Primary", "").Also(b => b.Padding = new Thickness(16, 16, 16, 16)).Col(2));
+        btns.Children.Add(U.Btn("Неверно  ←", () => Answer(false), "", "").Also(b => b.Padding = new Thickness(16, 16, 16, 16)));
+        btns.Children.Add(U.Btn("Верно  →", () => Answer(true), "Primary", "").Also(b => b.Padding = new Thickness(16, 16, 16, 16)).Col(2));
         sp.Children.Add(btns);
         Children.Add(sp);
         _tick.Tick += (_, _) => { _left -= 0.1; _timer.Value = Math.Max(0, _left); if (_left <= 0) End(); };

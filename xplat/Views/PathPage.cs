@@ -292,7 +292,7 @@ public sealed class PathPage : UserControl, IPage
                 U.T(talk ? "Живые фразы и ситуации — говорить, а не только читать" : ChapterAbout(chapter[0].Level), "Muted", 12.5).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 2, 0, 0),
                 U.T(cdone == chapter.Length ? $"Пройдено · {chapter.Length} {MainView.Plural(chapter.Length, "юнит", "юнита", "юнитов")}" : $"{cdone} из {chapter.Length} {MainView.Plural(chapter.Length, "юнита", "юнитов", "юнитов")}", "Muted", 12, U.B("Faint")).M(0, 2, 0, 0))
                 .CenterV().M(14, 0, 10, 0).Col(1));
-            head.Children.Add(U.Row(12, new ProgressBar { Width = 110, MinWidth = 0, Height = 4, Maximum = chapter.Length, Value = cdone, Foreground = new SolidColorBrush(lc) }.CenterV().DesktopOnly(), chevron.CenterV()).CenterV().Col(2));
+            head.Children.Add(U.Row(12, new ProgressBar { Width = 110, MinWidth = 0, Height = 4, Maximum = chapter.Length, Value = cdone, Foreground = new SolidColorBrush(lc) }.CenterV(), chevron.CenterV()).CenterV().Col(2));
             var headCard = new Border { Classes = { "Card" }, Padding = new Thickness(14, 12, 16, 12), Margin = new Thickness(0, 10, 0, 6), Child = head, Cursor = Cursors.Hand };
             // лёгкий отсвет цвета уровня слева
             headCard.Background = new LinearGradientBrush
@@ -384,13 +384,13 @@ public sealed class PathPage : UserControl, IPage
         var info = U.Cols("*", "auto");
         // действия — одной строкой: на узком экране она целиком уходит под название, а не по кнопке на строку
         var acts = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
-        // название переносится: длинное («Как устроен японский») на телефоне заезжало под кнопку «Начать»
+        // название переносится: длинное («Как устроен японский») не заезжает под кнопку «Начать»
         var sub = U.T($"Юнит {u.Num} · " + (complete ? "пройден" : $"{d} из {t} шагов"), "Muted", 12.5).M(0, 3, 0, 0);
         sub.TextWrapping = TextWrapping.Wrap;
         info.Children.Add(U.Stack(
             U.T(u.Title, "H3", 15.5).Also(x => x.TextWrapping = TextWrapping.Wrap),
             ProgressStore.P.TgPublished.Contains(u.Id) ? U.Row(8, sub, U.Pill("в канале", U.B("AccentSoft"), U.B("Accent")).M(0, 3, 0, 0)) : sub).CenterV());
-        if (current && unlocked) acts.Children.Add(U.Btn(d == 0 ? "Начать" : "Продолжить", () => Shell.Open(new UnitPage(u)), "Primary").CenterV().M(Shell.Compact ? 0 : 10, 0, 0, 0));
+        if (current && unlocked) acts.Children.Add(U.Btn(d == 0 ? "Начать" : "Продолжить", () => Shell.Open(new UnitPage(u)), "Primary").CenterV().M(10, 0, 0, 0));
         else if (!complete) acts.Children.Add(new ProgressBar { Width = 90, MinWidth = 0, Maximum = t, Value = d, Height = 4, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), Foreground = U.B("Accent") });
         // пост для канала — у каждого открытого юнита, но только у автора канала (бот подключён или посты уже были);
         // остальным кнопка на каждой строке лишняя — пост открывается со страницы юнита
@@ -432,7 +432,7 @@ public sealed class UnitPage : UserControl, IPage, IResumable
 
     bool _wide;
     /// <summary>Широкое окно (7.4.1): теория слева, практика и итоговый тест — справа, на виду.</summary>
-    bool Wide => !Shell.Compact && Bounds.Width >= 1260;
+    bool Wide => Bounds.Width >= 1260;
 
     public void OnShown()
     {
@@ -447,7 +447,7 @@ public sealed class UnitPage : UserControl, IPage, IResumable
         bool posted = ProgressStore.P.TgPublished.Contains(u.Id);
         var tgb = new Button
         {
-            Content = U.Row(8, Art.MonoIcon("telegram", 16, U.B(posted ? "Accent" : "Text")).CenterV(), U.T(posted ? "Пост · опубликован" : Shell.Compact ? "Пост" : "Пост для Telegram", "Body", 13.5, weight: FontWeights.SemiBold).CenterV()),
+            Content = U.Row(8, Art.MonoIcon("telegram", 16, U.B(posted ? "Accent" : "Text")).CenterV(), U.T(posted ? "Пост · опубликован" : "Пост для Telegram", "Body", 13.5, weight: FontWeights.SemiBold).CenterV()),
         }.Tip("Теория, примеры, слова и вопрос со спойлером — готовым постом для канала");
         tgb.Click += (_, _) => Shell.Open(new TgPostPage(u));
         title.Children.Add(tgb.CenterV().M(12, 0, 0, 0).Col(1));

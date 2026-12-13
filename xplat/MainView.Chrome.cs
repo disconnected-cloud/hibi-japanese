@@ -14,7 +14,7 @@ using RadioButton = Matsubakira.Compat.RadioButton;
 
 namespace Matsubakira;
 
-// Боковая панель, тост и нижние вкладки телефона (часть MainView)
+// Боковая панель и тост (часть MainView)
 public partial class MainView : UserControl
 {
     // ─────────── Боковая панель ───────────
@@ -126,7 +126,6 @@ public partial class MainView : UserControl
 
     public void ToggleRail()
     {
-        if (Shell.Compact) return;
         if (_narrow && !ProgressStore.P.SidebarRail) { Shell.Toast("Окно узкое — меню свёрнуто автоматически. Расширь окно, чтобы развернуть.", "≡"); return; }
         ProgressStore.P.SidebarRail = !ProgressStore.P.SidebarRail;
         ProgressStore.Notify();
@@ -161,7 +160,7 @@ public partial class MainView : UserControl
             _railBtn.Content = g;
             ToolTip.SetTip(_railBtn, rail ? "Развернуть меню (Ctrl+B)" : "Ctrl+B");
         }
-        if (Shell.Compact || !_sidebar.IsVisible) return;
+        if (!_sidebar.IsVisible) return;
         double from = _sideCol.Width.Value, to = SideWidth;
         if (animate && Math.Abs(from - to) > 1) Anim.Run((_sideCol, "w"), from, to, 220, v => _sideCol.Width = new GridLength(v), Ease.QuinticOut);
         else _sideCol.Width = new GridLength(to);
@@ -171,9 +170,9 @@ public partial class MainView : UserControl
     /// <summary>Подложка выбранного пункта плавно «переезжает» к новому пункту.</summary>
     void MoveNavIndicator(Control item, int tries = 0)
     {
-        // скрытое меню (телефон, режим фокуса) никогда не получит размер — без этой проверки вызов
+        // скрытое меню (режим фокуса) никогда не получит размер — без этой проверки вызов
         // бесконечно перепланировал сам себя и занимал поток интерфейса
-        if (Shell.Compact || !_sidebar.IsVisible) return;
+        if (!_sidebar.IsVisible) return;
         if (!item.IsArrangeValid || item.Bounds.Height == 0)
         {
             if (tries < 20) Dispatcher.UIThread.Post(() => MoveNavIndicator(item, tries + 1), DispatcherPriority.Loaded);
@@ -201,65 +200,4 @@ public partial class MainView : UserControl
         return _toast;
     }
 
-    // ─────────── Телефон: нижние вкладки ───────────
-    static readonly (string key, string icon, string label)[] Tabs =
-    {
-        ("home", "home", "Главная"), ("path", "path", "Путь"), ("review", "review", "Повтор"), ("speech", "speech", "Говорить"), ("more", "grid", "Ещё"),
-    };
-
-    /// <summary>Нижняя панель в духе Material 3: иконка в «пилюле» у активной вкладки, подпись снизу.</summary>
-    Control BuildTabs()
-    {
-        _tabs.ColumnDefinitions = new ColumnDefinitions(string.Join(",", Tabs.Select(_ => "*")));
-        _tabs.Background = U.B("Surface");
-        for (int i = 0; i < Tabs.Length; i++)
-        {
-            var (key, icon, label) = Tabs[i];
-            var off = Controls.Art.Glyph(icon, 22, U.B("Muted")).Also(g => g.HorizontalAlignment = HorizontalAlignment.Center);
-            var on = Controls.Art.Glyph(icon, 22, U.B("Accent")).Also(g => { g.HorizontalAlignment = HorizontalAlignment.Center; g.IsVisible = false; });
-            var pillScale = new ScaleTransform(1, 1);
-            var pill = new Border { Width = 60, Height = 32, CornerRadius = new CornerRadius(16), Background = U.B("AccentSoft"), Opacity = 0, RenderTransform = pillScale };
-            var top = new Grid { Width = 60, Height = 32, HorizontalAlignment = HorizontalAlignment.Center, Children = { pill, off, on } };
-            var lab = new TextBlock { Text = label, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
-            var cell = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Hand, Height = 72 };
-            cell.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { top, lab } });
-            if (key == "review")
-            {
-                // число карточек к повторению — на вкладке
-                var badge = new Border { Background = U.B("Accent"), CornerRadius = new CornerRadius(8), Padding = new Thickness(5, 0), MinWidth = 16, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(30, 8, 0, 0), IsVisible = false,
-                    Child = new TextBlock { FontSize = 12, FontWeight = FontWeight.SemiBold, Foreground = U.B("OnAccent"), HorizontalAlignment = HorizontalAlignment.Center } };
-                _tabBadge = badge;
-                cell.Children.Add(badge);
-            }
-            var k = key;
-            cell.OnClick(() => { if (_rootKey == k && _stack.Count > 1) ShowRoot(k); else NavigateRoot(k); });
-            _tabItems[key] = new TabItem(pill, pillScale, off, on, lab);
-            _tabs.Children.Add(cell.Col(i));
-        }
-        HighlightTab();
-        return new Border { BorderBrush = U.B("Stroke"), BorderThickness = new Thickness(0, 1, 0, 0), Child = _tabs };
-    }
-
-    sealed record TabItem(Border Pill, ScaleTransform Scale, Control Off, Control On, TextBlock Label) { public bool Active; }
-    Border? _tabBadge;
-
-    void HighlightTab()
-    {
-        string active = Tabs.Any(t => t.key == _rootKey) ? _rootKey : "more";
-        foreach (var (k, t) in _tabItems)
-        {
-            bool on = k == active;
-            t.Label.Foreground = U.B(on ? "Text" : "Muted");
-            t.Label.FontWeight = on ? FontWeight.SemiBold : FontWeight.Normal;
-            t.On.IsVisible = on; t.Off.IsVisible = !on;
-            if (on && !t.Active)
-            {
-                // «пилюля» раскрывается от центра — только transform и прозрачность, без перерасчёта разметки
-                Anim.Run((t.Scale, "x"), 0.5, 1, 260, v => t.Scale.ScaleX = v, Ease.QuinticOut);
-                Anim.Opacity(t.Pill, 0, 1, 180);
-            }
-            else if (!on) { Anim.Stop((t.Scale, "x")); t.Pill.Opacity = 0; }
-            t.Active = on;
-        }
-    }
 }

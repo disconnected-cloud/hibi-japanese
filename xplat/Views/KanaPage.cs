@@ -62,26 +62,16 @@ public sealed class KanaPage : UserControl, IPage
         btns.Children.Add(U.Btn("Квиз: ввод ромадзи", () => StartQuiz(true), "", "").M(0, 0, 0, 8));
         btns.Children.Add(U.Btn("Только слабые знаки", () => StartQuiz(false, weakOnly: true), "", ""));
         train.Children.Add(btns.Col(1));
-        var trainCard = U.Card(U.Stackify(train));
+        var trainCard = U.Card(train);
         root.Children.Add(trainCard);
 
         // Таблицы
         // Основная таблица + панель учителя справа
-        if (Shell.Compact)
-        {
-            var basic = U.Cols("auto", "24", "*");
-            basic.Children.Add(Table("Основные знаки · 五十音", Kana.BasicGrid, 5));
-            basic.Children.Add(TeacherPanel().Col(2));
-            root.Children.Add(U.Stackify(basic));
-        }
-        else
-        {
-            // компьютер: панель учителя справа от таблицы, а в узком окне — под ней (сбоку она сжималась до пары букв)
-            var basic = new WrapPanel();
-            basic.Children.Add(Table("Основные знаки · 五十音", Kana.BasicGrid, 5).M(0, 0, 24, 0));
-            basic.Children.Add(TeacherPanel().Also(p => { p.Width = 340; p.VerticalAlignment = VerticalAlignment.Top; }));
-            root.Children.Add(basic);
-        }
+        // панель учителя справа от таблицы, а в узком окне — под ней (сбоку она сжималась до пары букв)
+        var basic = new WrapPanel();
+        basic.Children.Add(Table("Основные знаки · 五十音", Kana.BasicGrid, 5).M(0, 0, 24, 0));
+        basic.Children.Add(TeacherPanel().Also(p => { p.Width = 340; p.VerticalAlignment = VerticalAlignment.Top; }));
+        root.Children.Add(basic);
         Anim.Stagger(root, 60, 0, 6);
         // нижние таблицы — после первого кадра
         U.Deferred(root, new Func<Control>[]
@@ -114,7 +104,7 @@ public sealed class KanaPage : UserControl, IPage
         }, "Primary", "");
         learn.HorizontalAlignment = HorizontalAlignment.Left; learn.Margin = new Thickness(0, 14, 0, 8);
         sp.Children.Add(learn);
-        var write = U.Btn(Shell.Compact ? "Прописи: пиши знаки пальцем" : "Прописи: пиши знаки мышью", () => Shell.Open(new WritingPage()), "", "");
+        var write = U.Btn("Прописи: пиши знаки мышью", () => Shell.Open(new WritingPage()), "", "");
         write.HorizontalAlignment = HorizontalAlignment.Left;
         sp.Children.Add(write);
         return U.Card(sp).M(0, 62, 0, 0).Also(c => c.VerticalAlignment = VerticalAlignment.Top);

@@ -12,7 +12,7 @@ public sealed record SpeechCheck(bool Ok, int Score, string Heard, string Verdic
 
 /// <summary>
 /// Единая точка для звука: озвучка фраз (VOICEVOX или системный голос, с кэшем), воспроизведение своих записей
-/// и оценка произношения. Звук играется через свой плеер (Windows — winmm, Linux — PulseAudio/PipeWire/ALSA),
+/// и оценка произношения. Звук играется через свой плеер (winmm),
 /// медленный режим — замедление без изменения высоты голоса.
 /// </summary>
 public static class Speech

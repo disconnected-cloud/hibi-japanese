@@ -19,8 +19,6 @@ public static class Shell
     /// <summary>Отладочная проверка (--snap, --cliptest…): без трея, значка в панели задач и уведомлений.</summary>
     public static bool TestRun;
     public static MainView Main { get; set; } = null!;
-    /// <summary>Телефонная раскладка: нижние вкладки вместо бокового меню, одна колонка, меньше отступы.</summary>
-    public static bool Compact { get; set; } = OperatingSystem.IsAndroid() || Environment.GetCommandLineArgs().Contains("--phone");
     public static void Open(Control page) => Main.Push(page);
     /// <summary>Открыть страницу с анимацией «раскрытия» из карточки.</summary>
     public static void OpenFrom(Control source, Control page) => Main.ExpandFrom(source, page);
@@ -108,7 +106,6 @@ public static class U
         object content = text;
         if (icon != null)
         {
-            // на телефоне подпись кнопки может переноситься (в горизонтальном StackPanel длинная уходила за край)
             // подпись может переноситься, если кнопке не хватает ширины (в StackPanel длинная уходила за край)
             var sp = new Grid { ColumnDefinitions = new ColumnDefinitions("auto,*") };
             sp.Children.Add(new TextBlock { Text = icon, FontFamily = R<FontFamily>("Icons"), FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, text.Length > 0 ? 8 : 0, 0) });
@@ -159,7 +156,7 @@ public static class U
 
     public static Grid Cols(params string[] widths)
     {
-        var g = Shell.Compact ? new AdaptiveGrid() : new Grid();
+        var g = new Grid();
         foreach (var w in widths)
             g.ColumnDefinitions.Add(new ColumnDefinition
             {
@@ -170,32 +167,7 @@ public static class U
         return g;
     }
 
-    /// <summary>Подсказка про клавиатуру — на телефоне не нужна.</summary>
-    public static T DesktopOnly<T>(this T el) where T : Control { if (Shell.Compact) el.IsVisible = false; return el; }
 
-    /// <summary>Сетка карточек: на компьютере desktop колонок, на телефоне phone.</summary>
-    public static int Columns(int desktop, int phone = 1) => Shell.Compact ? phone : desktop;
-
-    /// <summary>
-    /// «Основное + боковая панель» (колонки *, отступ, фикс.) — на телефоне друг под другом.
-    /// starRows: обе части делят высоту пополам (для прокручиваемых списков).
-    /// </summary>
-    public static Grid Stackify(Grid g, bool starRows = false)
-    {
-        if (!Shell.Compact || g.ColumnDefinitions.Count < 2) return g;
-        if (g is AdaptiveGrid ag) ag.Stacked = true;
-        // каждая занятая колонка — своя строка (пустые колонки-отступы пропускаем)
-        var cols = g.Children.Select(Grid.GetColumn).Distinct().OrderBy(c => c).ToList();
-        g.ColumnDefinitions.Clear();
-        g.RowDefinitions = new RowDefinitions(string.Join(",", cols.Select(_ => starRows ? "*" : "auto")));
-        foreach (var c in g.Children)
-        {
-            int row = cols.IndexOf(Grid.GetColumn(c));
-            Grid.SetColumn(c, 0); Grid.SetRow(c, row);
-            if (row > 0) c.Margin = new Thickness(c.Margin.Left, c.Margin.Top + 16, c.Margin.Right, c.Margin.Bottom);
-        }
-        return g;
-    }
 
     /// <summary>Какая иконка у раздела: по названию страницы, иначе по иероглифу.</summary>
     static readonly Dictionary<string, string> HeaderIcons = new()
@@ -217,25 +189,17 @@ public static class U
         string icon = HeaderIcons.TryGetValue(title, out var i1) ? i1 : HeaderIcons.TryGetValue(jp, out var i2) ? i2 : "sparkle";
         var (ca, cb) = Controls.Art.IconColors(icon);
         var g = Cols("auto", "*", "auto");
-        g.Children.Add(Shell.Compact ? Controls.Art.Icon(icon, 42) : Controls.Art.Icon(icon, 58));
-        var sp = Stack(T(title, "H1", Shell.Compact ? 22 : 28).Also(t => t.TextWrapping = TextWrapping.Wrap), T(subtitle, "Muted", Shell.Compact ? 12.5 : 13.5).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 3, 0, 0));
+        g.Children.Add(Controls.Art.Icon(icon, 58));
+        var sp = Stack(T(title, "H1", 28).Also(t => t.TextWrapping = TextWrapping.Wrap), T(subtitle, "Muted", 13.5).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 3, 0, 0));
         sp.VerticalAlignment = VerticalAlignment.Center; sp.Margin = new Thickness(18, 0, 12, 0);
         g.Children.Add(sp.Col(1));
         if (right != null)
         {
-            // на телефоне элементы справа (переключатели уровня и т.п.) переносятся под заголовок
-            if (Shell.Compact && right is StackPanel { Orientation: Orientation.Horizontal } rs)
-            {
-                var wp = new WrapPanel();
-                foreach (var c in rs.Children.ToList()) { rs.Children.Remove(c); c.Margin = new Thickness(0, 0, 6, 6); wp.Children.Add(c); }
-                right = wp;
-            }
-            // много переключателей (больше четырёх) — и на компьютере под заголовок: справа они сжимали описание
-            bool below = Shell.Compact || right is Panel { Children.Count: > 4 };
+            // много переключателей (больше четырёх) — под заголовок: справа они сжимали описание
+            bool below = right is Panel { Children.Count: > 4 };
             if (below) { g.RowDefinitions = new RowDefinitions("auto,auto"); right.Margin = new Thickness(0, 12, 0, 0); right.HorizontalAlignment = HorizontalAlignment.Left; Grid.SetColumnSpan(right, 3); g.Children.Add(right.RowAt(1)); }
             else { right.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(right.Col(2)); }
         }
-        if (Shell.Compact) { g.Margin = new Thickness(0, 4, 0, 16); return g; }
 
         var layers = new Grid();
         layers.Children.Add(new TextBlock
@@ -296,7 +260,7 @@ public static class U
     public static ScrollViewer Page(Control content) => new()
     {
         HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
-        Content = new Border { Padding = Shell.Compact ? new Thickness(16, 8, 16, 24) : new Thickness(40, 12, 40, 40), Child = content, MaxWidth = 1240 },
+        Content = new Border { Padding = new Thickness(40, 12, 40, 40), Child = content, MaxWidth = 1240 },
     };
 
     public static Border Pill(string text, IBrush? bg = null, IBrush? fg = null)
@@ -317,17 +281,16 @@ public static class U
         return sp;
     }
 
-    /// <summary>Строка-превью (первая фраза текста и т.п.): на компьютере одна строка с «…», на телефоне до двух строк.</summary>
+    /// <summary>Строка-превью (первая фраза текста и т.п.): одна строка с «…».</summary>
     public static void Preview(TextBlock t)
     {
         t.TextTrimming = TextTrimming.CharacterEllipsis;
-        t.TextWrapping = Shell.Compact ? TextWrapping.Wrap : TextWrapping.NoWrap;
-        if (Shell.Compact) t.MaxLines = 2;
+        t.TextWrapping = TextWrapping.NoWrap;
     }
 
     /// <summary>
     /// Длинная страница без задержки открытия: то, что ниже первого экрана, строится и добавляется уже после
-    /// первого кадра, по нескольку элементов за раз (на слабом телефоне 40 карточек юнитов — это секунда стоп-кадра).
+    /// первого кадра, по нескольку элементов за раз (40 карточек юнитов сразу — это заметная задержка открытия).
     /// Если страница успела закрыться или перестроиться, недостроенный хвост отбрасывается.
     /// </summary>
     public static void Deferred(Panel host, IEnumerable<Func<Control>> rest, int perBatch = 4, Func<bool>? alive = null)
@@ -356,7 +319,7 @@ public static class U
         Dispatcher.UIThread.Post(() => Dispatcher.UIThread.Post(Step, DispatcherPriority.Background), DispatcherPriority.Loaded);
     }
 
-    /// <summary>Поле для ответа (ромадзи, перевод): экранная клавиатура телефона без заглавной буквы в начале и без подмены слов подсказками.</summary>
+    /// <summary>Поле для ответа (ромадзи, перевод): без автозаглавной буквы и без подсказок экранной клавиатуры.</summary>
     public static TextBox AnswerBox(this TextBox box)
     {
         Avalonia.Input.TextInput.TextInputOptions.SetAutoCapitalization(box, false);
@@ -373,18 +336,13 @@ public static class U
         Deferred(host, tail.Select(c => (Func<Control>)(() => c)), 1);
     }
 
-    /// <summary>
-    /// Элементы в ряд. На телефоне — с переносом: что не помещается по ширине, уходит на следующую строку,
-    /// а длинный текст переносится внутри (горизонтальный StackPanel даёт детям бесконечную ширину — текст уходил за край).
-    /// </summary>
+    /// <summary>Элементы в ряд с промежутком gap.</summary>
     public static Panel Row(double gap, params Control[] kids)
     {
-        Panel sp = Shell.Compact ? new WrapPanel { Orientation = Orientation.Horizontal } : new StackPanel { Orientation = Orientation.Horizontal };
+        Panel sp = new StackPanel { Orientation = Orientation.Horizontal };
         for (int i = 0; i < kids.Length; i++)
         {
-            // на телефоне отступ справа и снизу: перенесённый на новую строку элемент не съезжает вправо
-            if (Shell.Compact) { if (i < kids.Length - 1) kids[i].Margin = new Thickness(kids[i].Margin.Left, kids[i].Margin.Top, kids[i].Margin.Right + gap, kids[i].Margin.Bottom); }
-            else if (i > 0) kids[i].Margin = new Thickness(gap, kids[i].Margin.Top, kids[i].Margin.Right, kids[i].Margin.Bottom);
+            if (i > 0) kids[i].Margin = new Thickness(gap, kids[i].Margin.Top, kids[i].Margin.Right, kids[i].Margin.Bottom);
             sp.Children.Add(kids[i]);
         }
         return sp;

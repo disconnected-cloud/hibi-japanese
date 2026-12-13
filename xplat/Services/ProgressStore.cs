@@ -39,7 +39,7 @@ public sealed class Progress
     public double UiScale { get; set; } = 1.0;
     public double JpScale { get; set; } = 1.0;                // размер японского текста отдельно от интерфейса
     public bool FuriUnknownOnly { get; set; }               // читалка: фуригана только над незнакомыми кандзи
-    public int Motion { get; set; }                          // анимации: 0 — сами (на слабом телефоне выключены), 1 — всегда, 2 — без анимаций
+    public int Motion { get; set; }                          // анимации: 0 — сами (выключены, если выключены в Windows), 1 — всегда, 2 — без анимаций
     public bool HighContrast { get; set; }                   // высокий контраст: ярче текст и границы
     public bool Sounds { get; set; } = true;
     public bool NotifySound { get; set; } = true;
@@ -78,7 +78,7 @@ public sealed class Progress
     public int FocusSessions { get; set; }                    // завершённые «помидоры» фокус-таймера
     public Dictionary<string, string> Journal { get; set; } = new();  // дневник: "yyyy-MM-dd" → текст записи
     public Dictionary<string, string> Notes { get; set; } = new();   // личные заметки к словам (id слова → текст)
-    public string AsrModel { get; set; } = ""; // пусто — Asr.DefaultId (на слабом телефоне — быстрая)
+    public string AsrModel { get; set; } = ""; // пусто — Asr.DefaultId
     public string Level { get; set; } = "N5";
     public string DayDate { get; set; } = "";                     // счётчики испытаний дня
     public Dictionary<string, int> DayCounts { get; set; } = new();

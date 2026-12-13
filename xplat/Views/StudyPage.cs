@@ -232,7 +232,7 @@ public sealed class StudyPage : UserControl, IPage, IKeyTarget, IFocusPage
     ToggleButton Chip(string text, bool on, Action<bool> set, string tip)
     {
         // явный отступ: иначе у первого чипа оставался нижний отступ стиля, а второй растягивался на высоту ряда — чипы стояли вразнобой
-        var tb = new ToggleButton { Classes = { "Chip" }, Content = text, IsChecked = on, Margin = new Thickness(0, 0, 0, Shell.Compact ? 8 : 0), VerticalAlignment = VerticalAlignment.Center }.Tip(tip);
+        var tb = new ToggleButton { Classes = { "Chip" }, Content = text, IsChecked = on, Margin = new Thickness(0, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Tip(tip);
         void Apply(bool v)
         {
             set(v); ProgressStore.Notify();
@@ -317,13 +317,13 @@ public sealed class StudyPage : UserControl, IPage, IKeyTarget, IFocusPage
         var head = U.Cols("auto", "*");
         // следующий шаг — работа над ошибками: Википе-тан со шваброй «наводит порядок»
         bool sweepNext = nextIdx >= 0 && _stages[nextIdx].Icon == "target" && started;
-        head.Children.Add((sweepNext ? Art.Anime("sweep", 130) : Art.Mascot(Shell.Compact ? 90 : 130, started ? Mood.Joy : Mood.Happy)).DesktopOnly());
+        head.Children.Add((sweepNext ? Art.Anime("sweep", 130) : Art.Mascot(130, started ? Mood.Joy : Mood.Happy)));
         var say = U.Stack(
             U.Jp(started ? "その調子！" : "勉強しよう！", 15, U.B("Accent")),
-            U.T(started ? $"Шаг {done} из {_stages.Count} готов" : "Сессия собрана под тебя", "H1", Shell.Compact ? 22 : 28).M(0, 2, 0, 6),
+            U.T(started ? $"Шаг {done} из {_stages.Count} готов" : "Сессия собрана под тебя", "H1", 28).M(0, 2, 0, 6),
             U.T(started ? (nextIdx >= 0 ? $"Дальше — {_stages[nextIdx].Title.ToLower()}…" : "") : $"{_stages.Count} {MainView.Plural(_stages.Count, "шаг", "шага", "шагов")} · около {_stages.Sum(s => s.Minutes)} минут · по твоей статистике и расписанию повторений", "Muted", 13.5)
                 .Also(t => t.TextWrapping = TextWrapping.Wrap));
-        head.Children.Add(say.CenterV().M(Shell.Compact ? 0 : 20, 0, 0, 0).Col(1));
+        head.Children.Add(say.CenterV().M(20, 0, 0, 0).Col(1));
         root.Children.Add(head);
 
         // Выбор длины — только до старта
@@ -393,7 +393,7 @@ public sealed class StudyPage : UserControl, IPage, IKeyTarget, IFocusPage
                 card.OnClick(() => Launch(ii));
             }
             row.Children.Add(card.Col(1));
-            row.Children.Add(U.T(st == 2 ? "пропущено" : $"{s.Minutes} мин", "Muted", 12).CenterV().M(12, 0, 4, 0).Col(2).DesktopOnly());
+            row.Children.Add(U.T(st == 2 ? "пропущено" : $"{s.Minutes} мин", "Muted", 12).CenterV().M(12, 0, 4, 0).Col(2));
             route.Children.Add(row);
             if (i == justDone)
             {
@@ -431,11 +431,11 @@ public sealed class StudyPage : UserControl, IPage, IKeyTarget, IFocusPage
             root.Children.Add(track);
             Anim.Run((fill, "w"), 0, 260, TransitionMs - 100, v => fill.Width = v, Ease.Linear);
         }
-        if (started) root.Children.Add(U.T(Shell.Compact ? "Следующий шаг откроется сам" : "Следующий шаг откроется сам · Пробел — сразу", "Muted", 12).Center().M(0, 10, 0, 0));
+        if (started) root.Children.Add(U.T("Следующий шаг откроется сам · Пробел — сразу", "Muted", 12).Center().M(0, 10, 0, 0));
 
         _host.Children.Clear();
         _host.Children.Add(root);
-        Content = U.Page(_host.Detach().M(Shell.Compact ? 0 : 24, 8, Shell.Compact ? 0 : 24, 24));
+        Content = U.Page(_host.Detach().M(24, 8, 24, 24));
         Anim.FadeUp(root, 0, 10, 320);
         if (justDone < 0) Anim.Stagger(route, 50, 80);
     }

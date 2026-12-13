@@ -53,7 +53,7 @@ public sealed class FlashSession : Grid, IPage, IKeyTarget, IFocusPage
         Title = title;
         _queue = cards.ToList();
         _total = _queue.Count;
-        Margin = Shell.Compact ? new Thickness(12, 8, 12, 12) : new Thickness(40, 8, 40, 24);
+        Margin = new Thickness(40, 8, 40, 24);
 
         _main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _main.RowDefinitions.Add(new RowDefinition());
@@ -106,7 +106,7 @@ public sealed class FlashSession : Grid, IPage, IKeyTarget, IFocusPage
 
         _bottom.Children.Clear();
         _bottom.ColumnDefinitions.Clear();
-        var show = U.Btn(Shell.Compact ? "Показать ответ" : "Показать ответ · пробел", Flip, "Primary");
+        var show = U.Btn("Показать ответ · пробел", Flip, "Primary");
         show.MinWidth = 280; show.HorizontalAlignment = HorizontalAlignment.Center; show.VerticalAlignment = VerticalAlignment.Top; show.Padding = new Thickness(24, 14, 24, 14);
         _bottom.Children.Add(show);
     }
@@ -125,7 +125,7 @@ public sealed class FlashSession : Grid, IPage, IKeyTarget, IFocusPage
             pill.VerticalAlignment = VerticalAlignment.Top;
             g.Children.Add(pill);
         }
-        var hint = U.T(Shell.Compact ? "Нажми на карточку" : "Нажми на карточку или пробел", "Muted", 12);
+        var hint = U.T("Нажми на карточку или пробел", "Muted", 12);
         hint.HorizontalAlignment = HorizontalAlignment.Center; hint.VerticalAlignment = VerticalAlignment.Bottom; hint.Foreground = U.B("Faint");
         g.Children.Add(hint);
         return g;

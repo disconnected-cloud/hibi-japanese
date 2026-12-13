@@ -7,7 +7,7 @@ namespace Matsubakira;
 
 /// <summary>
 /// Окно для компьютера: заголовок, иконка, своя рамка в Windows, сворачивание в трей.
-/// Весь интерфейс — в MainView (он же показывается на телефоне без окна).
+/// Весь интерфейс — в MainView.
 /// </summary>
 public class MainWindow : Window
 {
@@ -45,15 +45,8 @@ public class MainWindow : Window
             if (args.Contains("--snap") || args.Contains("--cliptest") || args.Contains("--perf") || args.Contains("--rerender")) { Platform.AudioPlayer.Muted = true; ProgressStore.ReadOnly = true; }
             WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, 0);
         }
-        // проверка телефонной раскладки на компьютере: размер экрана телефона
-        if (Shell.Compact)
-        {
-            MinWidth = 320; MinHeight = 560; Width = 392; Height = 852;
-            // другой размер экрана для проверки: KOTODAMA_PHONE=320x640
-            if (Environment.GetEnvironmentVariable("KOTODAMA_PHONE")?.Split('x') is [var pw, var ph] && double.TryParse(pw, out var w) && double.TryParse(ph, out var h)) { Width = w; Height = h; }
-        }
         // размер окна для снимков (видео-обзор, скриншоты): KOTODAMA_SIZE=1600x900
-        else if (Environment.GetEnvironmentVariable("KOTODAMA_SIZE")?.Split('x') is [var sw, var sh] && double.TryParse(sw, out var w2) && double.TryParse(sh, out var h2)) { Width = w2; Height = h2; }
+        if (Environment.GetEnvironmentVariable("KOTODAMA_SIZE")?.Split('x') is [var sw, var sh] && double.TryParse(sw, out var w2) && double.TryParse(sh, out var h2)) { Width = w2; Height = h2; }
 #endif
         View = new MainView();
         Content = View;

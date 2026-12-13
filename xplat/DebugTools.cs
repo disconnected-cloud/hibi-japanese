@@ -25,7 +25,6 @@ public partial class MainView
         if (rr > 0 && rr + 1 < args.Length) DispatcherTimer.RunOnce(() => DebugRerender(args[rr + 1]), TimeSpan.FromSeconds(1));
         int oi = Array.IndexOf(args, "--open");
         if (oi > 0 && oi + 1 < args.Length) DebugOpen(args[oi + 1]);
-#if !MOBILE
         int ru = Array.IndexOf(args, "--rutts");
         if (ru > 0 && ru + 1 < args.Length)
         {
@@ -78,7 +77,6 @@ public partial class MainView
         }
         int pt = Array.IndexOf(args, "--playtest");
         if (pt > 0 && pt + 1 < args.Length) DebugPlay(args[pt + 1]);
-#endif
         if (args.Contains("--ctrlk")) // проверка Ctrl+K без фокуса: событие приходит прямо в окно
             DispatcherTimer.RunOnce(() => TopLevel.GetTopLevel(this)?.RaiseEvent(new KeyEventArgs
             {
@@ -107,8 +105,8 @@ public partial class MainView
     }
 
     /// <summary>
-    /// Проверка VOICEVOX от начала до конца (для эмулятора Android в CI): скачать ядро, ONNX Runtime, словарь и самый
-    /// маленький пакет голосов, синтезировать фразу. Итог — строкой «VVTEST: …» в журнал (logcat) и в файл.
+    /// Проверка VOICEVOX от начала до конца: скачать ядро, ONNX Runtime, словарь и самый
+    /// маленький пакет голосов, синтезировать фразу. Итог — строкой «VVTEST: …» в журнал и в файл.
     /// </summary>
     async void DebugVoicevoxTest()
     {
@@ -185,7 +183,7 @@ public partial class MainView
             }
             catch (Exception ex) { log.Add($"FAIL {name}: {ex.GetType().Name}: {ex.Message}"); }
         }
-        foreach (var key in Factories.Keys.Where(k => k != "more" || Shell.Compact)) Try(key, () => Factories[key]());
+        foreach (var key in Factories.Keys.Where(k => k != "more")) Try(key, () => Factories[key]());
         Try("study", () => { StudyPage.Start(); return (Control)_stack[^1]; });
         Try("pairs", () => new PairsPage());
         Try("speechlesson", () => new SpeechLessonPage(Db.SpeechLessons[0]));
@@ -212,16 +210,16 @@ public partial class MainView
     }
 
     /// <summary>
-    /// Обрезанный текст: каждый экран открывается (запускать с --phone и KOTODAMA_PHONE=360x780), и у каждой надписи
+    /// Обрезанный текст: каждый экран открывается (можно задать размер окна: KOTODAMA_SIZE=1020x680), и у каждой надписи
     /// проверяется многоточие, выход за свою ширину/высоту и за край экрана. Отчёт — по экранам.
     /// </summary>
     async void DebugClipTest(string outPath)
     {
         var log = new List<string>();
         await Task.Delay(1500);
-        var screens = Factories.Keys.Where(k => k != "more" || Shell.Compact).Select(k => ("root:" + k, (Action)(() => NavigateRoot(k)))).ToList();
+        var screens = Factories.Keys.Where(k => k != "more").Select(k => ("root:" + k, (Action)(() => NavigateRoot(k)))).ToList();
         foreach (var t in new[] { "learn", "voice", "mic", "look", "notify", "data", "awards", "about" })
-            screens.Add(("settings:" + t, () => { SettingsPage._tab = t; NavigateRoot("settings"); if (Shell.Compact) Push(new SettingsPage(t)); }));
+            screens.Add(("settings:" + t, () => { SettingsPage._tab = t; NavigateRoot("settings"); }));
         foreach (var o in new[] { "flash", "kanjiflash", "grammar", "grammar1", "onboard", "speech", "dialog", "dialogr", "unit", "reader", "writing", "mic", "pairs", "study", "report",
                                   "radicals", "textl", "word", "article", "match", "build", "listen", "gon", "book", "learn", "learnw", "learn1", "learnk", "learnq", "quiz",
                                   "numbers", "numq", "numl", "typing", "player", "memory", "rain", "sprint", "similar", "wordv", "worda", "keys", "whatsnew", "grammarn2", "mini", "focusdone", "quests", "quest", "particles", "particlesq", "journal" })
@@ -385,7 +383,6 @@ public partial class MainView
         Environment.Exit(0);
     }
 
-#if !MOBILE
     /// <summary>Беззвучная проверка воспроизведения: озвучка обычная и медленная, своя запись, звуки интерфейса.</summary>
     async void DebugPlay(string outPath)
     {
@@ -401,7 +398,6 @@ public partial class MainView
         Environment.Exit(0);
     }
 
-#endif
 
     void DebugOpen(string what)
     {
@@ -534,14 +530,12 @@ public partial class MainView
             case "listen": Push(new ListenCatchGame()); break;
             case "gon": Push(new TextPage(ReaderPage.Texts.First(t => t.Book == "Лисёнок Гон"))); break;
             case "book": Push(new BookPage("Японские сказки", ReaderPage.Texts.Where(t => t.Book == "Японские сказки").ToArray())); break;
-            case "setvoice": SettingsPage._tab = "voice"; NavigateRoot("settings"); if (Shell.Compact) Push(new SettingsPage("voice")); break;
+            case "setvoice": SettingsPage._tab = "voice"; NavigateRoot("settings"); break;
             case "learn": Push(Controls.LearnSession.Kanji(Db.Kanji.Take(5))); break;
             case "learnw": Push(Controls.LearnSession.Words("Демо", Db.Words.Take(5)).Skip(1)); break;
             case "learn1": Push(Controls.LearnSession.Kanji(Db.Kanji.Skip(20).Take(5)).Skip(2)); break;
             case "learnk": Push(new Controls.LearnSession("Хирагана", Kana.All.Take(10).Select(c => Controls.LearnItem.From(c, false))).Skip(2)); break;
             case "learnq": Push(Controls.LearnSession.Words("Демо", Db.Words.Take(5)).Skip(7)); break;
-#if !MOBILE
-#endif
             case "wod": WordOfDay.Show(); break;
             case "week": WeekSummary.ShowLatest(); break;
             case "quiz":

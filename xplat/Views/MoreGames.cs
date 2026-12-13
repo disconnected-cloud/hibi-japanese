@@ -44,7 +44,7 @@ public sealed class MatchRushGame : Grid, IPage, IFocusPage
     const int Rows = 5;
     readonly TextBlock _score = U.T("", "H3", 16);
     readonly ProgressBar _timer = new() { Maximum = 60 };
-    readonly Grid _board = new() { ColumnDefinitions = new ColumnDefinitions(Shell.Compact ? "*,10,*" : "*,24,*"), Width = Shell.Compact ? double.NaN : 680 };
+    readonly Grid _board = new() { ColumnDefinitions = new ColumnDefinitions("*,24,*"), Width = 680 };
     readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(200) };
     List<Word> _pool = new();
     int _next, _points, _combo, _pairs;
@@ -54,7 +54,7 @@ public sealed class MatchRushGame : Grid, IPage, IFocusPage
 
     public MatchRushGame()
     {
-        Margin = (Shell.Compact ? new Thickness(12, 8, 12, 24) : new Thickness(40, 8, 40, 24));
+        Margin = new Thickness(40, 8, 40, 24);
         _tick.Tick += (_, _) => { _left -= 0.2; _timer.Value = Math.Max(0, _left); if (_left <= 0) Over(); };
         Unloaded += (_, _) => _tick.Stop();
         Start();
@@ -73,7 +73,7 @@ public sealed class MatchRushGame : Grid, IPage, IFocusPage
         var root = new StackPanel();
         root.Children.Add(GamePool.Hud(Title, _score, _timer));
         root.Children.Add(U.T("Нажми японское слово, затем его перевод. Ошибка — минус 3 секунды.", "Muted").Center().M(0, 0, 0, 16));
-        root.Children.Add(Shell.Compact ? _board : _board.Center()); // телефон: колонки во всю ширину, иначе перевод сжимался в столбик
+        root.Children.Add(_board.Center());
         Children.Add(root);
         Hud();
         _tick.Start();
@@ -85,7 +85,7 @@ public sealed class MatchRushGame : Grid, IPage, IFocusPage
     {
         var b = new Button
         {
-            Content = jp ? (object)U.Jp(w.Jp, w.Jp.Length > 4 ? 20 : 24) : U.T(w.Ru, "Body", Shell.Compact ? 14 : 15).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.TextAlignment = TextAlignment.Center; }),
+            Content = jp ? (object)U.Jp(w.Jp, w.Jp.Length > 4 ? 20 : 24) : U.T(w.Ru, "Body", 15).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.TextAlignment = TextAlignment.Center; }),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center,
             MinHeight = 70, Margin = new Thickness(0, 0, 0, 12), Padding = new Thickness(12, 8),
         };
@@ -160,7 +160,7 @@ public sealed class WordBuilderGame : Grid, IPage, IKeyTarget, IFocusPage
 
     public WordBuilderGame()
     {
-        Margin = (Shell.Compact ? new Thickness(12, 8, 12, 24) : new Thickness(40, 8, 40, 24));
+        Margin = new Thickness(40, 8, 40, 24);
         Start();
     }
 
@@ -207,7 +207,7 @@ public sealed class WordBuilderGame : Grid, IPage, IKeyTarget, IFocusPage
         sp.Children.Add(U.Row(6, U.SpeakBtn(() => w.Kana, true), U.SpeakBtn(() => w.Kana)).Center());
         sp.Children.Add(new Border
         {
-            Margin = new Thickness(0, 18, 0, 18), Padding = new Thickness(10), CornerRadius = new CornerRadius(16), MinWidth = Shell.Compact ? 0 : 320, HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 18, 0, 18), Padding = new Thickness(10), CornerRadius = new CornerRadius(16), MinWidth = 320, HorizontalAlignment = HorizontalAlignment.Center,
             Background = U.B("Surface2"), BorderBrush = U.B("Stroke"), BorderThickness = new Thickness(1), Child = _answer,
         });
         sp.Children.Add(_tiles);
@@ -285,7 +285,7 @@ public sealed class ListenCatchGame : Grid, IPage, IKeyTarget, IFocusPage
     const int Rounds = 12;
     readonly TextBlock _score = U.T("", "H3", 16);
     readonly ProgressBar _timer = new() { Maximum = 8 };
-    readonly UniformGrid _grid = new() { Columns = Shell.Compact ? 2 : 3, MaxWidth = 720 }; // телефон: в три колонки слова вставали столбиком
+    readonly UniformGrid _grid = new() { Columns = 3, MaxWidth = 720 };
     readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(100) };
     readonly ContentControl _mascot = new();
     List<Word> _pool = new();
@@ -296,7 +296,7 @@ public sealed class ListenCatchGame : Grid, IPage, IKeyTarget, IFocusPage
 
     public ListenCatchGame()
     {
-        Margin = (Shell.Compact ? new Thickness(12, 8, 12, 24) : new Thickness(40, 8, 40, 24));
+        Margin = new Thickness(40, 8, 40, 24);
         _tick.Tick += (_, _) =>
         {
             if (_locked) return;
@@ -314,10 +314,10 @@ public sealed class ListenCatchGame : Grid, IPage, IKeyTarget, IFocusPage
         Children.Clear();
         var root = new StackPanel();
         root.Children.Add(GamePool.Hud(Title, _score, _timer));
-        var top = U.Row(14, _mascot, U.Stack(U.T("Слушай и лови слово!", "H3", 16), U.T(Shell.Compact ? "Чем быстрее ответ, тем больше очков." : "R — повторить звук. Чем быстрее ответ, тем больше очков.", "Muted")).CenterV());
+        var top = U.Row(14, _mascot, U.Stack(U.T("Слушай и лови слово!", "H3", 16), U.T("R — повторить звук. Чем быстрее ответ, тем больше очков.", "Muted")).CenterV());
         top.HorizontalAlignment = HorizontalAlignment.Center; top.Margin = new Thickness(0, 0, 0, 16);
         root.Children.Add(top);
-        root.Children.Add(Shell.Compact ? _grid : _grid.Center());
+        root.Children.Add(_grid.Center());
         var again = U.Btn("Повторить звук", () => { if (_target != null) Speech.Say(_target.Kana); }, "", "");
         again.HorizontalAlignment = HorizontalAlignment.Center; again.Margin = new Thickness(0, 14, 0, 0);
         root.Children.Add(again);
@@ -339,7 +339,7 @@ public sealed class ListenCatchGame : Grid, IPage, IKeyTarget, IFocusPage
         {
             var b = new Button
             {
-                Content = U.Stack(U.Jp(w.Jp, Shell.Compact ? (w.Jp.Length > 3 ? 22 : 28) : w.Jp.Length > 3 ? 26 : 34).Also(t => t.TextWrapping = TextWrapping.NoWrap).Center(), U.T(w.Ru, "Muted", 12).Center().Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis)),
+                Content = U.Stack(U.Jp(w.Jp, w.Jp.Length > 3 ? 26 : 34).Also(t => t.TextWrapping = TextWrapping.NoWrap).Center(), U.T(w.Ru, "Muted", 12).Center().Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis)),
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, MinHeight = 104, Margin = new Thickness(6), Tag = w,
             };
             b.Click += (_, _) => Answer(b);

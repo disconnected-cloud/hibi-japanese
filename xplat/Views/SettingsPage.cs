@@ -18,14 +18,9 @@ namespace Matsubakira.Views;
 
 public sealed partial class SettingsPage : UserControl, IPage
 {
-    public string Title => _only != null ? Tabs.First(x => x.key == _only).title : "Настройки";
+    public string Title => "Настройки";
     bool _confirmReset;
 
-    // Телефон: список разделов — отдельный экран, каждый раздел открывается своей страницей
-    // (иначе содержимое оказывалось под длинным списком и его не было видно)
-    readonly string? _only;
-    public SettingsPage() { }
-    public SettingsPage(string only) { _only = only; _tab = only; }
 
     internal static string _tab = "learn";
 
@@ -43,21 +38,13 @@ public sealed partial class SettingsPage : UserControl, IPage
 
     public void OnShown()
     {
-        if (_only != null)
-        {
-            var one = new StackPanel();
-            foreach (var c in Build(_only)) one.Children.Add(c);
-            Content = U.Page(one);
-            Anim.Stagger(one, 40);
-            return;
-        }
         var root = new StackPanel { MaxWidth = 1080, HorizontalAlignment = HorizontalAlignment.Left };
         root.Children.Add(U.Header("設", "Настройки", "Всё, что можно настроить под себя — по разделам"));
 
         var tabs = new StackPanel();
         foreach (var (key, icon, title, sub) in Tabs)
         {
-            bool on = key == _tab && !Shell.Compact;
+            bool on = key == _tab;
             var g = U.Cols("auto", "*");
             g.Children.Add(Art.Icon(icon, 34).CenterV());
             g.Children.Add(U.Stack(U.T(title, "H3", 14, U.B(on ? "Text" : "Muted")), U.T(sub, "Muted", 12)).CenterV().M(12, 0, 0, 0).Col(1));
@@ -69,17 +56,16 @@ public sealed partial class SettingsPage : UserControl, IPage
             var k = key;
             item.PointerEntered += (_, _) => { if (k != _tab) item.Background = U.B("SelectedTint"); };
             item.PointerExited += (_, _) => { if (k != _tab) item.Background = Brushes.Transparent; };
-            item.OnClick(() => { if (Shell.Compact) Shell.Open(new SettingsPage(k)); else { _tab = k; OnShown(); } });
+            item.OnClick(() => { _tab = k; OnShown(); });
             tabs.Children.Add(item);
         }
 
-        if (Shell.Compact) { Content = U.Page(root.Also(r => r.Children.Add(tabs))); return; }
         var body = new StackPanel();
         foreach (var c in Build(_tab)) body.Children.Add(c);
         var layout = U.Cols("250", "28", "*");
         layout.Children.Add(tabs);
         layout.Children.Add(body.Col(2));
-        root.Children.Add(U.Stackify(layout));
+        root.Children.Add(layout);
         Content = U.Page(root);
         Anim.Stagger(body, 40);
     }
@@ -146,7 +132,7 @@ public sealed partial class SettingsPage : UserControl, IPage
                 yield return Section("Акцентный цвет", null, Swatches());
                 yield return Section("Масштаб интерфейса", null,
                     Choice(new[] { 90, 100, 115, 130 }, (int)Math.Round(p.UiScale * 100), v => { p.UiScale = v / 100.0; AskRestart(); }, v => v + "%"));
-                yield return Section("Плавность", Anim.LowEndDevice ? "На этом телефоне анимации появления по умолчанию выключены — так быстрее." : "Без анимаций экраны открываются мгновенно — удобно на слабом телефоне.",
+                yield return Section("Плавность", "Без анимаций экраны открываются мгновенно — удобно на слабом компьютере.",
                     Choice(new[] { 0, 1, 2 }, p.Motion, v => { p.Motion = v; Anim.ApplyMotion(v); ProgressStore.Notify(); }, v => v switch { 0 => "Авто", 1 => "С анимацией", _ => "Без анимаций" }));
                 yield return Section("Анимация и звук", null, U.Stack(
                     Toggle("Анимированное интро при запуске", p.Intro, v => p.Intro = v),
@@ -156,9 +142,9 @@ public sealed partial class SettingsPage : UserControl, IPage
 
             case "notify":
                 yield return Section("Напоминания", null, U.Stack(
-                    Toggle(Shell.Compact ? "Напоминание в 19:00, если сегодня ещё не занимался" : "Системные напоминания (повторение, серия)", p.Reminders, v => p.Reminders = v),
+                    Toggle("Системные напоминания (повторение, серия)", p.Reminders, v => p.Reminders = v),
                     Toggle("Мягкий звук уведомлений", p.NotifySound, v => { p.NotifySound = v; if (v) Sfx.Reminder(); }),
-                    Toggle("Закрытие окна сворачивает в трей (напоминания продолжают приходить)", p.MinimizeToTray, v => p.MinimizeToTray = v).DesktopOnly()));
+                    Toggle("Закрытие окна сворачивает в трей (напоминания продолжают приходить)", p.MinimizeToTray, v => p.MinimizeToTray = v)));
                 yield return Section("Звук уведомлений", "Нажми, чтобы выбрать и послушать. Все звуки тихие и короткие.",
                     Choice(Enumerable.Range(0, Sfx.NotifyTones.Length).ToArray(), Math.Max(0, Array.FindIndex(Sfx.NotifyTones, t => t.id == p.NotifyTone)),
                         v => { p.NotifyTone = Sfx.NotifyTones[v].id; p.NotifySound = true; ProgressStore.Notify(); Sfx.Reminder(); }, v => Sfx.NotifyTones[v].title));

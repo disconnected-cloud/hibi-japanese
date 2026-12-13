@@ -29,7 +29,7 @@ public sealed class StatsPage : UserControl, IPage
         int days = p.History.Count(kv => kv.Value > 0);
         double recall = cards.Count == 0 ? 0 : cards.Where(c => c.Stability > 0)
             .Select(c => Fsrs.Retrievability(Math.Max(0, (DateTime.Now - c.LastReview).TotalDays), c.Stability)).DefaultIfEmpty(0).Average();
-        Avalonia.Controls.Primitives.UniformGrid kpi = Shell.Compact ? new TileGrid { MinTile = 150, MaxColumns = 2, Margin = new Thickness(-6, 0, -6, 0) } : new UniformGrid { Columns = 4, Margin = new Thickness(-6, 0, -6, 0) };
+        Avalonia.Controls.Primitives.UniformGrid kpi = new UniformGrid { Columns = 4, Margin = new Thickness(-6, 0, -6, 0) };
         kpi.Children.Add(Kpi("flame", "Серия", p.Streak, MainView.Plural(p.Streak, "день", "дня", "дней"), $"Дней с занятиями всего: {days}"));
         kpi.Children.Add(Kpi("crown", "Уровень", ProgressStore.Level, $"{p.Xp} XP", "Опыт за всё время"));
         kpi.Children.Add(Kpi("words", "Карточек", learned, $"{mastered} прочно", "Прочно — интервал повторения от 3 недель"));
@@ -50,16 +50,16 @@ public sealed class StatsPage : UserControl, IPage
             var d30 = Enumerable.Range(0, 30).Select(i => DateTime.Today.AddDays(i - 29)).ToArray();
             var xp = d30.Select(d => p.History.GetValueOrDefault(d.ToString("yyyy-MM-dd"))).ToArray();
             var xpChart = Report.Bars("ОПЫТ ЗА 30 ДНЕЙ", $"{xp.Sum()} XP · в среднем {xp.Sum() / 30} в день", xp,
-                d30.Select((d, i) => i % 7 == 1 ? d.ToString("dd.MM") : "").ToArray(), "Accent", true, Shell.Compact ? 5 : 9,
+                d30.Select((d, i) => i % 7 == 1 ? d.ToString("dd.MM") : "").ToArray(), "Accent", true, 9,
                 d30.Select((d, i) => $"{d:d MMM}: {xp[i]} XP").ToArray());
             var fc = Fsrs.Forecast(cards, 14);
             var fcChart = Report.Bars("ПРОГНОЗ ПОВТОРЕНИЙ", $"{fc.Sum()} карточек за 2 недели", fc,
-                fc.Select((_, i) => i == 0 ? "сег" : i % 4 == 0 ? DateTime.Today.AddDays(i).ToString("dd.MM") : "").ToArray(), "Info", false, Shell.Compact ? 8 : 12,
+                fc.Select((_, i) => i == 0 ? "сег" : i % 4 == 0 ? DateTime.Today.AddDays(i).ToString("dd.MM") : "").ToArray(), "Info", false, 12,
                 fc.Select((v, i) => $"{(i == 0 ? "Сегодня" : DateTime.Today.AddDays(i).ToString("ddd, d MMM"))}: {v}").ToArray());
             var two = U.Cols("3*", "16", "2*");
             two.Children.Add(U.Card(xpChart, new Thickness(22)));
             two.Children.Add(U.Card(fcChart, new Thickness(22)).Col(2));
-            return U.Stackify(two).M(0, 16, 0, 0);
+            return two.M(0, 16, 0, 0);
         });
 
         // ─────────── Память и навыки ───────────
@@ -68,7 +68,7 @@ public sealed class StatsPage : UserControl, IPage
             var mem = U.Cols("*", "16", "*");
             mem.Children.Add(U.Card(Memory(cards), new Thickness(22)));
             mem.Children.Add(U.Card(Skills(), new Thickness(22)).Col(2));
-            return U.Stackify(mem).M(0, 16, 0, 0);
+            return mem.M(0, 16, 0, 0);
         });
 
         later.Add(() => U.Card(Report.Goal(), new Thickness(22)).M(0, 16, 0, 0));
@@ -76,7 +76,7 @@ public sealed class StatsPage : UserControl, IPage
         // ─────────── Награды ───────────
         later.Add(() =>
         {
-            Avalonia.Controls.Primitives.UniformGrid rw = Shell.Compact ? new TileGrid { MinTile = 165, MaxColumns = 2, Margin = new Thickness(-6, 16, -6, 0) } : new UniformGrid { Columns = 4, Margin = new Thickness(-6, 16, -6, 0) };
+            Avalonia.Controls.Primitives.UniformGrid rw = new UniformGrid { Columns = 4, Margin = new Thickness(-6, 16, -6, 0) };
             rw.Children.Add(Kpi("shield", "Щиты серии", p.Shields, $"из {Challenges.MaxShields}", "Щит спасает серию, если пропустить день. Даётся за недельную цель"));
             rw.Children.Add(Kpi("medal", "Значки недель", p.Badges.Count, MainView.Plural(p.Badges.Count, "неделя", "недели", "недель"), "Недели, когда взята недельная цель по опыту"));
             rw.Children.Add(Kpi("star", "Идеальные дни", p.PerfectDays, "все испытания", "Дни, когда выполнены все три испытания"));
@@ -103,8 +103,8 @@ public sealed class StatsPage : UserControl, IPage
     static Control Heatmap()
     {
         var hist = ProgressStore.P.History;
-        int weeks = Shell.Compact ? 17 : 53;
-        double cell = Shell.Compact ? 14 : 12.5;
+        int weeks = 53;
+        double cell = 12.5;
         var accent = ((ISolidColorBrush)U.B("Accent")).Color;
         var today = DateTime.Today;
         var start = today.AddDays(-((int)today.DayOfWeek + 6) % 7).AddDays(-7 * (weeks - 1)); // понедельник первой недели
@@ -140,7 +140,7 @@ public sealed class StatsPage : UserControl, IPage
         foreach (byte a in new byte[] { 0, 70, 130, 190, 255 })
             legend.Children.Add(new Border { Width = 11, Height = 11, CornerRadius = new CornerRadius(3), Background = a == 0 ? U.B("Surface2") : new SolidColorBrush(Color.FromArgb(a, accent.R, accent.G, accent.B)) }.CenterV());
         legend.Children.Add(U.T("больше", "Muted", 12).CenterV().M(4, 0, 0, 0));
-        head.Children.Add(legend.DesktopOnly().Col(1));
+        head.Children.Add(legend.Col(1));
         var sv = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = grid };
         sv.Loaded += (_, _) => sv.Offset = new Vector(sv.Extent.Width, 0); // на узком экране видна последняя неделя
         return U.Stack(head, sv);

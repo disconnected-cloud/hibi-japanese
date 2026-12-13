@@ -88,7 +88,7 @@ public static class Art
         }
         if (bmp == null) return new Border { Height = height };
         var img = new Image { Source = bmp, Height = height, Stretch = Stretch.Uniform };
-        RenderOptions.SetBitmapInterpolationMode(img, Shell.Compact ? Avalonia.Media.Imaging.BitmapInterpolationMode.MediumQuality : Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality);
+        RenderOptions.SetBitmapInterpolationMode(img, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality);
         return img;
     }
 
@@ -104,7 +104,6 @@ public static class Art
     /// <summary>Маскот с репликой в облачке — для пустых экранов, итогов и подсказок.</summary>
     public static Control Say(string text, Mood mood = Mood.Happy, double size = 120, bool tama = false)
     {
-        if (Shell.Compact) size = Math.Min(size, 72); // узкий экран: облачку с текстом нужна ширина
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("auto,*") };
         // в облачке нужен крупный портрет, а не фигура в полный рост
         g.Children.Add(Anime(mood switch { Mood.Joy => "cheer", Mood.Wow => "bunny", _ => "head" }, size * 0.85).Also(i => i.VerticalAlignment = VerticalAlignment.Center));
@@ -223,15 +222,13 @@ public static class Art
         var tile = new Border
         {
             Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.3), Background = Grad(d.A, d.B, 45),
-            // размытая тень дорога для телефонного GPU, а плиток в списках десятки — на телефоне без неё (плавная прокрутка)
-            BoxShadow = size >= 40 && !Shell.Compact ? BoxShadows.Parse($"0 {size * 0.1:0} {size * 0.3:0} 0 #40000000") : default,
+            BoxShadow = size >= 40 ? BoxShadows.Parse($"0 {size * 0.1:0} {size * 0.3:0} 0 #40000000") : default,
         };
         if (d.Glyph != null)
         {
             tile.Child = new TextBlock
             {
-                // на Android у японского шрифта нет жирного начертания — жирный знак рисовался «квадратиком»
-                Text = d.Glyph, FontFamily = U.R<FontFamily>("JpFont"), FontWeight = OperatingSystem.IsAndroid() ? FontWeight.Normal : FontWeight.Bold, FontSize = size * 0.52, Foreground = Brushes.White,
+                Text = d.Glyph, FontFamily = U.R<FontFamily>("JpFont"), FontWeight = FontWeight.Bold, FontSize = size * 0.52, Foreground = Brushes.White,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, size * 0.04),
             };
             return tile;
@@ -249,7 +246,7 @@ public static class Art
     public static Control Glyph(string name, double size, IBrush brush)
     {
         if (!Icons.TryGetValue(name, out var d)) d = Icons["sparkle"];
-        if (d.Glyph != null) return new TextBlock { Text = d.Glyph, FontFamily = U.R<FontFamily>("JpFont"), FontWeight = OperatingSystem.IsAndroid() ? FontWeight.Normal : FontWeight.Bold, FontSize = size * 0.85, Foreground = brush, VerticalAlignment = VerticalAlignment.Center };
+        if (d.Glyph != null) return new TextBlock { Text = d.Glyph, FontFamily = U.R<FontFamily>("JpFont"), FontWeight = FontWeight.Bold, FontSize = size * 0.85, Foreground = brush, VerticalAlignment = VerticalAlignment.Center };
         var c = new Canvas { Width = 24, Height = 24 };
         if (d.Fill != null) c.Children.Add(P(d.Fill, brush));
         if (d.Path != null) c.Children.Add(P(d.Path, null, brush, 2));

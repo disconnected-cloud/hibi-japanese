@@ -114,21 +114,17 @@ public static class Anim
 
     /// <summary>
     /// Облегчённый режим: без каскадов и плавных появлений — каждое из них перерисовывает экран ~25 раз.
-    /// Сам включается на слабом телефоне (≤ 4 ядер или &lt; 3 ГБ памяти), в настройках можно выбрать вручную.
+    /// Сам включается, если в Windows выключены эффекты анимации; в настройках можно выбрать вручную.
     /// </summary>
     public static bool Lite;
 
-    public static bool LowEndDevice =>
-        OperatingSystem.IsAndroid() && (Environment.ProcessorCount <= 4 || GC.GetGCMemoryInfo().TotalAvailableMemoryBytes is > 0 and < 3L << 30);
-
-    public static void ApplyMotion(int motion) => Lite = motion == 2 || (motion == 0 && (LowEndDevice || SystemReducedMotion));
+    public static void ApplyMotion(int motion) => Lite = motion == 2 || (motion == 0 && SystemReducedMotion);
 
     /// <summary>Windows: «Специальные возможности → Визуальные эффекты → Эффекты анимации» выключены — без анимаций и тут (7.6).</summary>
     static bool SystemReducedMotion
     {
         get
         {
-            if (!OperatingSystem.IsWindows()) return false;
             try { return SystemParametersInfo(0x1042 /* SPI_GETCLIENTAREAANIMATION */, 0, out int on, 0) && on == 0; }
             catch { return false; } // нет user32 — считаем, что анимации разрешены
         }
@@ -150,7 +146,6 @@ public static class Anim
     /// <summary>Каскадное появление детей панели.</summary>
     public static void Stagger(Panel p, int step = 40, int start = 0, int max = 24)
     {
-        if (Shell.Compact) max = Math.Min(max, 6); // телефон: анимируем только то, что на первом экране
         int i = 0;
         foreach (var c in p.Children)
         {

@@ -139,14 +139,14 @@ public sealed class WordPage : UserControl, IPage
             var fp = new StackPanel();
             fp.Children.Add(U.T(forms[0].name.StartsWith("отриц") ? "Формы прилагательного" : "Спряжение", "H2", 19).M(0, 0, 0, 4));
             fp.Children.Add(U.T("Нажми на форму, чтобы послушать.", "Muted", 12.5).M(0, 0, 0, 10));
-            var grid = new Avalonia.Controls.Primitives.UniformGrid { Columns = U.Columns(4, 2) };
+            var grid = new Avalonia.Controls.Primitives.UniformGrid { Columns = 4 };
             foreach (var (name, form) in forms)
             {
                 var f = form;
                 var b = new Button
                 {
-                    HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 8, 8), Padding = Shell.Compact ? new Thickness(10, 8) : new Thickness(12, 8),
-                    Content = U.Stack(U.T(name, "Muted", 12), U.Jp(f, Shell.Compact ? 15.5 : 18).Also(t => t.TextWrapping = TextWrapping.NoWrap), U.T(Kana.ToRomaji(FormKana(_e.Jp, _e.Kana, f)), "Muted", 12)),
+                    HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(12, 8),
+                    Content = U.Stack(U.T(name, "Muted", 12), U.Jp(f, 18).Also(t => t.TextWrapping = TextWrapping.NoWrap), U.T(Kana.ToRomaji(FormKana(_e.Jp, _e.Kana, f)), "Muted", 12)),
                 };
                 b.Click += (_, _) => Speech.Say(f);
                 grid.Children.Add(b);

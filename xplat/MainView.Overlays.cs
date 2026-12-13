@@ -71,10 +71,9 @@ public partial class MainView : UserControl
         close.Click += (_, _) => CloseOverlay();
         var card = new Border
         {
-            // на телефоне — во всю ширину с полями (минимум 440 не помещался в экран 360)
-            Classes = { "Card" }, MinWidth = Shell.Compact ? 0 : 440, MaxWidth = maxWidth, HorizontalAlignment = Shell.Compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center, Margin = Shell.Compact ? new Thickness(12) : default,
-            Padding = Shell.Compact ? new Thickness(18, 16) : new Thickness(30, 22), BoxShadow = BoxShadows.Parse("0 6 24 0 #59000000"),
+            Classes = { "Card" }, MinWidth = 440, MaxWidth = maxWidth, HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Padding = new Thickness(30, 22), BoxShadow = BoxShadows.Parse("0 6 24 0 #59000000"),
             Child = new Grid { Children = { content, close } },
         };
         overlay.Children.Add(card);
@@ -124,10 +123,8 @@ public partial class MainView : UserControl
     /// <summary>Черты 日々 прорисовываются кистью, затем появляется название, и экран растворяется (~3 с, пропуск — клик/клавиша).</summary>
     void PlayIntro()
     {
-        var cl = Platform.Hooks.Args ?? Environment.GetCommandLineArgs();
+        var cl = Environment.GetCommandLineArgs();
         if (!cl.Contains("--intro") && (!ProgressStore.P.Intro || cl.Any(a => a.StartsWith("--")))) return;
-        // телефон: заставка только при самом первом запуске — дальше сразу к делу (каждый раз это ~4 с ожидания)
-        if (Shell.Compact && !cl.Contains("--intro") && !ProgressStore.P.Flags.Add("intro-seen")) return;
         _intro.IsVisible = true;
         _intro.Opacity = 1;
         var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };

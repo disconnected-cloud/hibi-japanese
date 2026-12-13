@@ -34,10 +34,8 @@ public sealed class DictPage : UserControl, IPage
 {
     public string Title => "Словарь";
     readonly ListBox _list;
-    // телефон: страница прокручивается целиком, результаты — порциями (см. WordsPage)
-    readonly StackPanel _plain = new();
-    List<DictRow> _rows = new();
-    int _shown = 30;
+    // словарь не загрузился — кнопка «Попробовать ещё раз» на месте списка
+    readonly StackPanel _fail = new();
     readonly StackPanel _empty = new();
     readonly StackPanel _recent = new();
 
@@ -72,13 +70,12 @@ public sealed class DictPage : UserControl, IPage
         _debounce.Tick += (_, _) => { _debounce.Stop(); Search(); };
         _box.TextChanged += (_, _) => { _debounce.Stop(); _debounce.Start(); };
 
-        var root = new Grid { Margin = (Shell.Compact ? new Thickness(12, 12, 12, 16) : new Thickness(40, 12, 40, 16)), MaxWidth = 1240 };
+        var root = new Grid { Margin = new Thickness(40, 12, 40, 16), MaxWidth = 1240 };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(Shell.Compact ? new RowDefinition { Height = GridLength.Auto } : new RowDefinition());
-        root.Children.Add(U.Header("辞", "Словарь", Shell.Compact ? $"JMdict — {JDict.CountLabel} статей. Ищи по-русски, латиницей, каной или кандзи."
-            : $"Справочник JMdict — {JDict.CountLabel} статей, чтобы найти любое слово. Учебные слова с карточками — в разделе «Слова». Ищи по-русски, латиницей (taberu), каной или кандзи."));
+        root.RowDefinitions.Add(new RowDefinition());
+        root.Children.Add(U.Header("辞", "Словарь", $"Справочник JMdict — {JDict.CountLabel} статей, чтобы найти любое слово. Учебные слова с карточками — в разделе «Слова». Ищи по-русски, латиницей (taberu), каной или кандзи."));
 
         var search = new Grid();
         search.Children.Add(_box);
@@ -89,7 +86,7 @@ public sealed class DictPage : UserControl, IPage
         search.Children.Add(new TextBlock { Text = "", FontFamily = U.R<FontFamily>("Icons"), FontSize = 16, Foreground = U.B("Muted"), Margin = new Thickness(16, 0, 0, 0), IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center });
         root.Children.Add(search.RowAt(1));
         root.Children.Add(_info.M(2, 10, 0, 10).RowAt(2));
-        root.Children.Add((Shell.Compact ? (Control)_plain : _list).RowAt(3));
+        root.Children.Add((_list).RowAt(3));
         // Пустой экран: подсказка и примеры запросов
         var chips = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) };
         foreach (var q in new[] { "кошка", "taberu", "ありがとう", "猫", "вкусный", "benkyou", "友達", "путешествие" })
@@ -105,19 +102,8 @@ public sealed class DictPage : UserControl, IPage
         _empty.Children.Add(_recent);
         _empty.Margin = new Thickness(0, 10, 0, 0);
         root.Children.Add(_empty.RowAt(3));
-        Content = Shell.Compact ? new ScrollViewer { Content = root, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled } : root;
-    }
-
-    void RenderPlain()
-    {
-        _plain.Children.Clear();
-        foreach (var r in _rows.Take(_shown)) _plain.Children.Add(RowView(r));
-        if (_rows.Count > _shown)
-        {
-            var more = U.Btn($"Показать ещё (осталось {_rows.Count - _shown})", () => { _shown += 30; RenderPlain(); }, "", "");
-            more.HorizontalAlignment = HorizontalAlignment.Stretch;
-            _plain.Children.Add(more.M(0, 4, 0, 12));
-        }
+        root.Children.Add(_fail.RowAt(3));
+        Content = root;
     }
 
     /// <summary>Запрос, переданный из палитры Ctrl+K.</summary>
@@ -134,8 +120,8 @@ public sealed class DictPage : UserControl, IPage
             catch
             {
                 _info.Text = "Словарь не загрузился. Подробности — в журнале (Настройки → «Обратная связь»).";
-                _plain.Children.Clear();
-                _plain.Children.Add(U.Btn("Попробовать ещё раз", OnShown, "Primary", "").Also(b => b.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left));
+                _fail.Children.Clear();
+                _fail.Children.Add(U.Btn("Попробовать ещё раз", OnShown, "Primary", "").Also(b => b.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left));
                 _empty.IsVisible = false;
                 return;
             }
@@ -153,7 +139,7 @@ public sealed class DictPage : UserControl, IPage
         if (q.Trim().Length == 0)
         {
             _list.ItemsSource = null;
-            _plain.Children.Clear();
+            _fail.Children.Clear();
             _empty.IsVisible = true;
             _info.Text = $"{JDict.Count:N0} статей. Введи слово — по-русски, латиницей, каной или кандзи. Кнопка «+» добавит слово в твои карточки.";
             return;
@@ -165,34 +151,18 @@ public sealed class DictPage : UserControl, IPage
         try { res = await Task.Run(() => JDict.Search(q, ct: cts.Token)); }
         catch (OperationCanceledException) { return; }
         if (id != _searchId) return; // пришёл более новый запрос
-        if (Shell.Compact) { _rows = res.Select(e => new DictRow(e)).ToList(); _shown = 30; RenderPlain(); }
-        else _list.ItemsSource = res.Select(e => new DictRow(e)).ToList();
+        _fail.Children.Clear();
+        _list.ItemsSource = res.Select(e => new DictRow(e)).ToList();
         _info.Text = q.Trim().Length == 0
             ? $"{JDict.Count:N0} статей · показаны самые частые слова"
             : res.Count == 0 ? "Ничего не найдено. Попробуй другое написание или более короткий запрос."
             : $"Найдено: {res.Count}{(res.Count >= 120 ? "+" : "")}";
     }
 
-    /// <summary>Телефон: слово с чтением и кнопками сверху, перевод ниже.</summary>
-    static Control CompactRow(DictRow r)
-    {
-        var top = U.Cols("*", "auto");
-        top.Children.Add(U.Row(10, new TextBlock { Text = r.Jp, FontFamily = U.R<FontFamily>("JpFont"), FontSize = 20 },
-            U.Stack(new TextBlock { Text = r.Kana, FontFamily = U.R<FontFamily>("JpFont"), FontSize = 13, Foreground = U.B("Accent") }, new TextBlock { Text = r.Romaji, FontSize = 12, Foreground = U.B("Muted") }).CenterV()));
-        var speak = new Button { Content = "\uE767", Width = 34, Height = 34, Classes = { "IconButton" } };
-        speak.Click += (_, _) => Speech.Say(r.E.Kana);
-        var add = new Button { Content = r.AddGlyph, Width = 34, Height = 34, Classes = { "IconButton" } };
-        add.Click += (_, _) => { if (JDict.AddToStudy(r.E)) { add.Content = "\uE73E"; Shell.Toast($"«{r.E.Jp}» добавлено в «Мои слова»", "追加"); } };
-        top.Children.Add(U.Row(0, speak, add).Col(1));
-        var sp = U.Stack(top, new TextBlock { Text = r.Ru, FontSize = 13.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
-        return new Border { Margin = new Thickness(0, 0, 0, 6), Padding = new Thickness(14, 8), CornerRadius = new CornerRadius(12), Background = U.B("Surface"), BorderBrush = U.B("Stroke"), BorderThickness = new Thickness(1), Child = sp };
-    }
-
     /// <summary>Строка словаря (аналог WPF DataTemplate «DictRow»).</summary>
     static Control RowView(DictRow? r)
     {
         if (r == null) return new Border();
-        if (Shell.Compact) return CompactRow(r);
         var g = U.Cols("190", "190", "*", "auto");
         var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         left.Children.Add(new TextBlock { Text = r.Jp, FontFamily = U.R<FontFamily>("JpFont"), FontSize = 22, TextTrimming = TextTrimming.CharacterEllipsis });
