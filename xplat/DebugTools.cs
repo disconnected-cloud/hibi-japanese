@@ -445,6 +445,13 @@ public partial class MainView
                         System.IO.File.WriteAllBytes(System.IO.Path.Combine(Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? ".", $"words-{cu.Num:00}-{i + 1}.png"), png);
                 break;
             case "pathroot": NavigateRoot("path"); break;
+            case "seasons": // все четыре сезонных оформления рядом
+                Push(new UserControl { Content = new UniformGrid { Columns = 2, Children = {
+                    new Border { Background = U.B("Surface2"), Margin = new Thickness(8), Child = new Controls.SeasonFx(Controls.SeasonFx.Season.Winter) },
+                    new Border { Background = U.B("Surface2"), Margin = new Thickness(8), Child = new Controls.SeasonFx(Controls.SeasonFx.Season.Spring) },
+                    new Border { Background = U.B("Surface2"), Margin = new Thickness(8), Child = new Controls.SeasonFx(Controls.SeasonFx.Season.Summer) },
+                    new Border { Background = U.B("Surface2"), Margin = new Thickness(8), Child = new Controls.SeasonFx(Controls.SeasonFx.Season.Autumn) } } } });
+                break;
             case "homedone" or "pathdone": // первые три юнита пройдены (только в памяти) — печати на пути и на главной
                 foreach (var cu in Db.Course.Take(3)) ProgressStore.P.Flags.Add("skip:" + cu.Id);
                 NavigateRoot(what == "homedone" ? "home" : "path"); break;

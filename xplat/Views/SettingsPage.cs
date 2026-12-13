@@ -150,6 +150,7 @@ public sealed partial class SettingsPage : UserControl, IPage
                     Choice(new[] { 0, 1, 2 }, p.Motion, v => { p.Motion = v; Anim.ApplyMotion(v); ProgressStore.Notify(); }, v => v switch { 0 => "Авто", 1 => "С анимацией", _ => "Без анимаций" }));
                 yield return Section("Анимация и звук", null, U.Stack(
                     Toggle("Анимированное интро при запуске", p.Intro, v => p.Intro = v),
+                    Toggle("Сезонное оформление главной: снег, сакура, светлячки, момидзи", p.SeasonFx, v => { p.SeasonFx = v; ProgressStore.Notify(); }),
                     Toggle("Звуки ответов", p.Sounds, v => { p.Sounds = v; if (v) Sfx.Ok(); })));
                 break;
 

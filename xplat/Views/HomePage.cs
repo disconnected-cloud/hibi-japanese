@@ -107,7 +107,8 @@ public sealed class HomePage : UserControl, IPage
                 StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
                 GradientStops = { new GradientStop(((ISolidColorBrush)U.B("Surface")).Color, 0), new GradientStop(((ISolidColorBrush)U.B("AccentSoft")).Color, 1) },
             },
-            Child = hero,
+            // сезонные частицы — за текстом и маскотом
+            Child = SeasonFx.Enabled ? new Grid { Children = { new SeasonFx(SeasonFx.Now(DateTime.Today)), hero } } : hero,
         };
         var row = heroCard;
         root.Children.Add(heroCard);

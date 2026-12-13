@@ -32,6 +32,7 @@ public sealed class Progress
     public int NewPerSession { get; set; } = 10;
     public bool Petals { get; set; }
     public bool Intro { get; set; } = true;
+    public bool SeasonFx { get; set; } = true;                 // сезонное оформление главной: снег, сакура, светлячки, момидзи
     public bool LightTheme { get; set; }
     public bool NightTheme { get; set; }               // «Ночь»: чёрный фон, приглушённые цвета
     public string JpFontName { get; set; } = "";       // шрифт японского текста, "" — системный по умолчанию
