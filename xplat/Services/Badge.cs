@@ -9,7 +9,7 @@ namespace Matsubakira.Services;
 
 /// <summary>
 /// Иконка приложения со значком числа карточек к повторению — для панели задач и трея.
-/// Рисуется на лету (иероглиф 日 + кружок с числом), в светлом и тёмном варианте под тему панели.
+/// Рисуется на лету: иконка Hibi и кружок с числом (обводка кружка — под светлую или тёмную панель).
 /// </summary>
 public static class Badge
 {
@@ -38,20 +38,14 @@ public static class Badge
     /// <summary>PNG-картинка иконки size×size.</summary>
     public static byte[] Render(int count, bool light, int size)
     {
-        var accent = Color.Parse(light ? "#D9487A" : "#F07AA0");
         var root = new Grid { Width = size, Height = size };
-        // подложка — скруглённый квадрат, иероглиф в цвете акцента
-        root.Children.Add(new Border
+        // сама иконка Hibi (персонаж на красном солнце); число — кружком поверх
+        if (AppIcon() is { } icon)
         {
-            CornerRadius = new CornerRadius(size * 0.22), Margin = new Thickness(size * 0.04),
-            Background = new SolidColorBrush(Color.Parse(light ? "#1C1B1F" : "#16171C")),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, accent.R, accent.G, accent.B)), BorderThickness = new Thickness(Math.Max(1, size / 32.0)),
-        });
-        root.Children.Add(new TextBlock
-        {
-            Text = "日", FontSize = size * 0.62, Foreground = new SolidColorBrush(accent),
-            FontFamily = TryFont("JpSerif"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, size * 0.04),
-        });
+            var img = new Image { Source = icon, Width = size, Height = size };
+            RenderOptions.SetBitmapInterpolationMode(img, BitmapInterpolationMode.HighQuality);
+            root.Children.Add(img);
+        }
         if (count > 0)
         {
             var text = count > 99 ? "99+" : count.ToString();
@@ -78,7 +72,12 @@ public static class Badge
         return ms.ToArray();
     }
 
-    static FontFamily TryFont(string key) { try { return U.R<FontFamily>(key); } catch { return FontFamily.Default; } }
+    static Bitmap? _icon;
+    static Bitmap? AppIcon()
+    {
+        try { return _icon ??= new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://Kotodama/Assets/app.png"))); }
+        catch (Exception e) { CrashReport.Warn("Иконка приложения", e); return null; }
+    }
 
     /// <summary>Обновить иконку окна (панель задач) и трея, если число карточек или тема изменились.</summary>
     public static void Update(Window w)

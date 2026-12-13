@@ -9,3 +9,5 @@ tests/**/bin/
 tests/**/obj/
 start.txt
 *.zip
+tools/icons/node_modules/
+tools/icons/out/

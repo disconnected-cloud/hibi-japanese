@@ -20,3 +20,7 @@ coach.png     — File:Wikipe-tan-ErneMogilevich-UserPage.png — Kasuga — CC 
 zen.png       — File:Wikipe-tan meditating.png — Kasuga — CC BY-SA 3.0
 sweep.png     — File:Wikipe-tan mopping.png — Kasuga — CC BY-SA 3.0
 trophy.png    — File:Wikipetan dorada Animangaton.png — Mushii — CC BY-SA 3.0
+
+Иконка Hibi (Assets/app.ico, app.png) и аватар Telegram-бота — персонаж с File:Kemonomimi girl in chibi style.svg
+(https://commons.wikimedia.org/wiki/File:Kemonomimi_girl_in_chibi_style.svg) — Niabot — CC BY-SA 3.0.
+Фон рисунка убран, персонаж посажен на плашку Hibi; иконки распространяются под той же лицензией CC BY-SA 3.0.

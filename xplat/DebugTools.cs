@@ -445,6 +445,10 @@ public partial class MainView
                         System.IO.File.WriteAllBytes(System.IO.Path.Combine(Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? ".", $"words-{cu.Num:00}-{i + 1}.png"), png);
                 break;
             case "pathroot": NavigateRoot("path"); break;
+            case "badge": // KOTODAMA_OUT=папка — значок панели задач и трея с числом карточек
+                foreach (var (n, sz) in new[] { (0, 64), (7, 64), (124, 64), (7, 32) })
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? ".", $"badge-{n}-{sz}.png"), Badge.Render(n, false, sz));
+                break;
             case "mp3": // KOTODAMA_OUT=файл.mp3 — аудиоурок из трёх фраз разговорника
                 Platform.AudioPlayer.Muted = false; Player.Source = "phrases"; Player.Load();
                 _ = AudioExport.SaveAsync(Player.List.Take(3).ToList(), Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? "test.mp3", new Progress<(int, int)>(), CancellationToken.None)
