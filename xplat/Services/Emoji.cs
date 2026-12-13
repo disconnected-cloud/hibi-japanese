@@ -5,7 +5,7 @@ using Avalonia.Platform;
 
 namespace Matsubakira.Services;
 
-/// <summary>Иллюстрации — Microsoft Fluent Emoji (MIT, 3D). Встроены в приложение и кэшируются.</summary>
+/// <summary>Иллюстрации — свои, в японском стиле (tools/icons, PNG 128×128). Имена — как у эмодзи, которые они заменили. Кэшируются.</summary>
 public static class Emoji
 {
     static readonly Dictionary<string, Bitmap?> Cache = new();

@@ -83,7 +83,6 @@ build-installer.cmd                  :: установщик (нужен Inno Se
 | Части кандзи | [KRADFILE](https://www.edrdg.org/krad/kradinf.html) © EDRDG | CC BY-SA 4.0 |
 | Порядок черт | [KanjiVG](https://kanjivg.tagaini.net/) © Ulrich Apel | CC BY-SA 3.0 |
 | Примеры фраз | [Tatoeba](https://tatoeba.org) | CC BY 2.0 FR |
-| Иллюстрации | [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) | MIT |
 | Маскот | [Википе-тан](https://commons.wikimedia.org/wiki/Category:Wikipe-tan) (Wikimedia Commons; авторы по файлам — в [`Assets/anime/CREDITS.txt`](Assets/anime/CREDITS.txt)) | CC BY-SA 3.0 / 4.0 |
 | Иконка Hibi и аватар бота | Персонаж — [«Kemonomimi girl in chibi style»](https://commons.wikimedia.org/wiki/File:Kemonomimi_girl_in_chibi_style.svg), Niabot (Wikimedia Commons), без фона, на плашке Hibi; сборка — [`tools/icons`](tools/icons) | CC BY-SA 3.0 |
 | Распознавание речи | [OpenAI Whisper](https://github.com/openai/whisper) через [Whisper.net](https://github.com/sandrohanea/whisper.net) | MIT |
