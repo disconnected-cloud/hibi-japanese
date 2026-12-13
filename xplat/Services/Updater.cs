@@ -14,7 +14,8 @@ namespace Matsubakira.Services;
 /// </summary>
 public static class Updater
 {
-    public const string Repo = "disconnected-cloud/kotodama-japanese";
+    // до 1.2 репозиторий назывался kotodama-japanese — старые копии приходят по нему, GitHub перенаправляет на новый
+    public const string Repo = "disconnected-cloud/hibi-japanese";
     public sealed record Release(Version Version, string Tag, string Notes, string Url, long Size, string? SumsUrl = null);
 
     /// <summary>
