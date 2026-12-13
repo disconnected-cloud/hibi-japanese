@@ -177,6 +177,37 @@ public static class Anim
             () => Run((s, "sc"), 0.92, 1, 220, v => { s.ScaleX = v; s.ScaleY = v; }, Ease.BackOut(0.8)));
     }
 
+    /// <summary>Вспышка: элемент раздувается и чуть поворачивается, потом пружинит назад (огонёк серии).</summary>
+    public static void Flare(Visual el)
+    {
+        if (Lite) return;
+        var (s, _) = Transforms(el);
+        Run((s, "sc"), 1, 1.6, 180, v => { s.ScaleX = v; s.ScaleY = v; }, Ease.CubicOut, 0,
+            () => Run((s, "sc"), 1.6, 1, 420, v => { s.ScaleX = v; s.ScaleY = v; }, Ease.BackOut(1.2)));
+    }
+
+    /// <summary>Верный ответ: фон кнопки коротко вспыхивает цветом «верно» и затухает до мягкого.</summary>
+    public static void Glow(Avalonia.Controls.Primitives.TemplatedControl el, Color strong, IBrush rest)
+    {
+        if (Lite) { el.Background = rest; return; }
+        var b = new SolidColorBrush(Color.FromArgb(140, strong.R, strong.G, strong.B));
+        el.Background = b;
+        Run((el, "glow"), 0.55, 0, 420, v => b.Color = Color.FromArgb((byte)(255 * v), strong.R, strong.G, strong.B), Ease.CubicOut, 120, () => el.Background = rest);
+    }
+
+    /// <summary>Полоска прогресса заполняется от нуля до своего значения, а не появляется сразу полной.</summary>
+    public static void Fill(Avalonia.Controls.ProgressBar pb)
+    {
+        if (Lite || pb.IsIndeterminate || pb.Value <= pb.Minimum || Shell.TestRun) return;
+        double to = pb.Value, min = pb.Minimum, last = to;
+        // значение поменяли снаружи, пока полоска заполнялась, — уступаем ему, а не дорисовываем старое
+        Run((pb, "fill"), min, to, 650, v =>
+        {
+            if (last != to && pb.Value != last) { Stop((pb, "fill")); return; }
+            pb.Value = last = v;
+        }, Ease.QuinticOut, 80);
+    }
+
     public static void Shake(Visual el)
     {
         if (Lite) return; // «без анимаций» — и без тряски (Д7)

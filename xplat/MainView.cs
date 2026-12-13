@@ -53,6 +53,8 @@ public partial class MainView : UserControl
     readonly TextBlock _toastJp = new(), _toastText = new();
     readonly Grid _intro = new() { IsVisible = false };
     readonly TextBlock _streak = new(), _levelText = new(), _goalText = new();
+    Control? _flame;
+    int _shownStreak = -1;
     readonly ProgressBar _goalBar = new() { Height = 4 }, _xpBar = new() { Height = 4, Margin = new Thickness(0, 6, 0, 0) };
     readonly Border _dueBadge = new();
     readonly TextBlock _dueText = new();
@@ -413,6 +415,9 @@ public partial class MainView : UserControl
         Challenges.Check();
         var p = ProgressStore.P;
         _streak.Text = $"{p.Streak} {Plural(p.Streak, "день", "дня", "дней")}";
+        // серия выросла (первое занятие за день) — огонёк вспыхивает
+        if (_shownStreak >= 0 && p.Streak > _shownStreak && _flame != null) Anim.Flare(_flame);
+        _shownStreak = p.Streak;
         _railStreak.Text = p.Streak.ToString();
         int lvl = ProgressStore.Level;
         _levelText.Text = $"Ур. {lvl}";

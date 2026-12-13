@@ -19,6 +19,8 @@ public partial class App : Application
         System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.CurrentCulture = ru;
         System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = System.Globalization.CultureInfo.CurrentUICulture = ru;
         AvaloniaXamlLoader.Load(this);
+        // все полоски прогресса заполняются плавно при появлении
+        Avalonia.Controls.Control.LoadedEvent.AddClassHandler<Avalonia.Controls.ProgressBar>((pb, _) => Anim.Fill(pb));
     }
 
     public override void OnFrameworkInitializationCompleted()

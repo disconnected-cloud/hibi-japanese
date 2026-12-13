@@ -45,7 +45,8 @@ public partial class MainView : UserControl
         _xpBar.Margin = new Thickness(0, 5, 0, 0);
         _xpBar.Tip("Прогресс до следующего уровня");
         var top = new Grid();
-        top.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { Controls.Art.Icon("flame", 22), _streak } });
+        _flame = Controls.Art.Icon("flame", 22);
+        top.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { _flame, _streak } });
         top.Children.Add(_levelText);
         var goalRow = new Grid { Margin = new Thickness(0, 8, 0, 5) };
         goalRow.Children.Add(new TextBlock { Text = "Сегодня", FontSize = 12, Foreground = U.B("Faint") });

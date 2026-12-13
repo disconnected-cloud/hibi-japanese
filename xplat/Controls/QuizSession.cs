@@ -263,7 +263,8 @@ public sealed class QuizSession : Grid, IPage, IKeyTarget, IFocusPage
             else if (o == b) { o.Background = U.B("BadSoft"); o.BorderBrush = U.B("Bad"); }
             else o.Opacity = 0.45;
         }
-        if (ok) Anim.Pop(b, 0.92); else Anim.Shake(b);
+        if (ok) { Anim.Pop(b, 0.92); if (U.B("Good") is ISolidColorBrush good) Anim.Glow(b, good.Color, U.B("GoodSoft")); }
+        else Anim.Shake(b);
         Answered(ok);
     }
 
