@@ -151,3 +151,14 @@ public class TgShortPostCoverageTests
         }
     }
 }
+
+public class PhraseDictationTests
+{
+    [Fact]
+    public void AnswerNormalizedToHiraganaFromKanaOrRomaji()
+    {
+        Assert.Equal("わたしわがくせいです", Matsubakira.Views.TrainersPage.DictNorm("Watashi wa gakusei desu."));
+        Assert.Equal("わたしは", Matsubakira.Views.TrainersPage.DictNorm("ワタシ、は。"));
+        Assert.Equal("こーひー", Matsubakira.Views.TrainersPage.DictNorm("コーヒー"));
+    }
+}

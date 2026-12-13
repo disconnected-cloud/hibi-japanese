@@ -272,6 +272,7 @@ public sealed class TrainersPage : UserControl, IPage
         var listen = Group(
             Tile("播", "Аудиоплеер", "Слушай слова и фразы без экрана: японский — пауза — перевод", () => Shell.Open(new PlayerPage())),
             Tile("聞", "Диктант", "Слушай и записывай слово", () => Shell.Open(Dictation())),
+            Tile("綴", "Диктант фраз", "Целая фраза на слух — напиши каной или латиницей, ошибки подсвечу по буквам", () => Shell.Open(PhraseDictation())),
             Tile("調", "Питч-акцент на слух", "Слово звучит — узнай рисунок тона: ровный, падение в начале, в середине или после слова", () => Shell.Open(PitchListening())),
             Tile("耳", "Фразы на слух", "Целые фразы в обычном темпе, без текста — что сказали?", () => Shell.Open(PhraseListening())),
             Tile("対", "Минимальные пары", "おばさん или おばあさん? Слух и произношение", () => Shell.Open(new PairsPage())));
@@ -447,6 +448,30 @@ public sealed class TrainersPage : UserControl, IPage
             Explain = $"{w.Jp} — {w.Kana} ({w.Romaji}) — {w.Ru}",
         });
         return new QuizSession("Диктант", qs);
+    }
+
+    /// <summary>Каноническая запись для сравнения в диктанте: хирагана без пробелов и знаков; латиница переводится в кану.</summary>
+    public static string DictNorm(string s)
+    {
+        s = QuizSession.StdAnswer(s);
+        if (s.Any(c => c is >= 'a' and <= 'z')) s = Kana.FromRomaji(s);
+        return new string(Kana.ToHiragana(s).Where(c => c is >= 'ぁ' and <= 'ゖ' or 'ー').ToArray());
+    }
+
+    /// <summary>Диктант фраз: фраза звучит целиком, ответ — каной или латиницей; ошибка — разбор по буквам.</summary>
+    public static QuizSession PhraseDictation(int n = 8)
+    {
+        var pool = Db.SpeechLessons.SelectMany(l => l.Items)
+            .Where(x => x.Kana.Length > 0 && DictNorm(x.Kana).Length is >= 4 and <= 16).DistinctBy(x => x.Kana).ToList();
+        var qs = pool.Shuffled().Take(n).Select(x => new QuizQ
+        {
+            Prompt = "聞いて書いて", PromptSize = 44, Sub = "Послушай фразу и напиши её каной или латиницей · 🔊 повторить", Typing = true, SpeakOnShow = true, Diff = true,
+            // латиница записывает частицы по звучанию (wa, e, o) — принимаем и такой ответ
+            Answer = string.Join("|", new[] { Kana.ToHiragana(x.Kana), Kana.FromRomaji(Db.RomajiFor(x.Jp, x.Kana).ToLowerInvariant()) }.Distinct()),
+            Norm = DictNorm, Speak = x.Kana, Key = x.Id,
+            Explain = $"{x.Jp}\n{Db.RomajiFor(x.Jp, x.Kana)} — {x.Ru}",
+        });
+        return new QuizSession("Диктант фраз", qs);
     }
 
     // ─────────── Пробный тест ───────────

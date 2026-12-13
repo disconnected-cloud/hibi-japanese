@@ -32,6 +32,7 @@ public sealed class QuizQ
     public Action<bool>? OnResult;
     public string? Key;                     // для тетради ошибок
     public Func<string, string>? Norm;      // своя нормализация ввода (числа: только цифры)
+    public bool Diff;                       // ввод с ошибкой — разбор по буквам: что лишнее, что пропущено
 }
 
 /// <summary>Квиз: выбор из 4 вариантов или ввод ответа. Комбо, повтор ошибок, итоговый экран.</summary>
@@ -275,6 +276,7 @@ public sealed class QuizSession : Grid, IPage, IKeyTarget, IFocusPage
         string norm(string x) => StdAnswer(own(StdAnswer(x)));
         var text = norm(_input.Text ?? "");
         if (text.Length == 0) return;
+        _typed = _input.Text ?? "";
         var alts = Q.Answer.Split('|').Select(norm);
         bool ok = alts.Contains(text);
         _input.IsEnabled = false;
@@ -320,12 +322,45 @@ public sealed class QuizSession : Grid, IPage, IKeyTarget, IFocusPage
                      : q.Explain ?? (ok ? "" : "Этот вопрос вернётся в конце.");
         _chosen = null;
         _fbText.IsVisible = string.IsNullOrEmpty(_fbText.Text) ? false : true;
-        _smart.Content = ok ? null : SmartHints.For(q); // после ошибки: с чем не путать, кандзи слова, правило
+        _smart.Content = ok ? null : q.Diff && q.Typing ? DiffView(_typed, first, q.Norm) : SmartHints.For(q); // после ошибки: с чем не путать, кандзи слова, правило
         _feedback.IsHitTestVisible = true;
         Anim.FadeUp(_feedback, 0, 8, 220);
 
         _bar.Value = _idx + 1;
         if (ok && q.Explain == null) _auto.Start();
+    }
+
+    string _typed = "";
+
+    /// <summary>Разбор ввода по буквам (диктант): у написанного лишнее зачёркнуто красным, у правильного пропущенное — красным.</summary>
+    static Control DiffView(string typed, string answer, Func<string, string>? norm)
+    {
+        string a = norm?.Invoke(typed) ?? typed, b = norm?.Invoke(answer) ?? answer;
+        // наибольшая общая подпоследовательность — совпавшие буквы
+        var L = new int[a.Length + 1, b.Length + 1];
+        for (int i = a.Length - 1; i >= 0; i--)
+            for (int j = b.Length - 1; j >= 0; j--)
+                L[i, j] = a[i] == b[j] ? L[i + 1, j + 1] + 1 : Math.Max(L[i + 1, j], L[i, j + 1]);
+        var inA = new bool[a.Length]; var inB = new bool[b.Length];
+        for (int i = 0, j = 0; i < a.Length && j < b.Length;)
+            if (a[i] == b[j]) { inA[i++] = true; inB[j++] = true; }
+            else if (L[i + 1, j] >= L[i, j + 1]) i++; else j++;
+        WrapPanel Line(string s, bool[] same, string goodKey, bool strike)
+        {
+            var w = new WrapPanel();
+            for (int i = 0; i < s.Length; i++)
+                w.Children.Add(new TextBlock
+                {
+                    Text = s[i].ToString(), FontSize = 22, FontFamily = U.R<FontFamily>("JpFont"),
+                    Foreground = U.B(same[i] ? goodKey : "Bad"), FontWeight = same[i] ? FontWeight.Normal : FontWeight.Bold,
+                    TextDecorations = !same[i] && strike ? TextDecorations.Strikethrough : !same[i] ? TextDecorations.Underline : null,
+                });
+            return w;
+        }
+        return U.Stack(
+            U.T("Ты написал", "Overline").M(0, 4, 0, 2), a.Length > 0 ? Line(a, inA, "Text", true) : U.T("—", "Muted"),
+            U.T("Правильно", "Overline").M(0, 8, 0, 2), Line(b, inB, "Good", false),
+            U.T("Красным: у тебя — лишнее, в правильном — пропущенное", "Muted", 12).M(0, 6, 0, 0));
     }
 
     static readonly string[] Praises = { "Верно!", "Отлично!", "Так держать!", "正解！", "Супер!", "いいね！" };

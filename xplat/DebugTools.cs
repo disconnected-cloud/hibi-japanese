@@ -445,6 +445,20 @@ public partial class MainView
                         System.IO.File.WriteAllBytes(System.IO.Path.Combine(Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? ".", $"words-{cu.Num:00}-{i + 1}.png"), png);
                 break;
             case "pathroot": NavigateRoot("path"); break;
+            case "dictdiff": // диктант фраз с неверным ответом — разбор по буквам
+            {
+                var qz = TrainersPage.PhraseDictation(1);
+                Push(qz);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    var t = typeof(Controls.QuizSession);
+                    var box = (TextBox)t.GetField("_input", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(qz)!;
+                    var ans = ((List<Controls.QuizQ>)t.GetField("_queue", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(qz)!)[0].Answer.Split('|')[0];
+                    box.Text = ans[..^2] + "か" + ans[^1]; // пропущена буква и одна лишняя
+                    t.GetMethod("CheckTyped", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(qz, null);
+                }, DispatcherPriority.Loaded);
+                break;
+            }
             case "seasons": // все четыре сезонных оформления рядом
                 Push(new UserControl { Content = new UniformGrid { Columns = 2, Children = {
                     new Border { Background = U.B("Surface2"), Margin = new Thickness(8), Child = new Controls.SeasonFx(Controls.SeasonFx.Season.Winter) },
