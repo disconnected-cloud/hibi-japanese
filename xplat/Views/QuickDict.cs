@@ -112,7 +112,7 @@ public static class QuickDict
             if (!kanji && e.Kanji.Length > 0) e = e with { Kanji = "" };
             if (res.Count >= max || !seen.Add(e.Id)) return;
             var course = Db.Words.FirstOrDefault(w => w.Jp == e.Jp && Kana.ToHiragana(w.Kana) == Kana.ToHiragana(e.Kana));
-            res.Add(new PopWord(surface, e, course?.Ru ?? OwnTextPage.Gloss(e.Pretty), course));
+            res.Add(new PopWord(surface, e, course?.Ru ?? e.Short, course));
         }
         void KanaRun(string run, bool afterWord)
         {

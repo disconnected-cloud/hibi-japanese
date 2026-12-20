@@ -16,6 +16,22 @@ public sealed record DictEntry(int Index, bool Common, string Kanji, string Kana
     /// </summary>
     public string Pretty => RxJunk.Replace(RxLead.Replace(RxBrace.Replace(Ru, "($1)"), "$1 "), "").Replace("  ", " ").Trim(' ', ',', ';');
 
+    /// <summary>Коротко для списка: без ссылки «(см.) ゆく【行く】,», только первое из нумерованных значений.</summary>
+    public string Short
+    {
+        get
+        {
+            var ru = System.Text.RegularExpressions.Regex.Replace(Pretty, @"^\(см\.\)[^,]*,\s*", "");
+            int one = ru.IndexOf("1)", StringComparison.Ordinal);
+            if (one >= 0)
+            {
+                int two = ru.IndexOf(" 2)", one, StringComparison.Ordinal);
+                ru = (two > 0 ? ru[(one + 2)..two] : ru[(one + 2)..]).Trim(' ', ',', ';');
+            }
+            return ru.Length > 90 ? ru[..90].TrimEnd(' ', ',', ';') + "…" : ru;
+        }
+    }
+
     public string Jp => Kanji.Length > 0 ? Kanji.Split('、')[0] : Kana;
     public string Romaji => Services.Kana.ToRomaji(Kana);
     public string Id => "w:" + Jp + "|" + Kana;

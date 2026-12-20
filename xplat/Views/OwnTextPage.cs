@@ -174,7 +174,7 @@ public sealed class OwnTextPage : UserControl, IPage
         else g.Children.Add(new Border { Width = 32 });
         bool hasKanji = e.Jp != e.Kana;
         g.Children.Add(U.Stack(U.Jp(e.Jp, 20), U.T(hasKanji ? $"{e.Kana} · {e.Romaji}" : e.Romaji, "Muted", 12.5)).CenterV().M(6, 0, 12, 0).Col(1));
-        var ru = it.W?.Ru ?? Gloss(e.Pretty);
+        var ru = it.W?.Ru ?? e.Short;
         g.Children.Add(U.T(ru, "Body", 13.5).Also(x => x.TextWrapping = TextWrapping.Wrap).CenterV().Col(2));
         var right = U.Row(8,
             it.Count > 1 ? U.T($"×{it.Count}", "Muted", 12).CenterV().Tip("Сколько раз встречается в тексте") : new Border(),
@@ -187,19 +187,6 @@ public sealed class OwnTextPage : UserControl, IPage
             U.SpeakBtnSmall(e.Kana)).CenterV().M(10, 0, 0, 0);
         g.Children.Add(right.Col(3));
         return new Border { BorderBrush = U.B("Stroke"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 4, 0, 4), Child = g };
-    }
-
-    /// <summary>Коротко для списка: без ссылки «(см.) ゆく【行く】,», только первое из нумерованных значений.</summary>
-    internal static string Gloss(string ru)
-    {
-        ru = System.Text.RegularExpressions.Regex.Replace(ru, @"^\(см\.\)[^,]*,\s*", "");
-        int one = ru.IndexOf("1)", StringComparison.Ordinal);
-        if (one >= 0)
-        {
-            int two = ru.IndexOf(" 2)", one, StringComparison.Ordinal);
-            ru = (two > 0 ? ru[(one + 2)..two] : ru[(one + 2)..]).Trim(' ', ',', ';');
-        }
-        return ru.Length > 90 ? ru[..90].TrimEnd(' ', ',', ';') + "…" : ru;
     }
 
     void Learn(List<Item> items, bool now)
