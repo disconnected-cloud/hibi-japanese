@@ -23,7 +23,7 @@ python -m venv .venv
 | glosses | `clean_glosses.py`, `fix_examples.py`, `fix_n1.py` | чистка переводов и примеров (повторный запуск безопасен) |
 | words | `build_words.py <проект> <tatoeba> <jmdict-rus.json>` | новые слова из корпуса — меняет курс, только явно |
 
-Отдельно и по необходимости: `build_kanji_n3.py` (кандзи N3 из KANJIDIC2), `get_emoji.py` (иллюстрации Fluent Emoji),
+Отдельно и по необходимости: `build_kanji_joyo.py <проект> <kanjidic2-all.json> <jmdict-eng.json>` (все 2136 кандзи дзёё: значения и примеры — вручную в `tools/kanji_joyo/*.txt`, каждая пара «слово + чтение» сверяется с полным JMdict; `--check` — только проверка), `build_kanji_n3.py` (кандзи N3 из KANJIDIC2), `get_emoji.py` (иллюстрации Fluent Emoji),
 `make_icon.py`, `make_icon_font.py`, `subset_jp_font.py` (шрифты и иконки), `vvm_catalog.py` (каталог голосов VOICEVOX),
 `snapdiff.py` (сравнение снимков экрана в CI).
 
