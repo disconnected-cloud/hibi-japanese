@@ -475,6 +475,19 @@ public partial class MainView
                 _ = AudioExport.SaveAsync(Player.List.Take(3).ToList(), Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? "test.mp3", new Progress<(int, int)>(), CancellationToken.None)
                     .ContinueWith(t => System.IO.File.WriteAllText((Environment.GetEnvironmentVariable("KOTODAMA_OUT") ?? "test.mp3") + ".txt", t.Exception?.ToString() ?? t.Result));
                 break;
+            case "popupdict": // всплывающий словарь — содержимое окошка посреди окна программы (снимок рисует только главное окно)
+                JDict.LoadAsync().ContinueWith(_ => Dispatcher.UIThread.Post(() =>
+                {
+                    const string text = "日本語を勉強しています。コーヒーはとても美味しかったです。";
+                    var card = new Border
+                    {
+                        Background = U.B("Surface"), BorderBrush = U.B("StrokeStrong"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
+                        BoxShadow = BoxShadows.Parse("0 8 28 0 #50000000"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top,
+                        Margin = new Thickness(0, 40, 0, 0), Child = QuickDict.Card(text, QuickDict.Words(text), () => { }),
+                    };
+                    Push(new UserControl { Content = card });
+                }));
+                break;
             case "owntext": Push(new OwnTextPage("昨日、友達と新しいカフェに行きました。コーヒーはとても美味しかったです。店員さんが優しくて、また行きたいと思いました。")); break;
             case "pathtop": typeof(PathPage).GetField("_scrolledTo", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.SetValue(null, Course.Current.Id); NavigateRoot("path"); break; // путь без прокрутки к текущему юниту — видны заголовки глав
             case "rubrics": Push(new TgRubricsPage()); break;

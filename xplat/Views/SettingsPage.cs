@@ -94,6 +94,9 @@ public sealed partial class SettingsPage : UserControl, IPage
                     Toggle("Показывать ромадзи (латиницу)", p.ShowRomaji, v => p.ShowRomaji = v),
                     Toggle("Автоматически озвучивать слова", p.AutoSpeak, v => p.AutoSpeak = v),
                     Toggle("Тихий режим: без звука и микрофона (только текстовые задания)", p.QuietMode, v => p.QuietMode = v)));
+                if (OperatingSystem.IsWindows())
+                    yield return Section("Всплывающий словарь", "Выдели японский текст в любой программе — браузере, PDF, игре, Telegram — и нажми сочетание: рядом с курсором всплывёт разбор по словам с чтением, переводом, озвучкой и кнопкой «в карточки». Ничего не выделено — разберу японский текст из буфера обмена. Работает, даже когда Hibi свёрнута в трей.",
+                        PopupDictBlock());
                 break;
 
             case "voice":
@@ -457,4 +460,19 @@ public sealed partial class SettingsPage : UserControl, IPage
     }
 
     static Control Toggle(string text, bool on, Action<bool> set) => U.Switch(text, on, v => { set(v); ProgressStore.Notify(); });
+
+    /// <summary>Всплывающий словарь: включение и сочетание клавиш — применяются сразу, без перезапуска.</summary>
+    Control PopupDictBlock()
+    {
+        var p = ProgressStore.P;
+        var sp = U.Stack(Toggle("Включить", p.PopupDict, v => { p.PopupDict = v; QuickDict.Apply(); OnShown(); }));
+        if (!p.PopupDict) return sp;
+        sp.Children.Add(ChoiceS(QuickDict.Hotkeys.Select(h => h.id).ToArray(), QuickDict.Hotkey.id,
+            v => { p.PopupDictKey = v; QuickDict.Apply(); OnShown(); }, v => QuickDict.Hotkeys.First(h => h.id == v).title).M(0, 8, 0, 0));
+        // в отладочных снимках сочетание не регистрируется — тогда и состояние не показываем
+        if (QuickDict.Available)
+            sp.Children.Add(U.T(QuickDict.Registered ? $"Работает: выдели текст и нажми {QuickDict.Hotkey.title}." : $"{QuickDict.Hotkey.title} уже занято другой программой — выбери другое сочетание.",
+                "Muted", 12.5, QuickDict.Registered ? null : U.B("Bad")).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 10, 0, 0));
+        return sp;
+    }
 }
