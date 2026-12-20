@@ -68,7 +68,8 @@ public static class Emoji
         ["Можно? Нельзя?"] = "red_question_mark", ["Разговорный японский"] = "speaking_head", ["Объяснения и сочувствие"] = "light_bulb", ["Позвольте мне"] = "wrapped_gift",
         // чтение
         ["Мой день"] = "sun_with_face", ["Моя семья"] = "house", ["Весна в Японии"] = "cherry_blossom", ["Первый день в Токио"] = "tokyo_tower",
-        ["Японский язык"] = "books",
+        ["Японский язык"] = "books", ["Письмо из Саппоро"] = "writing_hand", ["Новости: тануки в библиотеке"] = "radio",
+        ["Омиягэ: гостинцы из поездки"] = "wrapped_gift", ["Читать воздух"] = "thought_balloon", ["Моттаинай"] = "light_bulb", ["Пустые дома"] = "house_with_garden",
     };
 
     public static string For(string title, string fallback = "sparkles") => Titles.TryGetValue(title, out var k) ? k : fallback;
