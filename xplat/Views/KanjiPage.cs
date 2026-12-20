@@ -23,6 +23,11 @@ public sealed class KanjiPage : UserControl, IPage
     string _level = ProgressStore.P.Level is "N4" or "N3" or "N2" or "N1" ? ProgressStore.P.Level : "N5";
     readonly ContentControl _detail = new();
     Border? _selTile;
+    const int TilePortion = 200;
+
+    public KanjiPage() { }
+    /// <summary>Сразу открыть уровень и знак (отладка: --open kanjin1).</summary>
+    public KanjiPage(string level, string ch) { _level = level; _sel = Db.KanjiOf(level).FirstOrDefault(k => k.Char == ch); }
 
     public void OnShown()
     {
@@ -55,10 +60,22 @@ public sealed class KanjiPage : UserControl, IPage
         acts.Children.Add(U.Btn("Ключи: из чего состоят", () => Shell.Open(new RadicalsPage()), "", ""));
         root.Children.Add(acts.RowAt(1));
 
+        // в N1 больше тысячи знаков — плитки порциями, иначе страница строится заметно долго
         var tiles = new WrapPanel();
-        foreach (var k in kanji) tiles.Children.Add(Tile(k));
+        var list = new StackPanel();
+        list.Children.Add(tiles);
+        int shown = 0;
+        void More()
+        {
+            int to = Math.Min(kanji.Length, Math.Max(shown + TilePortion, Array.IndexOf(kanji, _sel) + 1));
+            for (; shown < to; shown++) tiles.Children.Add(Tile(kanji[shown]));
+            if (shown >= kanji.Length && list.Children.Count > 1) list.Children.RemoveAt(1);
+        }
+        if (kanji.Length > TilePortion)
+            list.Children.Add(U.Btn("Показать ещё", More, "", "").M(0, 4, 0, 16));
+        More();
         var body = U.Cols("*", "20", "400");
-        body.Children.Add(new ScrollViewer { Content = tiles, Padding = new Thickness(0, 0, 8, 0) });
+        body.Children.Add(new ScrollViewer { Content = list, Padding = new Thickness(0, 0, 8, 0) });
         if (_detail.Parent is ScrollViewer oldSv) oldSv.Content = null; // панель переиспользуется между показами
         body.Children.Add(new ScrollViewer { Content = _detail }.Col(2));
         root.Children.Add(body.RowAt(2));
