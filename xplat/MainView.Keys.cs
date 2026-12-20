@@ -51,6 +51,7 @@ public partial class MainView
             ("F11", "Во весь экран"),
             ("Esc", "Назад"),
         };
+        if (ProgressStore.P.PopupDict && OperatingSystem.IsWindows()) rows.Add((Views.QuickDict.Hotkey.title, "Всплывающий словарь — в любой программе, выдели японский текст"));
         rows.AddRange(SectionKeys.Select(s => ($"Ctrl+{(s.key == Key.D0 ? "0" : ((int)(s.key - Key.D0)).ToString())}", s.name)));
         var exercises = new (string, string)[]
         {

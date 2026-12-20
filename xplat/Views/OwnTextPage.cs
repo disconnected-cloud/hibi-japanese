@@ -190,7 +190,7 @@ public sealed class OwnTextPage : UserControl, IPage
     }
 
     /// <summary>Коротко для списка: без ссылки «(см.) ゆく【行く】,», только первое из нумерованных значений.</summary>
-    static string Gloss(string ru)
+    internal static string Gloss(string ru)
     {
         ru = System.Text.RegularExpressions.Regex.Replace(ru, @"^\(см\.\)[^,]*,\s*", "");
         int one = ru.IndexOf("1)", StringComparison.Ordinal);

@@ -59,6 +59,8 @@ public sealed class Progress
     public DateTime LastWordOfDay { get; set; }
     public bool WordOfDaySpeak { get; set; } = true;
     public bool MinimizeToTray { get; set; }
+    public bool PopupDict { get; set; } = true;                     // всплывающий словарь: выдели японский текст в любой программе и нажми сочетание
+    public string PopupDictKey { get; set; } = "ctrl+alt+j";       // его сочетание (QuickDict.Keys)
     public DateTime LastCrashSeen { get; set; }
     public DateTime LastUpdateCheck { get; set; }
     public Dictionary<string, int> Mistakes { get; set; } = new();  // id ошибки → счётчик
