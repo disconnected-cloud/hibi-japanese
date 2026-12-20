@@ -11,7 +11,7 @@
     <AssemblyTitle>Hibi — японский каждый день</AssemblyTitle>
     <Company>Hibi</Company>
     <RootNamespace>Matsubakira</RootNamespace>
-    <Version>1.2.2</Version>
+    <Version>1.3.0</Version>
     <ApplicationIcon>../Assets/app.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <TieredPGO>true</TieredPGO>

@@ -2,7 +2,7 @@
 ; Установка для текущего пользователя, без прав администратора; данные хранятся в %AppData%\Matsubakira.
 
 #define AppName "Hibi"
-#define AppVersion "1.2.2"
+#define AppVersion "1.3.0"
 #define AppExe "Hibi.exe"
 
 [Setup]
