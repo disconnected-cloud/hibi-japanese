@@ -244,6 +244,7 @@ public partial class MainView : UserControl
         ["japan"] = () => new JapanPage(),
         ["quests"] = () => new QuestsPage(),
         ["journal"] = () => new JournalPage(),
+        ["mytests"] = () => new MyTestsPage(),
         ["more"] = () => new MorePage(),
     };
 

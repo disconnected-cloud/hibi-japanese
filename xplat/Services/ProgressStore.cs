@@ -107,6 +107,7 @@ public sealed class Progress
     public int StudySessions { get; set; }                         // всего пройдено сессий
     public TgPostOptions TgPost { get; set; } = new();             // пост юнита для Telegram-канала: разделы, формат, подпись
     public HashSet<int> TgPublished { get; set; } = new();         // юниты, отмеченные «опубликовано в канале» (Id юнита)
+    public List<UserTest> MyTests { get; set; } = new();           // «Мои тесты»: свои наборы слов с переводами (MyTests)
 }
 
 [JsonSerializable(typeof(Progress))]
@@ -242,6 +243,7 @@ public static class ProgressStore
         p.JpFontName ??= ""; p.NotifyTone ??= "bell"; p.TtsEngine ??= "offline"; p.SpeechMode ??= "easy"; p.MicMode ??= "auto";
         p.AccentColor ??= "sakura"; p.Goal ??= ""; p.WordOfDayTime ??= "09:00"; p.LastPlace ??= ""; p.LastPlaceTitle ??= "";
         p.AsrModel ??= ""; p.SyncFolder ??= ""; p.Level ??= "N5"; p.DayDate ??= ""; p.StudyDay ??= "";
+        MyTests.Normalize(p);
     }
 
     /// <summary>

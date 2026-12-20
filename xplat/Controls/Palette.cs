@@ -91,6 +91,7 @@ public sealed class Palette : Grid
         yield return new Item("似", "Похожие кандзи", "Тренажёр · 未 или 末", () => Shell.Open(SimilarKanji.Quiz()));
         yield return new Item("時", "Числа, время, цены", "Тренажёр", () => Shell.Open(new NumbersPage()));
         yield return new Item("旅", "Приключения", "Истории: отвечай по-японски", () => Shell.Go("quests"));
+        yield return new Item("試", "Мои тесты", "Свои наборы слов: карточки, выбор, ввод", () => Shell.Go("mytests"));
         yield return new Item("記", "Дневник", "Пиши по-японски каждый день", () => Shell.Go("journal"));
         yield return new Item("助", "Частицы", "Тренажёр は・が・を・に・で…", () => Shell.Open(new ParticlesPage()));
         yield return new Item("打", "Набор на японском", "Тренажёр · ромадзи → кана", () => Shell.Open(new TypingPage()));

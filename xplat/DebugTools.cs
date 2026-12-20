@@ -222,7 +222,7 @@ public partial class MainView
             screens.Add(("settings:" + t, () => { SettingsPage._tab = t; NavigateRoot("settings"); }));
         foreach (var o in new[] { "flash", "kanjiflash", "grammar", "grammar1", "onboard", "speech", "dialog", "dialogr", "unit", "reader", "writing", "mic", "pairs", "study", "report",
                                   "radicals", "textl", "word", "article", "match", "build", "listen", "gon", "book", "learn", "learnw", "learn1", "learnk", "learnq", "quiz",
-                                  "numbers", "numq", "numl", "typing", "player", "memory", "rain", "sprint", "similar", "wordv", "worda", "keys", "whatsnew", "grammarn2", "mini", "focusdone", "quests", "quest", "particles", "particlesq", "journal" })
+                                  "numbers", "numq", "numl", "typing", "player", "memory", "rain", "sprint", "similar", "wordv", "worda", "keys", "whatsnew", "grammarn2", "mini", "focusdone", "quests", "quest", "particles", "particlesq", "journal", "mytests", "mytestedit", "mytestrun", "mytestcard", "mytestdone" })
             screens.Add(("open:" + o, () => { NavigateRoot("home"); DebugOpen(o); }));
         await JDict.LoadAsync();
         foreach (var (name, open) in screens)
@@ -538,6 +538,25 @@ public partial class MainView
             case "learnq": Push(Controls.LearnSession.Words("Демо", Db.Words.Take(5)).Skip(7)); break;
             case "wod": WordOfDay.Show(); break;
             case "week": WeekSummary.ShowLatest(); break;
+            case "mytests": DebugTests(); NavigateRoot("mytests"); break;
+            case "mytestsempty": ProgressStore.P.MyTests.Clear(); NavigateRoot("mytests"); break;
+            case "mytestedit" or "mytestneko":
+            {
+                var ep = new MyTestEditPage(DebugTests()[0]);
+                Push(ep);
+                if (what == "mytestneko") ep.DebugType("hashi"); // несколько вариантов: 箸, 橋, 端…
+                break;
+            }
+            case "mytestrun" or "mytestwrong" or "mytestcard" or "mytesttype" or "mytestrev" or "mytestdone":
+            {
+                var t = DebugTests()[0];
+                var (mode, rev) = what switch { "mytestcard" => ("cards", false), "mytesttype" => ("type", false), "mytestrev" => ("choice", true), _ => ("choice", false) };
+                var run = new MyTestRun(t, mode, rev, t.Words.ToList());
+                Push(run);
+                if (what is "mytestwrong" or "mytestcard" or "mytesttype") DispatcherTimer.RunOnce(run.DebugWrong, TimeSpan.FromSeconds(1));
+                if (what == "mytestdone") DispatcherTimer.RunOnce(() => run.DebugFinish(2), TimeSpan.FromMilliseconds(300));
+                break;
+            }
             case "quiz":
             case "quizwrong":
                 var w = Db.Words.Where(x => x.Jp.Any(Reading.IsKanji)).Take(8).ToArray();
@@ -546,6 +565,28 @@ public partial class MainView
                 if (what == "quizwrong") DispatcherTimer.RunOnce(qs.DebugWrong, TimeSpan.FromSeconds(1));
                 break;
         }
+    }
+}
+
+public partial class MainView
+{
+    /// <summary>Пример «Моих тестов» (только в памяти): тест из пяти слов с фуриганой и второй — каной.</summary>
+    static List<UserTest> DebugTests()
+    {
+        var all = ProgressStore.P.MyTests;
+        all.RemoveAll(t => t.Id.StartsWith("debug"));
+        TestWord W(string jp, string kana, string ru) => new() { Jp = jp, Kana = kana, Ru = ru };
+        all.Insert(0, new UserTest
+        {
+            Id = "debug1", Name = "Слова из песни", Show = "ruby", Mode = "choice", Updated = DateTime.Now,
+            Words = { W("猫", "ねこ", "кошка"), W("友達", "ともだち", "друг"), W("勉強", "べんきょう", "учёба, занятия"), W("ありがとう", "ありがとう", "спасибо"), W("食べる", "たべる", "есть, кушать") },
+        });
+        all.Insert(1, new UserTest
+        {
+            Id = "debug2", Name = "К уроку в четверг", Show = "kana", Updated = DateTime.Now,
+            Words = { W("駅", "えき", "станция"), W("電車", "でんしゃ", "электричка"), W("切符", "きっぷ", "билет") },
+        });
+        return all;
     }
 }
 

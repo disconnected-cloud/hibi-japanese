@@ -86,7 +86,7 @@ public static class U
             var reading = kanji && map.TryGetValue(seg, out var r) ? r : null;
             var col = new StackPanel();
             // чтение шире знака может выступать за края (как в книгах), а не раздвигать соседние знаки
-            if (reading != null) col.Children.Add(new TextBlock { Text = reading, FontSize = small, Height = furiH, FontFamily = font, Foreground = accent, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(-small, 0, -small, 0), TextAlignment = TextAlignment.Center });
+            if (reading != null) col.Children.Add(new TextBlock { Text = reading, FontSize = small, Height = furiH, LineHeight = furiH, FontFamily = font, Foreground = accent, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(-small, 0, -small, 0), TextAlignment = TextAlignment.Center });
             col.Children.Add(new TextBlock { Text = seg, FontSize = big, FontFamily = font, Foreground = text, HorizontalAlignment = HorizontalAlignment.Center, Margin = reading == null ? new Thickness(0, furiH, 0, 0) : default });
             wrap.Children.Add(col);
         }
@@ -175,7 +175,7 @@ public static class U
         ["Путь обучения"] = "path", ["Кандзи"] = "kanji", ["Слова"] = "words", ["Грамматика"] = "grammar", ["Говорение"] = "speech",
         ["Диалоги"] = "dialogs", ["Словарь"] = "dict", ["Настройки"] = "settings", ["Тренажёры"] = "trainers", ["Тренажёры и игры"] = "trainers", ["Япония"] = "torii", ["本"] = "books", ["Разделы"] = "more", ["Все разделы"] = "more", ["Ключи кандзи"] = "kanji", ["Чтение"] = "books",
         ["Книги и тексты"] = "books", ["Прописи"] = "write", ["Минимальные пары"] = "voice",
-        ["Проверка микрофона"] = "mic", ["Прогресс"] = "trophy", ["Кана"] = "kana", ["Ещё"] = "more", ["Счётные слова"] = "target", ["Набор на японском"] = "keyboard", ["Числа и время"] = "clock", ["Аудиоплеер"] = "headphones", ["Приключения"] = "quest", ["Дневник"] = "journal", ["Частицы"] = "particle", ["Пост для Telegram"] = "telegram", ["Рубрики для канала"] = "telegram",
+        ["Проверка микрофона"] = "mic", ["Прогресс"] = "trophy", ["Кана"] = "kana", ["Ещё"] = "more", ["Счётные слова"] = "target", ["Набор на японском"] = "keyboard", ["Числа и время"] = "clock", ["Аудиоплеер"] = "headphones", ["Приключения"] = "quest", ["Дневник"] = "journal", ["Частицы"] = "particle", ["Мои тесты"] = "mytests", ["試"] = "mytests", ["Пост для Telegram"] = "telegram", ["Рубрики для канала"] = "telegram",
         ["話"] = "speech", ["対"] = "dialogs", ["道"] = "path", ["耳"] = "mic", ["書"] = "write", ["練"] = "trainers", ["数"] = "target",
         ["漢"] = "kanji", ["語"] = "words", ["文"] = "grammar", ["辞"] = "dict", ["読"] = "books", ["設"] = "settings", ["あ"] = "kana",
     };

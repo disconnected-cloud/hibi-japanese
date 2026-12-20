@@ -57,6 +57,7 @@ public static class Sync
         foreach (var w in other.CustomWords) if (!mine.CustomWords.Any(c => c[0] == w[0] && c[1] == w[1])) mine.CustomWords.Add(w);
         foreach (var t in other.OwnTexts) if (t is { Length: >= 2 } && !mine.OwnTexts.Any(c => c[1] == t[1])) mine.OwnTexts.Add(t);
         foreach (var b in other.Badges) if (!mine.Badges.Contains(b)) mine.Badges.Add(b);
+        MyTests.Merge(mine, other);
         mine.Xp = Math.Max(mine.Xp, other.Xp);
         if (other.LastStudy > mine.LastStudy) { mine.LastStudy = other.LastStudy; mine.Streak = other.Streak; }
         else if (other.LastStudy.Date == mine.LastStudy.Date) mine.Streak = Math.Max(mine.Streak, other.Streak);

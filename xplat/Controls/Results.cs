@@ -19,7 +19,7 @@ namespace Matsubakira.Controls;
 /// <summary>Итоговый экран сессии: кольцо точности, XP, статистика, конфетти.</summary>
 public static class Results
 {
-    public static Control Build(int pct, int xp, (string label, string value)[] stats, Action? again, Action done, Panel confettiHost, string ringLabel = "точность")
+    public static Control Build(int pct, int xp, (string label, string value)[] stats, Action? again, Action done, Panel confettiHost, string ringLabel = "точность", string againLabel = "Ещё раз")
     {
         var root = new Grid();
         var card = new Border { Classes = { "Card" }, MaxWidth = 520, Padding = new Thickness(36, 32, 36, 28), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
@@ -71,7 +71,7 @@ public static class Results
         buttons.ColumnDefinitions.Add(new ColumnDefinition());
         if (again != null)
         {
-            var b1 = U.Btn("Ещё раз", again, "", "");
+            var b1 = U.Btn(againLabel, again, "", "");
             buttons.Children.Add(b1);
         }
         var b2 = U.Btn(Views.StudyPage.InFlow ? "Дальше" : "Готово", done, "Primary", "");
