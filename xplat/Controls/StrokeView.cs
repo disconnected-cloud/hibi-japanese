@@ -152,7 +152,7 @@ public sealed class WaveView : Control
     }
 }
 
-/// <summary>Длина SVG-пути и его начальная точка (KanjiVG: команды M, L, C, S, Z в обоих регистрах).</summary>
+/// <summary>Длина SVG-пути и его начальная точка (KanjiVG: команды M, L, C, S, Z в обоих регистрах; на всякий случай и Q, T).</summary>
 public static class SvgPath
 {
     /// <summary>Точки ломаной вдоль пути (для сравнения с чертой, нарисованной пером).</summary>
@@ -162,10 +162,10 @@ public static class SvgPath
 
     static (double len, Point start) Walk(string d, List<Point>? pts)
     {
-        var tokens = System.Text.RegularExpressions.Regex.Matches(d, @"[MmLlCcSsZzHhVv]|-?\d*\.?\d+(?:e-?\d+)?").Select(m => m.Value).ToList();
+        var tokens = System.Text.RegularExpressions.Regex.Matches(d, @"[MmLlCcSsQqTtZzHhVv]|-?\d*\.?\d+(?:e-?\d+)?").Select(m => m.Value).ToList();
         int i = 0; char cmd = 'M';
-        Point cur = new(), start = new(), first = new(), lastCtrl = new();
-        bool haveFirst = false, prevCubic = false;
+        Point cur = new(), start = new(), first = new(), lastCtrl = new(), lastQuad = new();
+        bool haveFirst = false, prevCubic = false, prevQuad = false;
         double total = 0;
         double Num() => double.Parse(tokens[i++], System.Globalization.CultureInfo.InvariantCulture);
         void Cubic(Point c1, Point c2, Point to)
@@ -178,7 +178,13 @@ public static class SvgPath
                                   u * u * u * cur.Y + 3 * u * u * t * c1.Y + 3 * u * t * t * c2.Y + t * t * t * to.Y);
                 total += Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Y - p.Y) * (q.Y - p.Y)); p = q; pts?.Add(q);
             }
-            lastCtrl = c2; cur = to; prevCubic = true;
+            lastCtrl = c2; cur = to; prevCubic = true; prevQuad = false;
+        }
+        // Квадратичная кривая — это кубическая с контрольными точками на 2/3 пути к общей
+        void Quad(Point q, Point to)
+        {
+            Cubic(cur + (q - cur) * (2.0 / 3), to + (q - to) * (2.0 / 3), to);
+            lastQuad = q; prevCubic = false; prevQuad = true;
         }
         while (i < tokens.Count)
         {
@@ -188,13 +194,15 @@ public static class SvgPath
             Point Pt() { double x = Num(), y = Num(); return rel ? new Point(cur.X + x, cur.Y + y) : new Point(x, y); }
             switch (char.ToUpper(cmd))
             {
-                case 'M': cur = start = Pt(); pts?.Add(cur); if (!haveFirst) { first = cur; haveFirst = true; } prevCubic = false; cmd = rel ? 'l' : 'L'; break;
-                case 'L': { var q = Pt(); total += Math.Sqrt((q.X - cur.X) * (q.X - cur.X) + (q.Y - cur.Y) * (q.Y - cur.Y)); cur = q; pts?.Add(q); prevCubic = false; break; }
-                case 'H': { double x = Num(); var q = new Point(rel ? cur.X + x : x, cur.Y); total += Math.Abs(q.X - cur.X); cur = q; prevCubic = false; break; }
-                case 'V': { double y = Num(); var q = new Point(cur.X, rel ? cur.Y + y : y); total += Math.Abs(q.Y - cur.Y); cur = q; prevCubic = false; break; }
+                case 'M': cur = start = Pt(); pts?.Add(cur); if (!haveFirst) { first = cur; haveFirst = true; } prevCubic = prevQuad = false; cmd = rel ? 'l' : 'L'; break;
+                case 'L': { var q = Pt(); total += Math.Sqrt((q.X - cur.X) * (q.X - cur.X) + (q.Y - cur.Y) * (q.Y - cur.Y)); cur = q; pts?.Add(q); prevCubic = prevQuad = false; break; }
+                case 'H': { double x = Num(); var q = new Point(rel ? cur.X + x : x, cur.Y); total += Math.Abs(q.X - cur.X); cur = q; pts?.Add(q); prevCubic = prevQuad = false; break; }
+                case 'V': { double y = Num(); var q = new Point(cur.X, rel ? cur.Y + y : y); total += Math.Abs(q.Y - cur.Y); cur = q; pts?.Add(q); prevCubic = prevQuad = false; break; }
                 case 'C': { var c1 = Pt(); var c2 = Pt(); var to = Pt(); Cubic(c1, c2, to); break; }
                 case 'S': { var c1 = prevCubic ? new Point(2 * cur.X - lastCtrl.X, 2 * cur.Y - lastCtrl.Y) : cur; var c2 = Pt(); var to = Pt(); Cubic(c1, c2, to); break; }
-                case 'Z': total += Math.Sqrt((start.X - cur.X) * (start.X - cur.X) + (start.Y - cur.Y) * (start.Y - cur.Y)); cur = start; prevCubic = false; break;
+                case 'Q': { var q = Pt(); var to = Pt(); Quad(q, to); break; }
+                case 'T': { var q = prevQuad ? new Point(2 * cur.X - lastQuad.X, 2 * cur.Y - lastQuad.Y) : cur; var to = Pt(); Quad(q, to); break; }
+                case 'Z': total += Math.Sqrt((start.X - cur.X) * (start.X - cur.X) + (start.Y - cur.Y) * (start.Y - cur.Y)); cur = start; prevCubic = prevQuad = false; break;
                 default: i++; break;
             }
         }
@@ -209,6 +217,8 @@ public sealed class InkPad : Canvas
     readonly List<Point> _pts = new();
     public IBrush Ink { get; set; } = Brushes.White;
     public event Action<Point[]>? StrokeCollected;
+    /// <summary>Перо коснулось холста — начинается новая черта.</summary>
+    public event Action? StrokeStarted;
 
     public InkPad()
     {
@@ -222,6 +232,7 @@ public sealed class InkPad : Canvas
             _pts.Add(e.GetPosition(this));
             _live = new Polyline { Stroke = Ink, StrokeThickness = 9, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round, Points = new Avalonia.Collections.AvaloniaList<Point>(_pts) };
             Children.Add(_live);
+            StrokeStarted?.Invoke();
         };
         PointerMoved += (_, e) =>
         {

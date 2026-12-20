@@ -113,8 +113,10 @@ public sealed class KanjiPage : UserControl, IPage
                 U.Btn("Порядок черт", () => strokes.Play(), "", ""),
                 U.Btn("Медленно", () => strokes.Play(0.5), "Ghost", ""),
                 U.Btn("Номера", () => strokes.ShowAll(true), "Ghost", ""));
-            ctl.HorizontalAlignment = HorizontalAlignment.Center; ctl.Margin = new Thickness(0, 10, 0, 16);
+            ctl.HorizontalAlignment = HorizontalAlignment.Center; ctl.Margin = new Thickness(0, 10, 0, 8);
             sp.Children.Add(ctl);
+            // Прописи с проверкой — сразу с этого знака
+            sp.Children.Add(U.Btn("Написать", () => Shell.Open(WritingPage.For(k.Char)), "", "").Tip("Прописи с проверкой: напиши знак мышью или пером").Center().M(0, 0, 0, 16));
             strokes.Loaded += (_, _) => strokes.Play(1.3);
         }
         var head = U.Cols("*", "auto");
