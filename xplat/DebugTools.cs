@@ -195,6 +195,7 @@ public partial class MainView
         Try("mic", () => new MicCheckPage());
         Try("radicals", () => new RadicalsPage());
         Try("writing", () => new WritingPage());
+        Try("writecheck", () => WritingPage.For("語"));
         Try("article", () => new ArticlePage(JapanPage.All[0]));
         Try("numbers", () => new NumbersPage());
         Try("typing", () => new TypingPage());
@@ -497,6 +498,8 @@ public partial class MainView
             case "onboardvoice": { var op = new OnboardingPage(); typeof(OnboardingPage).GetField("_step", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(op, 4); Push(op); break; }
             case "reader": Push(new ReaderPage()); break;
             case "writing": Push(new WritingPage()); break;
+            case "writecheck": { var wp = WritingPage.For("語"); Push(wp); DispatcherTimer.RunOnce(() => wp.DebugHalf(), TimeSpan.FromMilliseconds(700)); break; } // проверка: полузнака написано, последняя черта — красная ошибка
+            case "writecheckdone": { var wp = WritingPage.For("語"); Push(wp); DispatcherTimer.RunOnce(() => wp.DebugHalf(true), TimeSpan.FromMilliseconds(700)); break; } // итог знака: процент черт с первого раза
             case "mic": Push(new MicCheckPage()); break;
             case "pairs": Push(new PairsPage()); break;
             case "study": StudyPage.Start(); break;
