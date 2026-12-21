@@ -48,6 +48,10 @@ def fix(jp, seg):
         core = TOKEN_FIX.get(core, core)
         if core in ("あす", "あすわ") and "明日" in jp: core = core.replace("あす", "あした")
         out.append(core + tail)
+    # 何 перед частицами читается «なに» (何も, 何か, 何を, 何が), «何時» — «なんじ», а не «いつ»
+    out = ["なに" if t == "なん" and i + 1 < len(out) and out[i + 1] in ("も", "か", "お", "が", "に") else t for i, t in enumerate(out)]
+    if "何時" in jp and "いつ" not in jp: out = [t.replace("いつ", "なんじ", 1) if t.startswith("いつ") else t for t in out]
+    if "何型" in jp: out = [t.replace("なんがた", "なにがた") for t in out]
     seg = " ".join(out)
     seg = seg.replace("お ははさん", "お かあさん").replace("お ちちさん", "お とうさん").replace("お あにちゃん", "お にいちゃん").replace("お あねちゃん", "お ねえちゃん")
     seg = seg.replace("あ したは", "あした わ").replace("あ した", "あした").replace("どよう びは", "どようび わ")
