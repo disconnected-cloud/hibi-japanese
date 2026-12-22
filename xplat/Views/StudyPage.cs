@@ -317,13 +317,14 @@ public sealed class StudyPage : UserControl, IPage, IKeyTarget, IFocusPage
         var head = U.Cols("auto", "*");
         // следующий шаг — работа над ошибками: Википе-тан со шваброй «наводит порядок»
         bool sweepNext = nextIdx >= 0 && _stages[nextIdx].Icon == "target" && started;
-        head.Children.Add((sweepNext ? Art.Anime("sweep", 130) : Art.Mascot(130, started ? Mood.Joy : Mood.Happy)));
+        double mascot = U.Phone ? 84 : 130;
+        head.Children.Add((sweepNext ? Art.Anime("sweep", mascot) : Art.Mascot(mascot, started ? Mood.Joy : Mood.Happy)));
         var say = U.Stack(
             U.Jp(started ? "その調子！" : "勉強しよう！", 15, U.B("Accent")),
-            U.T(started ? $"Шаг {done} из {_stages.Count} готов" : "Сессия собрана под тебя", "H1", 28).M(0, 2, 0, 6),
+            U.T(started ? $"Шаг {done} из {_stages.Count} готов" : "Сессия собрана под тебя", "H1", U.Phone ? 22 : 28).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 2, 0, 6),
             U.T(started ? (nextIdx >= 0 ? $"Дальше — {_stages[nextIdx].Title.ToLower()}…" : "") : $"{_stages.Count} {MainView.Plural(_stages.Count, "шаг", "шага", "шагов")} · около {_stages.Sum(s => s.Minutes)} минут · по твоей статистике и расписанию повторений", "Muted", 13.5)
                 .Also(t => t.TextWrapping = TextWrapping.Wrap));
-        head.Children.Add(say.CenterV().M(20, 0, 0, 0).Col(1));
+        head.Children.Add(say.CenterV().M(U.Phone ? 12 : 20, 0, 0, 0).Col(1));
         root.Children.Add(head);
 
         // Выбор длины — только до старта
@@ -363,7 +364,7 @@ public sealed class StudyPage : UserControl, IPage, IKeyTarget, IFocusPage
             var s = _stages[i];
             int st = _state[i];
             bool isNext = i == nextIdx;
-            var row = U.Cols("44", "*", "auto");
+            var row = U.Cols(U.Phone ? "36" : "44", "*", "auto");
             var dot = new Border
             {
                 Width = 30, Height = 30, CornerRadius = new CornerRadius(15), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 14, 0, 0),

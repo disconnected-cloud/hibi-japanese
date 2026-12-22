@@ -132,6 +132,7 @@ public static class Art
         ["kana"] = new("#FF9F80", "#EC5B3C", Glyph: "あ"),
         ["words"] = new("#FFD066", "#F29A1F", "M8 4.5 H18.5 A2 2 0 0 1 20.5 6.5 V15 M5.5 8 H14.5 A2 2 0 0 1 16.5 10 V18 A2 2 0 0 1 14.5 20 H5.5 A2 2 0 0 1 3.5 18 V10 A2 2 0 0 1 5.5 8 Z M7 13 H13 M7 16.2 H11"),
         ["kanji"] = new("#FF7A7A", "#D63447", Glyph: "漢"),
+        ["jisho"] = new("#8FA8FF", "#4762D9", Glyph: "辞"),
         ["grammar"] = new("#5EE0C9", "#16A79A", "M4 7 H13 M4 12 H20 M4 17 H10.5", Fill: "M18 3 C18.4 5 19 5.6 21 6 C19 6.4 18.4 7 18 9 C17.6 7 17 6.4 15 6 C17 5.6 17.6 5 18 3 Z"),
         ["speech"] = new("#FF8AC8", "#D63F9B", "M9 5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 Z M5.5 10.5 A6.5 6.5 0 0 0 18.5 10.5 M12 17 V20.5 M8.5 20.5 H15.5"),
         ["dialogs"] = new("#7CC8FF", "#2F86E6", "M4.5 4 H13.5 A2 2 0 0 1 15.5 6 V11 A2 2 0 0 1 13.5 13 H8.5 L5.5 15.8 V13 H4.5 A2 2 0 0 1 2.5 11 V6 A2 2 0 0 1 4.5 4 Z M18.5 9 H19.5 A2 2 0 0 1 21.5 11 V16 A2 2 0 0 1 19.5 18 H18.5 V20.6 L15.5 18 H11.5 A2 2 0 0 1 9.5 16 V15.5"),
@@ -178,6 +179,7 @@ public static class Art
         ["next"] = new("#B3BCD1", "#6C7690", Fill: "M16 5 H18.5 V19 H16 Z M5 5 L14.5 12 L5 19 Z"),
         ["check"] = new("#6EE3A0", "#1FA868", "M5 12.5 L10 17.5 L19.5 7"),
         ["close"] = new("#B3BCD1", "#6C7690", "M6 6 L18 18 M18 6 L6 18"),
+        ["search"] = new("#B3BCD1", "#6C7690", "M10.5 4 A6.5 6.5 0 1 1 10.49 4 Z M15.3 15.3 L20 20"),
         ["tomato"] = new("#FF8F7A", "#E0453C", "M12 7.5 C17 7.5 20 10.5 20 14 C20 18 16.5 20.5 12 20.5 C7.5 20.5 4 18 4 14 C4 10.5 7 7.5 12 7.5 Z M12 7.5 V4 M12 7.5 C10 5.5 8 5.8 7 6.5 M12 7.5 C14 5.5 16 5.8 17 6.5"),
         ["headphones"] = new("#FF8AC8", "#D63F9B", "M4 15 V12 A8 8 0 0 1 20 12 V15 M4 14 H7.5 V20 H5.5 A1.5 1.5 0 0 1 4 18.5 Z M20 14 H16.5 V20 H18.5 A1.5 1.5 0 0 0 20 18.5 Z"),
         ["keyboard"] = new("#8FA8FF", "#4762D9", "M3.5 6.5 H20.5 A1 1 0 0 1 21.5 7.5 V16.5 A1 1 0 0 1 20.5 17.5 H3.5 A1 1 0 0 1 2.5 16.5 V7.5 A1 1 0 0 1 3.5 6.5 Z M8 14.2 H16", Fill: "M5.5 9 H7 V10.5 H5.5 Z M8.5 9 H10 V10.5 H8.5 Z M11.5 9 H13 V10.5 H11.5 Z M14.5 9 H16 V10.5 H14.5 Z M17.3 9 H18.8 V10.5 H17.3 Z"),
@@ -223,7 +225,7 @@ public static class Art
         var tile = new Border
         {
             Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.3), Background = Grad(d.A, d.B, 45),
-            BoxShadow = size >= 40 ? BoxShadows.Parse($"0 {size * 0.1:0} {size * 0.3:0} 0 #40000000") : default,
+            BoxShadow = size >= 40 && !U.Phone ? BoxShadows.Parse($"0 {size * 0.1:0} {size * 0.3:0} 0 #40000000") : default,
         };
         if (d.Glyph != null)
         {

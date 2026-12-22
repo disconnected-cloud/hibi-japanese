@@ -481,17 +481,85 @@ public static class ProgressStore
 
     public static bool Import(string path)
     {
+        try { return Import(File.ReadAllBytes(path)); }
+        catch (Exception e) { CrashReport.Warn("Импорт прогресса", e); return false; }
+    }
+
+    /// <summary>Импорт из содержимого файла (телефон отдаёт файл потоком content://, а не путём).</summary>
+    public static bool Import(byte[] bytes)
+    {
+        if (ParseExport(bytes) is not { } np) return false;
         try
         {
-            var np = JsonSerializer.Deserialize(File.ReadAllBytes(path), ProgressJson.Default.Progress);
-            if (np == null) return false;
             Save();
             if (File.Exists(FilePath)) File.Copy(FilePath, FilePath + ".before-import", true);
+            if (U.Phone) KeepDeviceSettings(P, np);
             Replace(np);
             return true;
         }
         catch (Exception e) { CrashReport.Warn("Импорт прогресса", e); return false; }
     }
+
+    /// <summary>
+    /// Слить прогресс из файла с текущим (занимаешься и на телефоне, и на компьютере): у карточки побеждает более позднее
+    /// повторение, оценки и счётчики — лучшие, списки объединяются (Sync.Merge). Настройки остаются здешними.
+    /// </summary>
+    public static bool MergeImport(byte[] bytes)
+    {
+        if (ParseExport(bytes) is not { } other) return false;
+        try
+        {
+            Save();
+            if (File.Exists(FilePath)) File.Copy(FilePath, FilePath + ".before-import", true);
+            Prepare(other); // те же миграции и переименования карточек, что у своего — иначе одна карточка под двумя ID
+            // сливаем в копию: сбой на середине не должен оставить текущий прогресс наполовину изменённым
+            var mine = JsonSerializer.Deserialize(Serialize(), ProgressJson.Default.Progress)!;
+            Sync.Merge(mine, other);
+            Replace(mine);
+            return true;
+        }
+        catch (Exception e) { CrashReport.Warn("Объединение прогресса", e); return false; }
+    }
+
+    /// <summary>
+    /// Прогресс из файла экспорта или null, если это не он: битый файл, другой JSON (настройки, список) — такой
+    /// раньше «импортировался» как пустой прогресс и стирал настоящий. BOM (файл правили в Блокноте) пропускается.
+    /// </summary>
+    public static Progress? ParseExport(byte[] bytes)
+    {
+        var span = bytes.AsSpan();
+        if (span.StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF])) span = span[3..];
+        try
+        {
+            var r = new Utf8JsonReader(span);
+            if (!r.Read() || r.TokenType != JsonTokenType.StartObject) return null;
+            bool known = false;
+            while (!known && r.Read() && r.TokenType == JsonTokenType.PropertyName)
+            {
+                known = KnownKeys.Contains(r.GetString()!);
+                r.Skip();
+            }
+            return known ? JsonSerializer.Deserialize(span, ProgressJson.Default.Progress) : null;
+        }
+        catch (Exception e) { CrashReport.Warn("Импорт прогресса: файл", e); return null; }
+    }
+    static readonly HashSet<string> KnownKeys = typeof(Progress).GetProperties().Select(p => p.Name).ToHashSet();
+
+    /// <summary>
+    /// Прогресс с компьютера на телефоне: учёба и оформление — из файла, а то, что зависит от устройства, остаётся
+    /// телефонным: модель распознавания и голос (скачаны свои), микрофон, масштаб, папка синхронизации (путь Windows).
+    /// </summary>
+    static void KeepDeviceSettings(Progress phone, Progress np)
+    {
+        np.AsrModel = phone.AsrModel; np.MicDevice = phone.MicDevice; np.OfflineStyleId = phone.OfflineStyleId;
+        np.UiScale = phone.UiScale; np.SyncFolder = phone.SyncFolder; np.Flags.Add("onboarded");
+        if (phone.Flags.Contains("asked-notif")) np.Flags.Add("asked-notif");
+    }
+
+    /// <summary>Что из импортированного прогресса применится только после перезапуска (тема, акцент, шрифт).</summary>
+    public static bool LooksDiffer(Progress a, Progress b) =>
+        a.LightTheme != b.LightTheme || a.NightTheme != b.NightTheme || a.SystemTheme != b.SystemTheme || a.AccentColor != b.AccentColor
+        || a.JpFontName != b.JpFontName || a.HighContrast != b.HighContrast || a.UiScale != b.UiScale;
 
     /// <summary>Полный сброс: удалить автокопии и все служебные копии прогресса (в них есть и дневник) — А6.</summary>
     public static void DeleteAllCopies()

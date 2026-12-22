@@ -172,7 +172,7 @@ public sealed class AudioPlayer
     public Task<bool> PlayAsync(float[] x, int rate)
     {
         Stop();
-        IPlayback pb = new WinPlayback();
+        IPlayback pb = Hooks.Playback?.Invoke() ?? new WinPlayback();
         lock (_lock) _cur = pb;
         return pb.PlayAsync(x, rate);
     }
@@ -223,13 +223,14 @@ public interface IMic : IDisposable
 
 public static class Mic
 {
-    public static IMic Create(int device) => new WinMic(device);
+    public static IMic Create(int device) => Hooks.Mic?.Invoke() ?? new WinMic(device);
 
-    public static bool Available => SafeCount() > 0;
+    public static bool Available => Hooks.Mic != null || SafeCount() > 0;
 
     public static List<string> Devices()
     {
         var list = new List<string>();
+        if (Hooks.Mic != null) { list.Add("Микрофон телефона"); return list; }
         try { for (int i = 0; i < NAudio.Wave.WaveInEvent.DeviceCount; i++) list.Add(NAudio.Wave.WaveInEvent.GetCapabilities(i).ProductName); } catch { } // драйвер звука не отвечает — список микрофонов просто пуст
         return list;
     }

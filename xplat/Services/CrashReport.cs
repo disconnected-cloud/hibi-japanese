@@ -116,7 +116,7 @@ public static class CrashReport
             url = $"https://github.com/{Updater.Repo}/issues/new?labels=bug&title={title}&body={Uri.EscapeDataString("Отчёт скопирован в буфер обмена — вставь его сюда (Ctrl+V).")}";
             try { Shell.Toast("Отчёт скопирован — вставь его в открывшуюся страницу", "!"); } catch { } // буфер обмена или уведомление недоступны — отчёт всё равно откроется
         }
-        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception e) { CrashReport.Warn("Открытие ссылки", e); }
+        U.OpenUrl(url);
         MarkSeen();
     }
 

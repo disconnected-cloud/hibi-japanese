@@ -86,11 +86,14 @@ public partial class MainView : UserControl
     public void CloseOverlay() { if (_overlay != null) { _root.Children.Remove(_overlay); _overlay = null; } }
 
     // ─────────── Диалог «да/нет» ───────────
-    public Task<bool> Confirm(string text, string yes, string no)
+    public async Task<bool> Confirm(string text, string yes, string no) => await Choose(text, yes, no) == 0;
+
+    /// <summary>Вопрос с несколькими ответами (первый — главный, Enter): номер выбранного или -1 (Esc, клик мимо).</summary>
+    public Task<int> Choose(string text, params string[] options)
     {
-        var tcs = new TaskCompletionSource<bool>();
+        var tcs = new TaskCompletionSource<int>();
         var overlay = new Grid { Background = new SolidColorBrush(Color.FromArgb(0x99, 0, 0, 0)) };
-        void Done(bool r) { _root.Children.Remove(overlay); tcs.TrySetResult(r); }
+        void Done(int r) { _root.Children.Remove(overlay); tcs.TrySetResult(r); }
         var card = new Border
         {
             Classes = { "Card" }, Width = 460, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(26, 22),
@@ -98,11 +101,11 @@ public partial class MainView : UserControl
             Child = U.Stack(
                 U.T("Hibi", "Overline"),
                 U.T(text, "Body", 15).M(0, 8, 0, 20),
-                U.Row(10, U.Btn(yes, () => Done(true), "Primary"), U.Btn(no, () => Done(false))).Also(r => r.HorizontalAlignment = HorizontalAlignment.Right)),
+                U.Row(10, options.Select((o, i) => (Control)U.Btn(o, () => Done(i), i == 0 ? "Primary" : "")).ToArray()).Also(r => r.HorizontalAlignment = HorizontalAlignment.Right)),
         };
         overlay.Children.Add(card);
-        overlay.PointerPressed += (_, e) => { if (e.Source == overlay) Done(false); };
-        overlay.KeyDown += (_, e) => { if (e.Key == Key.Escape) Done(false); else if (e.Key == Key.Enter) Done(true); };
+        overlay.PointerPressed += (_, e) => { if (e.Source == overlay) Done(-1); };
+        overlay.KeyDown += (_, e) => { if (e.Key == Key.Escape) Done(-1); else if (e.Key == Key.Enter) Done(0); };
         _root.Children.Add(overlay);
         Anim.FadeUp(card, 0, 10, 220);
         return tcs.Task;

@@ -74,6 +74,16 @@ public sealed class KanjiPage : UserControl, IPage
         if (kanji.Length > TilePortion)
             list.Children.Add(U.Btn("Показать ещё", More, "", "").M(0, 4, 0, 16));
         More();
+        if (U.Phone)
+        {
+            // телефон: одна колонка плиток; знак открывается листом снизу — порядок черт, чтения, примеры
+            var page = new StackPanel();
+            foreach (var ch in root.Children.ToList()) { root.Children.Remove(ch); Grid.SetRow(ch, 0); page.Children.Add(ch); }
+            page.Children.Add(list);
+            Content = U.Page(page);
+            Anim.Stagger(tiles, 12, 0, 60);
+            return;
+        }
         var body = U.Cols("*", "20", "400");
         body.Children.Add(new ScrollViewer { Content = list, Padding = new Thickness(0, 0, 8, 0) });
         if (_detail.Parent is ScrollViewer oldSv) oldSv.Content = null; // панель переиспользуется между показами
@@ -95,15 +105,26 @@ public sealed class KanjiPage : UserControl, IPage
                 Width = 7, Height = 7, Fill = c.Mastered ? U.B("Good") : c.Due <= DateTime.Now ? U.B("Accent") : U.B("Gold"),
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 9, 9, 0),
             });
+        // телефон: пять плиток в ряд по ширине экрана
+        double size = U.Phone ? Math.Floor((U.PhoneWidth - 32 - 5 * 8 - 6) / 5) : 84;
         var b = new Border
         {
-            Width = 84, Height = 84, Margin = new Thickness(0, 0, 10, 10), CornerRadius = new CornerRadius(18),
+            Width = size, Height = size, Margin = new Thickness(0, 0, U.Phone ? 8 : 10, U.Phone ? 8 : 10), CornerRadius = new CornerRadius(U.Phone ? 14 : 18),
             Background = U.B("Surface"), BorderBrush = U.B("Stroke"), BorderThickness = new Thickness(1), Child = g, Cursor = Cursors.Hand,
             
         }.Tip(k.Ru);
         if (k == _sel) Select(b);
         b.PointerEntered += (_, _) => { if (b != _selTile) b.BorderBrush = U.B("StrokeStrong"); };
         b.PointerExited += (_, _) => { if (b != _selTile) b.BorderBrush = U.B("Stroke"); };
+        if (U.Phone)
+            b.OnClick(() =>
+            {
+                _sel = k; Select(b); ShowDetail(k);
+                if (_detail.Parent is ScrollViewer old) old.Content = null;
+                if (_detail.Parent is Panel op) op.Children.Remove(_detail);
+                Shell.Main.ShowOverlay(_detail);
+            });
+        else
         b.PointerReleased += (_, _) =>
         {
             _sel = k; Select(b); ShowDetail(k);
@@ -177,7 +198,7 @@ public sealed class KanjiPage : UserControl, IPage
 
         var c = ProgressStore.Card(k.Id);
         sp.Children.Add(U.T(c == null ? "Ещё не изучается" : c.Mastered ? "Выучен ✓" : $"Следующее повторение: {c.Due:d MMM, HH:mm}", "Muted").M(0, 10, 0, 0));
-        _detail.Content = U.Card(sp);
+        _detail.Content = U.Phone ? sp : U.Card(sp);
         Anim.FadeUp((Control)_detail.Content, 0, 10, 260);
     }
 

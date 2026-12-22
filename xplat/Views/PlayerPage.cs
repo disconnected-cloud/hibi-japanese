@@ -35,7 +35,13 @@ public static class Player
 
     static int _run;   // поколение цикла: новое — старый цикл сам завершается
 
-    static void Notify() => Changed?.Invoke();
+    static bool _bg;
+    static void Notify()
+    {
+        // телефон: пока плеер играет, служба держит звук при выключенном экране
+        if (_bg != Playing) { _bg = Playing; Platform.Hooks.BackgroundAudio?.Invoke(Playing); }
+        Changed?.Invoke();
+    }
 
     static string Short(string ru)
     {
@@ -209,6 +215,7 @@ public sealed class PlayerPage : UserControl, IPage, IKeyTarget
         opts.Children.Add(pauses);
         root.Children.Add(opts);
         // вся очередь одним MP3 — слушать на телефоне, в дороге, без приложения
+        if (!U.Phone)
         root.Children.Add(U.Row(12, U.Btn("Сохранить аудиоурок в MP3", SaveMp3, "", "").Tip("Очередь с этими настройками — одним файлом для телефона или прогулки"), _saveStatus.CenterV()).M(0, 0, 0, 14));
 
         _playBtn.Classes.Add("Primary");
@@ -217,8 +224,8 @@ public sealed class PlayerPage : UserControl, IPage, IKeyTarget
         _playBtn.Click += (_, _) => Player.Toggle();
         var controls = U.Row(18, MiniPlayer.Round("prev", "Назад (←)", () => Player.Jump(-1), 46).CenterV(), _playBtn, MiniPlayer.Round("next", "Вперёд (→)", () => Player.Jump(1), 46).CenterV()).Center();
         var stage = U.Stack(_pos, _jp.M(0, 18, 0, 0), _kana.M(0, 6, 0, 0), _ru.M(0, 14, 0, 0), _phase.M(0, 12, 0, 18), _bar.M(0, 0, 0, 20), controls,
-            U.T("Пробел — пауза · ← → — листать", "Muted", 12).Center().M(0, 12, 0, 0));
-        var stageCard = U.Card(stage, new Thickness(30, 26));
+            U.T("Пробел — пауза · ← → — листать", "Muted", 12).Center().M(0, 12, 0, 0).Also(t => t.IsVisible = !U.Phone));
+        var stageCard = U.Card(stage, U.Phone ? new Thickness(18, 18) : new Thickness(30, 26));
 
         _queueScroll.Content = _queue;
         _queueScroll.MaxHeight = 420;
@@ -228,6 +235,8 @@ public sealed class PlayerPage : UserControl, IPage, IKeyTarget
             c.Children.Add(stageCard);
             c.Children.Add(side.Col(2));
         });
+        // телефон: плеер с кнопкой «играть» — сразу под шапкой, настройки и очередь ниже
+        if (U.Phone) { g.Children.Remove(stageCard); root.Children.Insert(1, stageCard.M(0, 0, 0, 16)); _queueScroll.MaxHeight = 360; g.Stackify(); }
         root.Children.Add(g);
         Content = U.Page(root);
     }
@@ -336,6 +345,7 @@ public sealed class MiniPlayer : Border
     {
         _jp.FontFamily = U.R<FontFamily>("JpFont");
         _ru.Foreground = U.B("Muted");
+        if (U.Phone) { _jp.MaxWidth = 120; _ru.MaxWidth = 70; } // телефон: плеер помещается в ширину экрана
         HorizontalAlignment = HorizontalAlignment.Center; VerticalAlignment = VerticalAlignment.Bottom;
         Margin = new Thickness(0, 0, 0, 18); Padding = new Thickness(10, 8, 10, 8);
         CornerRadius = new CornerRadius(26); Background = U.B("Surface3"); BorderBrush = U.B("StrokeStrong"); BorderThickness = new Thickness(1);

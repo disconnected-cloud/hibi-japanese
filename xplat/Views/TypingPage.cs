@@ -39,7 +39,7 @@ public sealed class TypingPage : Grid, IPage, IKeyTarget
 
     public TypingPage()
     {
-        Margin = new Thickness(40, 8, 40, 30);
+        Margin = U.Phone ? new Thickness(16, 4, 16, 16) : new Thickness(40, 8, 40, 30);
         MaxWidth = 980;
         RowDefinitions = new RowDefinitions("auto,auto,auto,*");
         _target.FontFamily = U.R<FontFamily>("JpFont");
@@ -58,10 +58,11 @@ public sealed class TypingPage : Grid, IPage, IKeyTarget
         Children.Add(modes.RowAt(1).M(0, 0, 0, 12));
         var top = U.Cols("*", "auto");
         top.Children.Add(_bar.CenterV().M(0, 0, 16, 0));
-        top.Children.Add(U.Row(14, _stats.CenterV(), U.Switch("Подсказка ромадзи", _hint, v => { _hint = v; _romaji.IsVisible = v; }).Also(s => s.Width = 220)).Col(1));
-        Children.Add(top.RowAt(2).M(0, 0, 0, 14));
+        var hintSw = U.Switch("Подсказка ромадзи", _hint, v => { _hint = v; _romaji.IsVisible = v; }).Also(s => s.Width = 220);
+        top.Children.Add((U.Phone ? (Control)U.Stack(_stats, hintSw.M(0, 4, 0, 0)) : U.Row(14, _stats.CenterV(), hintSw)).Col(1));
+        Children.Add(top.Stackify(8).RowAt(2).M(0, 0, 0, 14));
 
-        _card.Padding = new Thickness(30, 34);
+        _card.Padding = U.Phone ? new Thickness(18, 22) : new Thickness(30, 34);
         _input.AnswerBox();
         _card.Child = U.Stack(_target, _show.M(0, 10, 0, 0), _ru.M(0, 4, 0, 0), _romaji.M(0, 4, 0, 18), _input,
             U.T("Enter — пропустить слово", "Muted", 12).Center().M(0, 12, 0, 0));

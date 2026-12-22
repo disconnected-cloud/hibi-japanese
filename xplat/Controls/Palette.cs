@@ -19,7 +19,7 @@ namespace Matsubakira.Controls;
 /// <summary>Командная палитра Ctrl+K: мгновенный поиск по разделам, юнитам, урокам, диалогам, словам и словарю.</summary>
 public sealed class Palette : Grid
 {
-    sealed record Item(string Icon, string Title, string Sub, Action Go);
+    public sealed record Item(string Icon, string Title, string Sub, Action Go);
     readonly TextBox _box = new() { FontSize = 18, Padding = new Thickness(44, 12, 16, 12) };
     readonly StackPanel _list = new();
     List<Item> _items = new();
@@ -111,7 +111,15 @@ public sealed class Palette : Grid
 
     void Refresh()
     {
-        var q = (_box.Text ?? "").Trim();
+        _items = Find(_box.Text ?? "");
+        _sel = 0;
+        Render();
+    }
+
+    /// <summary>Поиск по разделам, урокам, юнитам и словам (Ctrl+K на компьютере, экран поиска на телефоне).</summary>
+    public static List<Item> Find(string query)
+    {
+        var q = query.Trim();
         var ql = q.ToLowerInvariant();
         var items = _all.Value.Where(i => q.Length == 0 || i.Title.Contains(q, StringComparison.OrdinalIgnoreCase) || i.Sub.Contains(q, StringComparison.OrdinalIgnoreCase)).Take(q.Length == 0 ? 14 : 8).ToList();
         if (q.Length >= 1)
@@ -123,11 +131,9 @@ public sealed class Palette : Grid
                 var word = w;
                 items.Add(new Item("語", $"{w.Jp}  {w.Kana}", $"{w.Ru} · {w.Romaji}", () => { Speech.Say(word.Kana); Shell.Open(new FlashSession(word.Jp, new[] { FlashSession.FromWord(word) })); }));
             }
-            items.Add(new Item("辞", $"Искать «{q}» в словаре", $"Справочник JMdict · {JDict.CountLabel} статей", () => { Shell.Go("dict"); DictPage.PendingQuery = q; }));
+            items.Add(new Item("辞", $"Искать «{q}» в словаре", $"Справочник JMdict · {JDict.CountLabel} статей", () => { DictPage.PendingQuery = q; Shell.Go("dict"); }));
         }
-        _items = items;
-        _sel = 0;
-        Render();
+        return items;
     }
 
     void Render()

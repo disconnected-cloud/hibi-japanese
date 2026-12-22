@@ -27,11 +27,18 @@ public static class Shell
     public static void Toast(string text, string? jp = null) => Main.ShowToast(text, jp);
     /// <summary>Вопрос «да/нет» поверх окна (замена MessageBox).</summary>
     public static Task<bool> Confirm(string text, string yes = "Да", string no = "Отмена") => Main.Confirm(text, yes, no);
+    /// <summary>Вопрос с несколькими ответами: номер выбранного, -1 — закрыли не выбрав.</summary>
+    public static Task<int> Choose(string text, params string[] options) => Main.Choose(text, options);
 }
 
 /// <summary>Утилиты построения UI из кода — для генерируемых списков и сеток.</summary>
 public static class U
 {
+    /// <summary>Телефонная оболочка (Android или её превью на компьютере): страницы раскладываются в одну колонку.</summary>
+    public static bool Phone;
+    /// <summary>Ширина экрана телефона в dp (обновляет телефонная оболочка) — сколько клеток помещается в ряд.</summary>
+    public static double PhoneWidth = 393;
+
     // Ресурсы темы меняются только перезапуском (смена темы, акцента, шрифта просит перезапуск),
     // поэтому найденное значение кэшируем: поиск по словарям темы шёл тысячи раз при построении длинных страниц.
     static readonly Dictionary<string, object> _res = new();
@@ -188,6 +195,7 @@ public static class U
     {
         string icon = HeaderIcons.TryGetValue(title, out var i1) ? i1 : HeaderIcons.TryGetValue(jp, out var i2) ? i2 : "sparkle";
         var (ca, cb) = Controls.Art.IconColors(icon);
+        if (Phone) return PhoneHeader(icon, ca, cb, title, subtitle, right);
         var g = Cols("auto", "*", "auto");
         g.Children.Add(Controls.Art.Icon(icon, 58));
         var sp = Stack(T(title, "H1", 28).Also(t => t.TextWrapping = TextWrapping.Wrap), T(subtitle, "Muted", 13.5).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 3, 0, 0));
@@ -235,6 +243,40 @@ public static class U
         };
     }
 
+    /// <summary>
+    /// Шапка на телефоне: значок, название и подпись в одну колонку, переключатели — лентой с прокруткой вбок.
+    /// Название совпадает с верхней строкой — оболочка его прячет (Tag = "hdr-title").
+    /// </summary>
+    static Control PhoneHeader(string icon, Color ca, Color cb, string title, string subtitle, Control? right)
+    {
+        var g = Cols("auto", "*");
+        g.Children.Add(Controls.Art.Icon(icon, 44).Also(i => i.VerticalAlignment = VerticalAlignment.Top));
+        var text = Stack(T(title, "H2", 20).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Tag = "hdr-title"; }), T(subtitle, "Muted", 13.5).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 2, 0, 0));
+        text.VerticalAlignment = VerticalAlignment.Center; text.Margin = new Thickness(14, 0, 0, 0);
+        g.Children.Add(text.Col(1));
+        var sp = Stack(g);
+        if (right != null)
+        {
+            right.HorizontalAlignment = HorizontalAlignment.Left; right.VerticalAlignment = VerticalAlignment.Top; right.Margin = new Thickness(0);
+            if (right is WrapPanel wp) wp.Orientation = Orientation.Horizontal;
+            sp.Children.Add(new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+                Content = right, Margin = new Thickness(0, 12, 0, 0),
+            });
+        }
+        return new Border
+        {
+            Margin = new Thickness(0, 4, 0, 16), CornerRadius = new CornerRadius(18), ClipToBounds = true, Padding = new Thickness(14, 14),
+            BorderBrush = B("Stroke"), BorderThickness = new Thickness(1), Child = sp,
+            Background = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Color.FromArgb(0x30, ca.R, ca.G, ca.B), 0), new GradientStop(Color.FromArgb(0x00, cb.R, cb.G, cb.B), 1) },
+            },
+        };
+    }
+
     /// <summary>Переключатель-«тумблер» со строкой описания: вся строка кликабельна.</summary>
     public static Control Switch(string text, bool on, Action<bool> set, string? sub = null)
     {
@@ -246,13 +288,14 @@ public static class U
         g.Children.Add(track.M(16, 0, 0, 0).Col(1));
         var row = new Border { Child = g, Background = Brushes.Transparent, Padding = new Thickness(0, 7), Cursor = Cursors.Hand };
         bool state = on;
-        row.PointerReleased += (_, _) =>
+        void Flip(object? _, Avalonia.Interactivity.RoutedEventArgs __)
         {
             state = !state;
             track.Background = state ? B("Accent") : B("Surface3");
             Anim.Run((knobT, "x"), knobT.X, state ? 20 : 0, 200, v => knobT.X = v);
             set(state);
-        };
+        }
+        if (Phone) row.Tapped += Flip; else row.PointerReleased += Flip;
         return row;
     }
 
@@ -260,7 +303,7 @@ public static class U
     public static ScrollViewer Page(Control content) => new()
     {
         HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
-        Content = new Border { Padding = new Thickness(40, 12, 40, 40), Child = content, MaxWidth = 1240 },
+        Content = new Border { Padding = Phone ? new Thickness(16, 4, 16, 28) : new Thickness(40, 12, 40, 40), Child = content, MaxWidth = 1240 },
     };
 
     public static Border Pill(string text, IBrush? bg = null, IBrush? fg = null)
@@ -337,8 +380,43 @@ public static class U
     }
 
     /// <summary>Элементы в ряд с промежутком gap.</summary>
+    /// <summary>
+    /// Телефон: колонки сетки становятся строками — каждая колонка со своим содержимым под предыдущей,
+    /// колонки-промежутки пропадают. На компьютере сетка не меняется.
+    /// </summary>
+    public static Grid Stackify(this Grid g, double gap = 16)
+    {
+        if (!Phone || g.RowDefinitions.Count > 0) return g;
+        var kids = g.Children.OfType<Control>().OrderBy(Grid.GetColumn).ToList();
+        g.ColumnDefinitions.Clear();
+        int row = -1, last = -1;
+        foreach (var k in kids)
+        {
+            int c = Grid.GetColumn(k);
+            if (c != last) { g.RowDefinitions.Add(new RowDefinition(GridLength.Auto)); row++; last = c; if (row > 0) k.Margin = new Thickness(k.Margin.Left, k.Margin.Top + gap, k.Margin.Right, k.Margin.Bottom); }
+            Grid.SetColumn(k, 0); Grid.SetColumnSpan(k, 1); Grid.SetRow(k, row);
+            k.HorizontalAlignment = k.HorizontalAlignment == HorizontalAlignment.Right ? HorizontalAlignment.Left : k.HorizontalAlignment;
+        }
+        return g;
+    }
+
+    /// <summary>Открыть ссылку в браузере (на телефоне — через систему).</summary>
+    public static void OpenUrl(string url)
+    {
+        if (Platform.Hooks.OpenUrl is { } open) { open(url); return; }
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception e) { CrashReport.Warn("Открытие ссылки", e); }
+    }
+
     public static Panel Row(double gap, params Control[] kids)
     {
+        // телефон: ряд кнопок переносится на следующую строку, а не уезжает за край экрана
+        if (Phone && kids.Length > 1 && kids.All(k => k is Button or Compat.ToggleButton or Compat.RadioButton))
+        {
+            var wp = new WrapPanel { Orientation = Orientation.Horizontal };
+            foreach (var k in kids) { k.Margin = new Thickness(k.Margin.Left, k.Margin.Top, gap, gap); wp.Children.Add(k); }
+            return wp;
+        }
         Panel sp = new StackPanel { Orientation = Orientation.Horizontal };
         for (int i = 0; i < kids.Length; i++)
         {
@@ -376,7 +454,9 @@ public static class U
     /// </summary>
     public static T OnClick<T>(this T el, Action a, string? name = null) where T : Control
     {
-        el.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Left) a(); };
+        // телефон: жест «тап» — при прокрутке пальцем карточка под ним не нажимается
+        if (Phone) el.Tapped += (_, _) => a();
+        else el.PointerReleased += (_, e) => { if (e.InitialPressMouseButton == MouseButton.Left) a(); };
         el.Focusable = true;
         el.IsTabStop = true;
         el.Cursor ??= new Cursor(StandardCursorType.Hand);

@@ -58,7 +58,7 @@ public sealed class GrammarPage : UserControl, IPage
             Control Head() => U.T(LevelName(lv), "H2").M(0, 6, 0, 10);
             Control Grid()
             {
-                var grid = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 16) };
+                var grid = new UniformGrid { Columns = U.Phone ? 1 : 2, Margin = new Thickness(-6, 0, -6, 16) };
                 foreach (var (l, isDone, recommended) in items) grid.Children.Add(LessonCard(l, isDone, recommended));
                 if (first) Anim.Stagger(grid, 30, 60);
                 return grid;
@@ -161,7 +161,7 @@ public sealed class GrammarLessonPage : UserControl, IPage, IResumable
         var cta = U.Cols("*", "auto");
         cta.Children.Add(U.Stack(U.T("Закрепим?", "H2"), U.T($"{_l.Quiz.Length} упражнений. Набери 70%, чтобы пройти урок.", "Muted")).CenterV());
         cta.Children.Add(U.Btn("Начать упражнения", StartQuiz, "Primary", "").Col(1));
-        var ctaCard = U.Card(cta).M(0, 20, 0, 0);
+        var ctaCard = U.Card(cta.Stackify(12)).M(0, 20, 0, 0);
         ctaCard.BorderBrush = U.B("Accent");
         root.Children.Add(ctaCard);
 

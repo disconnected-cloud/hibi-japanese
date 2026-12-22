@@ -114,6 +114,25 @@ public sealed class WritingPage : UserControl, IPage, IKeyTarget, IFocusPage
             U.Btn("Дальше", Next, "", "")).M(0, 14, 0, 0));
         side.Children.Add(U.T("Пиши каждую черту одним движением. Важно: порядок черт, направление (сверху вниз, слева направо) и место черты в клетке.", "Muted", 12.5).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 18, 0, 0));
 
+        if (U.Phone)
+        {
+            // телефон: без прокрутки — палец на клетке пишет черту, а не листает страницу; клетка по центру,
+            // режимы и подсказка — над ней, кнопки — под ней
+            side.Children.Remove(modes); side.Children.Remove(_counter); side.Children.Remove(_title); side.Children.Remove(_status);
+            side.Children.RemoveAt(side.Children.Count - 1); // длинная подсказка — на телефоне лишняя
+            side.Width = double.NaN; side.Margin = new Thickness(0, 12, 0, 0);
+            var top = U.Cols("*", "auto");
+            top.Children.Add(U.Stack(_counter, _title.M(0, 2, 0, 2)).CenterV());
+            top.Children.Add(modes.CenterV().Col(1));
+            var col = new StackPanel { Margin = new Thickness(16, 4, 16, 12) };
+            col.Children.Add(top);
+            col.Children.Add(_status.Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 2, 0, 10));
+            col.Children.Add(board.Also(b => b.HorizontalAlignment = HorizontalAlignment.Center));
+            col.Children.Add(side);
+            Content = col;
+            Load();
+            return;
+        }
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
         row.Children.Add(board); row.Children.Add(side);
         var root = new StackPanel();

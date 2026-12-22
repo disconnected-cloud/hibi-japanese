@@ -43,6 +43,8 @@ public sealed class RadicalsPage : UserControl, IPage
         root.Children.Add(U.Header("部", "Ключи кандзи", $"{all.Count} частей, из которых собраны иероглифы программы. Выучи часть — и узнаешь её в десятках знаков."));
 
         var body = U.Cols("*", "24", "420");
+        // телефон: четыре плитки в ряд, часть открывается листом снизу
+        double tileSize = U.Phone ? Math.Floor((U.PhoneWidth - 32 - 4 * 8 - 6) / 4) : 96;
         var grid = new WrapPanel();
         _tiles.Clear();
         foreach (var r in all)
@@ -51,7 +53,7 @@ public sealed class RadicalsPage : UserControl, IPage
             var jp = U.Jp(part, 32, null, true);
             var tile = new Border
             {
-                Width = 96, Height = 96, Margin = new Thickness(0, 0, 10, 10), CornerRadius = new CornerRadius(16), Cursor = Cursors.Hand, BorderThickness = new Thickness(1),
+                Width = tileSize, Height = tileSize, Margin = new Thickness(0, 0, U.Phone ? 8 : 10, U.Phone ? 8 : 10), CornerRadius = new CornerRadius(16), Cursor = Cursors.Hand, BorderThickness = new Thickness(1),
                 Child = U.Stack(jp.Center(),
                     U.T(name.Length > 12 ? name[..12] + "…" : name, "Muted", 12).Center(), U.T($"×{kanji.Count}", "Muted", 12, U.B("Faint")).Center()).CenterV(),
             }.Tip(name);
@@ -59,6 +61,14 @@ public sealed class RadicalsPage : UserControl, IPage
             Paint(part, part == _sel);
             tile.OnClick(() =>
             {
+                if (U.Phone)
+                {
+                    if (_sel != null) Paint(_sel, false);
+                    _sel = r.part; Paint(_sel, true);
+                    ShowDetail(r);
+                    Shell.Main.ShowOverlay(_detail.Detach());
+                    return;
+                }
                 if (_sel == r.part) return;
                 if (_sel != null) Paint(_sel, false);
                 _sel = r.part; Paint(_sel, true);
@@ -66,6 +76,7 @@ public sealed class RadicalsPage : UserControl, IPage
             });
             grid.Children.Add(tile);
         }
+        if (U.Phone) { root.Children.Add(grid); Content = U.Page(root); return; }
         body.Children.Add(grid);
         body.Children.Add(_detail.Detach().Col(2));
         root.Children.Add(body);

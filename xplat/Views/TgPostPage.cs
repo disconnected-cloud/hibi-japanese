@@ -40,6 +40,20 @@ public sealed class TgPostPage : UserControl, IPage
         var root = new StackPanel();
         root.Children.Add(U.Header("送", "Пост для Telegram", $"Юнит {u.Num} · {u.Level} — {u.Title}", nav));
 
+        if (U.Phone)
+        {
+            // телефон: всё в одну колонку — сначала то, что уходит в канал, потом настройки поста
+            root.Children.Add(BotCard());
+            root.Children.Add(CoverCard());
+            if (TgWords.Of(u).Count > 0) root.Children.Add(WordsCard());
+            root.Children.Add(_preview);
+            root.Children.Add(U.T("НАСТРОЙКИ ПОСТА", "Overline").M(4, 22, 0, 8));
+            root.Children.Add(Settings());
+            root.Children.Add(PublishedRow().M(0, 18, 0, 0));
+            Refresh();
+            Content = U.Page(root);
+            return;
+        }
         var cols = new Grid { ColumnDefinitions = new ColumnDefinitions("340,*") };
         var settings = Settings();
         var right = new StackPanel();
@@ -80,6 +94,17 @@ public sealed class TgPostPage : UserControl, IPage
             var send = U.Btn("Опубликовать", Publish, "Primary", "");
             var gear = U.Btn("", () => { _botSetup = true; OnShown(); }, "", "").Tip("Настройки бота").Also(b => Avalonia.Automation.AutomationProperties.SetName(b, "Настройки бота"));
             g.Children.Add(U.Row(6, send, gear).CenterV().Col(2));
+            if (U.Phone)
+            {
+                // телефон: «Опубликовать» — большой кнопкой во всю ширину под названием канала
+                var btnRow = (Panel)g.Children[^1];
+                g.Children.Remove(btnRow); btnRow.Children.Clear();
+                g.Children.Add(gear.CenterV().Col(2));
+                sp.Children.Add(g);
+                send.Height = 48; send.HorizontalAlignment = HorizontalAlignment.Stretch; send.HorizontalContentAlignment = HorizontalAlignment.Center;
+                sp.Children.Add(send.M(0, 12, 0, 0));
+            }
+            else
             sp.Children.Add(g);
             sp.Children.Add(AutoRow(c));
             return U.Card(sp, new Thickness(16, 14, 16, 14)).M(0, 0, 0, 14);
@@ -92,7 +117,7 @@ public sealed class TgPostPage : UserControl, IPage
             g.Children.Add(U.Stack(U.T("Публиковать сразу в канал", "H3", 14.5),
                 U.T("Одной кнопкой, через своего бота — без копирования. Настройка — минута.", "Muted", 12.5).Also(t => t.TextWrapping = TextWrapping.Wrap)).CenterV());
             g.Children.Add(U.Btn("Настроить", () => { _botSetup = true; OnShown(); }, "", "").CenterV().M(10, 0, 0, 0).Col(1));
-            return U.Card(g, new Thickness(18, 12, 14, 12)).M(0, 0, 0, 14);
+            return U.Card(g.Stackify(10), new Thickness(18, 12, 14, 12)).M(0, 0, 0, 14);
         }
 
         // настройка: три шага, поля и проверка
@@ -208,10 +233,20 @@ public sealed class TgPostPage : UserControl, IPage
         bool own = TgCover.HasCustom(_u);
         head.Children.Add(U.Stack(U.T("Обложка", "H3", 14.5), U.T(own ? "Своя картинка с компьютера — уйдёт в пост вместо нарисованной" : "Картинка 1280×720 для поста — цвет уровня, название и темы юнита", "Muted", 12.5).Also(t => t.TextWrapping = TextWrapping.Wrap)).CenterV());
         // обложка не нравится — своя картинка с компьютера
+        if (U.Phone)
+        {
+            // телефон: «Поделиться» отдаёт картинку прямо в Telegram, галерею или на диск
+            head.Children.Add(U.Row(8,
+                U.Btn("Поделиться", () => SharePngs(new List<byte[]> { TgCover.Png(_u) }, $"{_u.Num:00} {TgPostExport.Safe(_u.Title)}"), "Primary"),
+                own ? U.Btn("Вернуть нарисованную", () => SetCover(null)) : U.Btn("Своя картинка", PickCover),
+                U.Btn("Сохранить", SaveCover, "Ghost")).Col(1));
+            sp.Children.Add(head.Stackify(10));
+        }
+        else
         head.Children.Add(U.Row(8,
             own ? U.Btn("Вернуть нарисованную", () => SetCover(null), "", "").Tip("Убрать свою картинку — снова обложка, которую рисует Hibi") : U.Btn("Своя картинка", PickCover, "", "").Tip("Выбрать картинку на компьютере — она заменит обложку этого юнита"),
             U.Btn("Сохранить PNG", SaveCover, "", "")).CenterV().M(10, 0, 0, 0).Col(1));
-        sp.Children.Add(head);
+        if (!U.Phone) sp.Children.Add(head);
         try
         {
             using var ms = new System.IO.MemoryStream(TgCover.Png(_u));
@@ -229,7 +264,38 @@ public sealed class TgPostPage : UserControl, IPage
         var sp = TopLevel.GetTopLevel(Shell.Main)?.StorageProvider;
         if (sp == null) return;
         var files = await sp.OpenFilePickerAsync(new() { Title = "Своя обложка", FileTypeFilter = new[] { Avalonia.Platform.Storage.FilePickerFileTypes.ImageAll } });
-        if (files.Count > 0 && Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(files[0]) is { } path) SetCover(path);
+        if (files.Count == 0) return;
+        if (Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(files[0]) is { } path) { SetCover(path); return; }
+        // телефон отдаёт картинку как content:// — копируем во временный файл
+        try
+        {
+            var tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cover" + System.IO.Path.GetExtension(files[0].Name));
+            await using (var src = await files[0].OpenReadAsync())
+            await using (var dst = System.IO.File.Create(tmp))
+                await src.CopyToAsync(dst);
+            SetCover(tmp);
+        }
+        catch (Exception e) { CrashReport.Warn("Своя обложка", e); Shell.Toast("Не удалось открыть картинку: " + e.Message, "!"); }
+    }
+
+    /// <summary>Телефон: картинки во временную папку и в системное «Поделиться».</summary>
+    static async void SharePngs(List<byte[]> pngs, string name)
+    {
+        if (Platform.Hooks.ShareFiles is not { } share) return;
+        try
+        {
+            var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "share");
+            System.IO.Directory.CreateDirectory(dir);
+            var paths = new List<string>();
+            for (int i = 0; i < pngs.Count; i++)
+            {
+                var path = System.IO.Path.Combine(dir, $"{name}{(pngs.Count > 1 ? $" {i + 1}" : "")}.png");
+                await System.IO.File.WriteAllBytesAsync(path, pngs[i]);
+                paths.Add(path);
+            }
+            share(paths.ToArray(), "image/png", null);
+        }
+        catch (Exception e) { CrashReport.Warn("Поделиться картинкой", e); Shell.Toast("Не получилось поделиться: " + e.Message, "!"); }
     }
 
     void SetCover(string? path)
@@ -250,20 +316,22 @@ public sealed class TgPostPage : UserControl, IPage
         head.Children.Add(U.Stack(U.T("Таблица новых слов", "H3", 14.5),
             U.T($"{n} {MainView.Plural(n, "слово", "слова", "слов")} юнита: кандзи, хирагана, латиница, перевод{(pages.Count > 1 ? $" — {pages.Count} {MainView.Plural(pages.Count, "картинка", "картинки", "картинок")}, до {TgWords.PerImage} строк на каждой" : "")}", "Muted", 12.5)
                 .Also(t => t.TextWrapping = TextWrapping.Wrap)).CenterV());
-        var btns = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        var btns = new WrapPanel { HorizontalAlignment = U.Phone ? HorizontalAlignment.Left : HorizontalAlignment.Right };
+        if (U.Phone) btns.Children.Add(U.Btn("Поделиться", () => SharePngs(TgWords.Pngs(_u), $"{_u.Num:00} {TgPostExport.Safe(_u.Title)} — слова")).M(0, 0, 6, 6));
+        else
         btns.Children.Add(U.Btn("Скопировать картинку", CopyTable, "", "").Tip("Вставь в Telegram (Ctrl+V) — отправится фото").M(0, 0, 6, 6));
         btns.Children.Add(U.Btn("Сохранить PNG", SaveTable, "", "").M(0, 0, 6, 6));
         if (TgBot.Configured)
             btns.Children.Add(U.Btn("В канал", SendTable, "Primary", "").Tip("Опубликовать только таблицу, без текста поста").M(0, 0, 0, 6));
-        head.Children.Add(btns.CenterV().M(10, 0, 0, 0).Col(1));
-        sp.Children.Add(head);
+        head.Children.Add(btns.CenterV().M(U.Phone ? 0 : 10, 0, 0, 0).Col(1));
+        sp.Children.Add(head.Stackify(10));
         try
         {
             var imgs = new WrapPanel { Margin = new Thickness(0, 12, 0, 4) };
             foreach (var png in TgWords.Pngs(_u))
             {
                 using var ms = new System.IO.MemoryStream(png);
-                var img = new Image { Source = new Avalonia.Media.Imaging.Bitmap(ms), Stretch = Stretch.Uniform, MaxWidth = pages.Count > 1 ? 300 : 620 };
+                var img = new Image { Source = new Avalonia.Media.Imaging.Bitmap(ms), Stretch = Stretch.Uniform, MaxWidth = U.Phone ? U.PhoneWidth - 70 : pages.Count > 1 ? 300 : 620 };
                 imgs.Children.Add(new Border { CornerRadius = new CornerRadius(10), ClipToBounds = true, Child = img, Margin = new Thickness(0, 0, 10, 10), VerticalAlignment = VerticalAlignment.Top });
             }
             sp.Children.Add(imgs);
@@ -520,7 +588,13 @@ public sealed class TgPostPage : UserControl, IPage
             head.Children.Add(U.T(O.Style != "full" && msgs.Count == 1 ? $"ПОДПИСЬ К АЛЬБОМУ · {len:N0} / {TgPost.CaptionLimit:N0} ЗНАКОВ"
                 : msgs.Count > 1 ? $"СООБЩЕНИЕ {i + 1} ИЗ {msgs.Count} · {len:N0} / {TgPost.Limit:N0}" : $"{len:N0} / {TgPost.Limit:N0} ЗНАКОВ", "Overline").CenterV());
             head.Children.Add(U.Btn("Скопировать", () => Copy(this, texts[k], msgs.Count > 1 ? $"Сообщение {k + 1} скопировано — вставь в канал" : "Пост скопирован — вставь в канал"), "Primary", "").Col(1));
-            _preview.Children.Add(head.M(0, i == 0 ? 0 : 18, 0, 8));
+            if (U.Phone && Platform.Hooks.ShareText is { } shareText)
+            {
+                // телефон: «Отправить» открывает Telegram (или другое приложение) с готовым текстом
+                head.Children.Remove(head.Children[^1]);
+                head.Children.Add(U.Row(6, U.Btn("Скопировать", () => Copy(this, texts[k], "Пост скопирован — вставь в канал")), U.Btn("Отправить", () => shareText(texts[k]), "Primary")).Col(1));
+            }
+            _preview.Children.Add(head.Stackify(8).M(0, i == 0 ? 0 : 18, 0, 8));
             _preview.Children.Add(Bubble(msgs[i]));
         }
     }
@@ -528,7 +602,9 @@ public sealed class TgPostPage : UserControl, IPage
     /// <summary>Сообщение в стиле канала: «пузырь» с жирным, курсивом и закрытым спойлером (нажми — откроется).</summary>
     internal static Control Bubble(List<TgPost.Line> lines)
     {
-        var tb = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 14.5, LineHeight = 22, Foreground = U.B("Text") };
+        // телефон: обычный текст — выделение пальцем мешало прокрутке страницы (текст копируется кнопкой)
+        TextBlock tb = U.Phone ? new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 14.5, LineHeight = 22, Foreground = U.B("Text") }
+            : new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 14.5, LineHeight = 22, Foreground = U.B("Text") };
         var spoilers = new List<Run>();
         for (int i = 0; i < lines.Count; i++)
         {

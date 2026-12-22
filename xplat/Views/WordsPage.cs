@@ -44,6 +44,7 @@ public sealed class WordsPage : UserControl, IPage
     static Control RowView(WordRow? r)
     {
         if (r == null) return new Border();
+        if (U.Phone) return PhoneRow(r);
         var g = U.Cols("22", "200", "230", "*", "auto");
         g.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = r.StatusBrush, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center });
         g.Children.Add(new TextBlock { Text = r.W.Jp, FontFamily = U.R<FontFamily>("JpFont"), FontSize = 24, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }.Col(1));
@@ -83,7 +84,7 @@ public sealed class WordsPage : UserControl, IPage
     public void OnShown()
     {
         if (_pending != null) { _level = _pending; _topic = null; _pending = null; }
-        var g = new Grid { Margin = new Thickness(40, 12, 40, 16), MaxWidth = 1240 };
+        var g = new Grid { Margin = U.Phone ? new Thickness(16, 4, 16, 0) : new Thickness(40, 12, 40, 16), MaxWidth = 1240 };
         for (int i = 0; i < 3; i++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         g.RowDefinitions.Add(new RowDefinition());
 
@@ -100,6 +101,7 @@ public sealed class WordsPage : UserControl, IPage
             lv.Children.Add(rb);
         }
         if (_topic != null) { var art = Emoji.Img(Emoji.ForTopic(_topic), 64); art.HorizontalAlignment = HorizontalAlignment.Right; art.VerticalAlignment = VerticalAlignment.Top; art.Margin = new Thickness(0, 0, 330, 0); g.Children.Add(art); }
+        if (U.Phone) { PhoneLayout(g, lv, words, themes); return; }
         g.Children.Add(U.Header("語", "Слова", _level == "Мои" ? $"{words.Length} слов, добавленных из словаря" : themes ? $"Сквозные темы для всех уровней — {words.Length} слов: выбери тему ниже" : _level == "Живой" ? $"{words.Length} слов, которых нет в учебниках: ономатопея, разговорные словечки, идиомы из 4 кандзи, пословицы, кухня и традиции" : _level == "1000" ? $"{words.Length} частых слов из живой речи — у каждого пример фразы" : _level == "N3" ? $"{words.Length} слов уровня N3 (частотные 1001–1600) с примерами фраз" : _level == "N2" ? $"{words.Length} слов начала N2 (частотные 1601–2200) с примерами фраз" : _level == "N1" ? $"{words.Length} слов продвинутого уровня (частотные 2201–2800) с примерами фраз" : $"{words.Length} учебных слов уровня {_level} с озвучкой и карточками  ·  {learning} в изучении  ·  {mastered} выучено", lv));
 
         // Действия
@@ -142,9 +144,77 @@ public sealed class WordsPage : UserControl, IPage
         Anim.Stagger(g, 60, 0, 4);
     }
 
+    static ScrollViewer Strip(Control c) => new()
+    {
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = c,
+    };
+
+    /// <summary>
+    /// Телефон: уровни, действия и темы — лентами с прокруткой вбок, поиск во всю ширину,
+    /// ниже — список слов на весь оставшийся экран (виртуализирован: в памяти только видимые строки).
+    /// </summary>
+    void PhoneLayout(Grid g, WrapPanel lv, Word[] words, bool themes)
+    {
+        int due = words.Count(w => ProgressStore.IsDue(w.Id));
+        g.Children.Add(Strip(lv).M(0, 4, 0, 10));
+        var acts = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        acts.Children.Add(U.Btn($"Учить новые ({ProgressStore.P.NewPerSession})", LearnNew, "Primary"));
+        acts.Children.Add(U.Btn($"Повторить ({due})", () => Shell.Open(new FlashSession("Повторение слов", words.Where(w => ProgressStore.IsDue(w.Id)).Shuffled().Select(FlashSession.FromWord)))).Also(b => b.IsEnabled = due > 0));
+        acts.Children.Add(U.Btn("Перевод", () => Quiz(0)));
+        acts.Children.Add(U.Btn("Обратный", () => Quiz(1)));
+        acts.Children.Add(U.Btn("На слух", () => Quiz(2)));
+        acts.Children.Add(U.Btn("Письмо", () => Quiz(3)));
+        foreach (var b in acts.Children.OfType<Button>()) b.Height = 42;
+        g.Children.Add(Strip(acts).RowAt(1));
+        var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        foreach (var t in new string?[] { null }.Concat(themes ? Themes.All.Select(x => x.name) : words.Select(w => w.Topic).Distinct()))
+        {
+            var rb = new RadioButton { Classes = { "ChipRadio" }, Content = t ?? "Все темы", GroupName = "topic", IsChecked = _topic == t, Padding = new Thickness(14, 6, 14, 6) };
+            var topic = t;
+            rb.Checked += (_, _) => { _topic = topic; Refill(); };
+            chips.Children.Add(rb);
+        }
+        var search = SearchBox();
+        g.Children.Add(U.Stack(search.M(0, 12, 0, 8), Strip(chips).M(0, 0, 0, 8)).RowAt(2));
+        if (_list.Parent is Panel oldParent) oldParent.Children.Remove(_list);
+        g.Children.Add(_list.RowAt(3));
+        Content = g;
+        Refill();
+    }
+
+    /// <summary>Строка слова на телефоне: слово и чтение сверху, перевод и пример ниже — в одну колонку.</summary>
+    static Control PhoneRow(WordRow r)
+    {
+        var g = U.Cols("14", "*", "auto");
+        g.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = r.StatusBrush, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 12, 0, 0) });
+        var top = new WrapPanel { Orientation = Orientation.Horizontal };
+        top.Children.Add(new TextBlock { Text = r.W.Jp, FontFamily = U.R<FontFamily>("JpFont"), FontSize = 22, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 10, 0) });
+        if (r.W.HasKanji) top.Children.Add(new TextBlock { Text = r.W.Kana, FontFamily = U.R<FontFamily>("JpFont"), FontSize = 14, Foreground = U.B("Accent"), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 8, 3) });
+        top.Children.Add(new TextBlock { Text = r.W.Romaji, FontSize = 12.5, Foreground = U.B("Muted"), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 4) });
+        var sp = new StackPanel { Children = { top, new TextBlock { Text = r.W.Ru, FontSize = 15, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) } } };
+        if (r.ExVis)
+        {
+            var ex = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+            ex.Inlines!.Add(new Run(r.W.ExJp) { FontFamily = U.R<FontFamily>("JpFont"), Foreground = U.B("Muted"), FontSize = 13 });
+            ex.Inlines.Add(new Run("  "));
+            ex.Inlines.Add(new Run(r.W.ExRu) { Foreground = U.B("Faint"), FontSize = 12 });
+            sp.Children.Add(ex);
+        }
+        sp.Children.Add(new TextBlock { Text = r.Status, FontSize = 12, Foreground = U.B("Faint"), Margin = new Thickness(0, 2, 0, 0) });
+        g.Children.Add(sp.Col(1));
+        g.Children.Add(new TextBlock { Text = "", FontFamily = U.R<FontFamily>("Icons"), FontSize = 18, Foreground = U.B("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) }.Col(2));
+        var bd = new Border
+        {
+            Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(14, 10), CornerRadius = new CornerRadius(14), Background = U.B("Surface"),
+            BorderBrush = U.B("Stroke"), BorderThickness = new Thickness(1), Child = g,
+        };
+        bd.OnClick(() => Speech.Say(r.W.Kana));
+        return bd;
+    }
+
     Control SearchBox()
     {
-        var box = new TextBox { Width = 240, FontSize = 14, Padding = new Thickness(36, 8, 12, 8), Text = _search, VerticalAlignment = VerticalAlignment.Top };
+        var box = new TextBox { Width = U.Phone ? double.NaN : 240, FontSize = 14, Padding = new Thickness(36, 8, 12, 8), Text = _search, VerticalAlignment = VerticalAlignment.Top };
         var ph = U.T("Поиск: русский, кана, romaji", "Muted", 13).Also(t => { t.TextWrapping = TextWrapping.NoWrap; t.TextTrimming = TextTrimming.CharacterEllipsis; });
         ph.IsHitTestVisible = false; ph.Margin = new Thickness(38, 9, 0, 0); ph.VerticalAlignment = VerticalAlignment.Top;
         ph.IsVisible = _search.Length == 0 ? true : false;

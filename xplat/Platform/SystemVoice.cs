@@ -29,6 +29,7 @@ public static class SystemVoice
     {
         try
         {
+            if (Hooks.Voice is { } v) return v.Find(lang == Lang.Ja);
             return Sapi.Find(lang == Lang.Ja ? "411" : "419");
         }
         catch (Exception e) { Services.CrashReport.Warn("Системный голос", e); }
@@ -39,6 +40,7 @@ public static class SystemVoice
     {
         try
         {
+            if (Hooks.Voice is { } v) return v.Speak(lang == Lang.Ja, text, slow);
             return Sapi.Speak(lang == Lang.Ja ? "411" : "419", text, slow);
         }
         catch (Exception e) { Services.CrashReport.Warn("Системный голос: синтез", e); }

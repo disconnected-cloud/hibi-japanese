@@ -47,7 +47,7 @@ public sealed class MicCheckPage : UserControl, IPage
             rb.Checked += (_, _) => { p.MicDevice = idx; ProgressStore.Notify(); };
             devPanel.Children.Add(rb);
         }
-        root.Children.Add(Section("Устройство", devPanel));
+        if (!U.Phone) root.Children.Add(Section("Устройство", devPanel)); // на телефоне микрофон один
 
         // Режим
         var mode = new WrapPanel { Orientation = Orientation.Horizontal };
@@ -77,7 +77,10 @@ public sealed class MicCheckPage : UserControl, IPage
         // Пробная запись
         var test = new StackPanel();
         test.Children.Add(U.T("Нажми «Записать» и скажи:", "Muted"));
-        test.Children.Add(U.Row(10, U.Jp(TestJp, 22), U.SpeakBtn(() => TestJp)).M(0, 6, 0, 2));
+        var phrase = U.Cols("*", "auto");
+        phrase.Children.Add(U.Jp(TestJp, 22).CenterV());
+        phrase.Children.Add(U.SpeakBtn(() => TestJp).CenterV().M(10, 0, 0, 0).Col(1));
+        test.Children.Add(phrase.M(0, 6, 0, 2));
         test.Children.Add(U.T(Kana.ToRomaji("こんにちは、 よろしく おねがい します。"), "Muted", 13));
         var row = U.Cols("auto", "*");
         row.Margin = new Thickness(0, 14, 0, 0);
@@ -89,7 +92,7 @@ public sealed class MicCheckPage : UserControl, IPage
         test.Children.Add(_result.Detach().M(0, 8, 0, 0));
         root.Children.Add(Section("Пробная запись", test));
 
-        if (OperatingSystem.IsWindows())
+        if (OperatingSystem.IsWindows() && !U.Phone)
             root.Children.Add(U.Row(10,
                 U.Btn("Звук Windows", () => Open("ms-settings:sound"), "", ""),
                 U.Btn("Доступ к микрофону", Speech.OpenMicPrivacy, "", "")).M(0, 4, 0, 0));
@@ -123,7 +126,7 @@ public sealed class MicCheckPage : UserControl, IPage
         }
         catch (Exception ex)
         {
-            _status.Text = "Не удалось включить микрофон: " + ex.Message + ". Проверь доступ к микрофону в Windows.";
+            _status.Text = "Не удалось включить микрофон: " + ex.Message + (U.Phone ? ". Проверь разрешение «Микрофон» для Hibi в настройках телефона." : ". Проверь доступ к микрофону в Windows.");
             _status.Foreground = U.B("Bad");
         }
         finally { _busy = false; _meter.Attach(null); _rec?.Dispose(); _rec = null; }

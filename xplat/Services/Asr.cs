@@ -26,7 +26,8 @@ public static class Asr
     public static string BestInstalled => Models.Select(m => m.id).OrderBy(id => id == DefaultId ? 0 : 1).FirstOrDefault(id => File.Exists(PathFor(id))) ?? DefaultId;
 
     /// <summary>Что предложить скачать, пока пользователь не выбрал сам: «Точная» (по замерам — лучшая), на слабом устройстве — «Быстрая».</summary>
-    public static string DefaultId => "small-q5_1";
+    // телефон: по умолчанию быстрая модель — small на телефоне думает в разы дольше
+    public static string DefaultId => OperatingSystem.IsAndroid() ? "base-q5_1" : "small-q5_1";
 
     static string Dir => Path.Combine(ProgressStore.Folder, "models");
     public static string ModelId => Models.Any(m => m.id == ProgressStore.P.AsrModel) && File.Exists(PathFor(ProgressStore.P.AsrModel)) ? ProgressStore.P.AsrModel
@@ -126,14 +127,15 @@ public static class Asr
             int ctx = Math.Clamp((int)(sec * 50) + 128, 256, 1500);
             var b = _factory!.CreateBuilder()
                 .WithLanguage("ja")
-                .WithThreads(Math.Clamp(Environment.ProcessorCount - 1, 2, 8))
+                // телефон: у big.LITTLE половина ядер медленные — с ними все потоки ждут отстающих, 4 потока быстрее 8
+                .WithThreads(OperatingSystem.IsAndroid() ? Math.Clamp(Environment.ProcessorCount / 2, 2, 4) : Math.Clamp(Environment.ProcessorCount - 1, 2, 8))
                 .WithAudioContextSize(ctx)
                 .WithSingleSegment()
                 .WithNoContext()
                 .WithProbabilities()
                 .WithTemperatureInc(0);
             // поиск лучом: короткие фразы с акцентом распознаются заметно точнее, а время для 2–3 секунд записи почти то же
-            b = b.WithBeamSearchSamplingStrategy(s => s.WithBeamSize(4));
+            if (!OperatingSystem.IsAndroid()) b = b.WithBeamSearchSamplingStrategy(s => s.WithBeamSize(4));
             if (!string.IsNullOrWhiteSpace(prompt)) b = b.WithPrompt(prompt);
             using var proc = b.Build();
             var sb = new StringBuilder();

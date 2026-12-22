@@ -47,7 +47,7 @@ public sealed class JournalPage : UserControl, IPage
     readonly TextBox _box = new()
     {
         AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 140, FontSize = 20,
-        Watermark = "Пиши по-японски (включи японскую раскладку: Win + Пробел) — или латиницей, kana появится в разборе",
+        Watermark = U.Phone ? "Пиши по-японски (японская клавиатура) или латиницей — kana появится в разборе" : "Пиши по-японски (включи японскую раскладку: Win + Пробел) — или латиницей, kana появится в разборе",
     };
     readonly StackPanel _analysis = new();
     DispatcherTimer? _debounce;
@@ -75,8 +75,8 @@ public sealed class JournalPage : UserControl, IPage
         }
         root.Children.Add(U.Card(U.Stack(
             U.T("ТЕМА ДНЯ", "Overline"),
-            U.T(p.Ru, "H2").M(0, 4, 0, 2),
-            U.Row(8, U.Jp(p.Jp, 18, U.B("Accent")).CenterV(), U.SpeakBtn(() => p.Jp).CenterV()),
+            U.T(p.Ru, "H2").Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 4, 0, 2),
+            U.Cols("*", "auto").Also(g => { g.Children.Add(U.Jp(p.Jp, 18, U.B("Accent")).CenterV()); g.Children.Add(U.SpeakBtn(() => p.Jp).CenterV().M(8, 0, 0, 0).Col(1)); }),
             U.T("Шаблоны (нажми, чтобы вставить):", "Muted", 12.5).M(0, 12, 0, 6),
             tpl), new Thickness(22, 18, 22, 12)).M(0, 0, 0, 14));
 

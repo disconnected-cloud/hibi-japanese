@@ -29,7 +29,7 @@ public sealed class DialogsPage : UserControl, IPage
         {
             if (!Db.Dialogs.Any(x => x.Level == level)) continue;
             root.Children.Add(U.T(level switch { "N5" => "Начальный уровень · N5", "N4" => "Продолжающий уровень · N4", "N3" => "Средний уровень · N3", "N2" => "Деловое общение · N2", _ => "Свободное владение · N1" }, "H2").M(0, 6, 0, 12));
-            var grid = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 14) };
+            var grid = new UniformGrid { Columns = U.Phone ? 1 : 2, Margin = new Thickness(-6, 0, -6, 14) };
             foreach (var d in Db.Dialogs.Where(x => x.Level == level)) grid.Children.Add(Card(d));
             root.Children.Add(grid);
             Anim.Stagger(grid, 35, 60);
@@ -68,7 +68,7 @@ public sealed class DialogPage : UserControl, IPage, IKeyTarget, IResumable, IFo
     internal bool RecallPreview { set { _recall = value; } }
     readonly TextBlock _status = U.T("", "Muted", 13);
     readonly SpeechUi.LevelMeter _meter = new();
-    readonly Panel _controls = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+    readonly Panel _controls = U.Phone ? new WrapPanel { Orientation = Orientation.Horizontal } : new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
     CancellationTokenSource? _cts;
     TaskCompletionSource<bool>? _wait;   // ожидание «Дальше / Повторить»
     readonly List<int> _scores = new();
@@ -76,7 +76,7 @@ public sealed class DialogPage : UserControl, IPage, IKeyTarget, IResumable, IFo
     public DialogPage(Dialog d)
     {
         _d = d;
-        var root = new Grid { Margin = new Thickness(40, 8, 40, 16), MaxWidth = 900 };
+        var root = new Grid { Margin = U.Phone ? new Thickness(16, 4, 16, 8) : new Thickness(40, 8, 40, 16), MaxWidth = 900 };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition());
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -93,7 +93,7 @@ public sealed class DialogPage : UserControl, IPage, IKeyTarget, IResumable, IFo
             roles.Children.Add(rb);
         }
         head.Children.Add(roles.Col(1));
-        root.Children.Add(head);
+        root.Children.Add(head.Stackify(8));
 
         _scroll = new ScrollViewer { Content = _chat, Margin = new Thickness(0, 16, 0, 12) };
         root.Children.Add(_scroll.RowAt(1));
@@ -103,6 +103,14 @@ public sealed class DialogPage : UserControl, IPage, IKeyTarget, IResumable, IFo
         bg.Children.Add(_meter.CenterV().M(0, 0, 14, 0));
         bg.Children.Add(_status.CenterV().Col(1));
         bg.Children.Add(_controls.Col(2));
+        if (U.Phone)
+        {
+            // телефон: строка состояния сверху, кнопки — под ней с переносом
+            bg.RowDefinitions = new RowDefinitions("Auto,Auto");
+            Grid.SetColumn(_controls, 0); Grid.SetColumnSpan(_controls, 3); Grid.SetRow(_controls, 1);
+            _controls.Margin = new Thickness(0, 8, 0, 0);
+            bar.Padding = new Thickness(12, 10);
+        }
         bar.Child = bg;
         root.Children.Add(bar.RowAt(2));
         Content = root;

@@ -61,6 +61,12 @@ public partial class App : Application
             catch { } // уведомление об ошибке не показалось — ошибка уже в журнале
         };
 
+#if PHONE
+        // телефон (и окно-превью телефона на компьютере): своя оболочка с нижними вкладками
+        if (ApplicationLifetime is ISingleViewApplicationLifetime single) single.MainView = new MainView();
+        else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime preview) preview.MainWindow = Phone.PhoneWindow.Create();
+        Task.Run(() => { Db.Preload(); Perf.Mark("данные курса загружены"); });
+#else
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow();
@@ -93,6 +99,7 @@ public partial class App : Application
                 var (ok, _) = await Voicevox.SelfCheckAsync();
                 if (ok) Dispatcher.UIThread.Post(() => Shell.Toast("Офлайн-голоса VOICEVOX готовы", "声"));
             });
+#endif
         base.OnFrameworkInitializationCompleted();
     }
 

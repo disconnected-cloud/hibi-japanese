@@ -57,21 +57,31 @@ public sealed class KanaPage : UserControl, IPage
         }
         leftT.Children.Add(chips);
         train.Children.Add(leftT);
-        var btns = new StackPanel { VerticalAlignment = VerticalAlignment.Center, MinWidth = 230 };
+        var btns = new StackPanel { VerticalAlignment = VerticalAlignment.Center, MinWidth = U.Phone ? 0 : 230 };
         btns.Children.Add(U.Btn("Квиз: выбор ответа", () => StartQuiz(false), "Primary", "").M(0, 0, 0, 8));
         btns.Children.Add(U.Btn("Квиз: ввод ромадзи", () => StartQuiz(true), "", "").M(0, 0, 0, 8));
         btns.Children.Add(U.Btn("Только слабые знаки", () => StartQuiz(false, weakOnly: true), "", ""));
         train.Children.Add(btns.Col(1));
-        var trainCard = U.Card(train);
+        if (U.Phone) foreach (var b in btns.Children.OfType<Button>()) { b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Height = 46; }
+        var trainCard = U.Card(train.Stackify(14));
         root.Children.Add(trainCard);
 
         // Таблицы
         // Основная таблица + панель учителя справа
         // панель учителя справа от таблицы, а в узком окне — под ней (сбоку она сжималась до пары букв)
         var basic = new WrapPanel();
+        if (U.Phone)
+        {
+            // телефон: сначала «как учить» с кнопкой следующих 10 знаков, потом таблица во всю ширину
+            root.Children.Add(TeacherPanel().M(0, 16, 0, 0));
+            root.Children.Add(Table("Основные знаки · 五十音", Kana.BasicGrid, 5));
+        }
+        else
+        {
         basic.Children.Add(Table("Основные знаки · 五十音", Kana.BasicGrid, 5).M(0, 0, 24, 0));
         basic.Children.Add(TeacherPanel().Also(p => { p.Width = 340; p.VerticalAlignment = VerticalAlignment.Top; }));
         root.Children.Add(basic);
+        }
         Anim.Stagger(root, 60, 0, 6);
         // нижние таблицы — после первого кадра
         U.Deferred(root, new Func<Control>[]
@@ -94,7 +104,7 @@ public sealed class KanaPage : UserControl, IPage
         head.Children.Add(U.Stack(U.T("Как учить кану", "H2"),
             U.T("Учи по 10 знаков: сначала посмотри порядок черт и послушай, потом квиз. Пиши каждый знак рукой 3–5 раз — так он запомнится в разы быстрее.", "Body", 13.5).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 8, 0, 0),
             U.T(kata ? "Катакана — те же звуки, что и в хирагане, только угловатые знаки. Учи её после хираганы." : "Похожие пары: さ/ち, は/ほ, ぬ/め, る/ろ, わ/れ/ね — сравни их внимательно.", "Muted", 12.5).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 10, 0, 0)));
-        head.Children.Add(Art.Anime("teacher", 230).Col(1).M(12, 0, 0, 0));
+        if (!U.Phone) head.Children.Add(Art.Anime("teacher", 230).Col(1).M(12, 0, 0, 0));
         sp.Children.Add(head);
         var learn = U.Btn(fresh.Count > 0 ? $"Учить следующие {fresh.Count}: {string.Concat(fresh.Take(5).Select(c => c.Get(kata)))}…" : "Повторить все знаки", () =>
         {
@@ -102,26 +112,30 @@ public sealed class KanaPage : UserControl, IPage
             Shell.Open(new LearnSession(kata ? "Катакана" : "Хирагана", list.Select(c => LearnItem.From(c, kata)), OnShown,
                 () => QuizFor(list, kata, kata ? "Катакана" : "Хирагана", null)));
         }, "Primary", "");
-        learn.HorizontalAlignment = HorizontalAlignment.Left; learn.Margin = new Thickness(0, 14, 0, 8);
+        learn.HorizontalAlignment = U.Phone ? HorizontalAlignment.Stretch : HorizontalAlignment.Left; learn.Margin = new Thickness(0, 14, 0, 8);
         sp.Children.Add(learn);
         var write = U.Btn("Прописи: пиши знаки мышью", () => Shell.Open(new WritingPage(kata ? "kata" : "kana")), "", "");
-        write.HorizontalAlignment = HorizontalAlignment.Left;
+        write.HorizontalAlignment = U.Phone ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         sp.Children.Add(write);
-        return U.Card(sp).M(0, 62, 0, 0).Also(c => c.VerticalAlignment = VerticalAlignment.Top);
+        return U.Card(sp).M(0, U.Phone ? 0 : 62, 0, 0).Also(c => c.VerticalAlignment = VerticalAlignment.Top);
     }
 
     Control Table(string title, IReadOnlyList<KanaCell?[]> rows, int cols)
     {
-        var sp = new StackPanel { Margin = new Thickness(0, 28, 0, 0) };
+        var sp = new StackPanel { Margin = new Thickness(0, U.Phone ? 20 : 28, 0, 0) };
         sp.Children.Add(U.T(title, "H2").M(0, 0, 0, 12));
-        var grid = new UniformGrid { Columns = cols, HorizontalAlignment = HorizontalAlignment.Left };
+        var grid = new UniformGrid { Columns = cols, HorizontalAlignment = HorizontalAlignment.Left, Tag = "keep" };
+        // телефон: клетки по ширине экрана — пять знаков в ряд без прокрутки вбок
+        _cell = U.Phone ? Math.Min(92, Math.Floor((U.PhoneWidth - 32 - 20 - cols * 6) / cols)) : 92;
         foreach (var row in rows)
             foreach (var c in row)
-                grid.Children.Add(c == null ? new Border { Width = 92, Height = 96, Margin = new Thickness(5) } : Cell(c));
-        sp.Children.Add(U.Card(grid, new Thickness(14)));
+                grid.Children.Add(c == null ? new Border { Width = _cell, Height = _cell + 4, Margin = new Thickness(U.Phone ? 3 : 5) } : Cell(c));
+        sp.Children.Add(U.Card(grid, new Thickness(U.Phone ? 10 : 14)));
         sp.Children[1].SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Left);
         return sp;
     }
+
+    double _cell = 92;
 
     Border Cell(KanaCell c)
     {
@@ -129,19 +143,19 @@ public sealed class KanaPage : UserControl, IPage
         int score = ProgressStore.KanaScore(Key(c, _kata));
         var g = new Grid();
         g.Children.Add(U.Stack(
-            U.Jp(ch, ch.Length > 1 ? 28 : 34).Center(),
+            U.Jp(ch, (ch.Length > 1 ? 28 : 34) * Math.Min(1, _cell / 80)).Center(),
             U.T(c.Romaji, "Muted", 12).Center().M(0, 2, 0, 0)).CenterV());
         // Полоска освоения
         var bar = new Border
         {
             Height = 4, CornerRadius = new CornerRadius(2), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left,
-            Width = Math.Max(0, 64 * score / 5.0), Margin = new Thickness(14, 0, 0, 8),
+            Width = Math.Max(0, (_cell - 28) * score / 5.0), Margin = new Thickness(14, 0, 0, 8),
             Background = score >= 3 ? U.B("GreenGradient") : U.B("AccentGradient"),
         };
         g.Children.Add(bar);
         var b = new Border
         {
-            Width = 92, Height = 96, Margin = new Thickness(5), CornerRadius = new CornerRadius(16),
+            Width = _cell, Height = _cell + 4, Margin = new Thickness(U.Phone ? 3 : 5), CornerRadius = new CornerRadius(U.Phone ? 12 : 16),
             Background = score >= 3 ? U.B("GoodSoft") : U.B("Surface2"), BorderBrush = U.B("Stroke"), BorderThickness = new Thickness(1),
             Child = g, Cursor = Cursors.Hand, 
         }.Tip($"{ch} — {c.Romaji} · освоение {score}/5");

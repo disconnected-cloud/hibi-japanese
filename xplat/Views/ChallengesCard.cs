@@ -60,6 +60,6 @@ public static class ChallengesCard
         var g = U.Cols("*", "28", "auto");
         g.Children.Add(left);
         g.Children.Add(right.CenterV().Col(2));
-        return U.Card(g, new Thickness(22));
+        return U.Card(g.Stackify(20), new Thickness(U.Phone ? 16 : 22));
     }
 }

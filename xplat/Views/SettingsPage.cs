@@ -18,8 +18,18 @@ namespace Matsubakira.Views;
 
 public sealed partial class SettingsPage : UserControl, IPage
 {
-    public string Title => "Настройки";
+    public string Title => _only == null ? "Настройки" : Tabs.First(t => t.key == _only).title;
     bool _confirmReset;
+
+    /// <summary>Телефон: страница одного раздела настроек (на корне — только список разделов).</summary>
+    readonly string? _only;
+    public SettingsPage() { }
+    public SettingsPage(string only) => _only = only;
+
+    // на телефоне нет микрофонной модели — этот раздел не показываем
+    static IEnumerable<(string key, string icon, string title, string sub)> VisibleTabs => U.Phone
+        ? Tabs.Select(t => t.key switch { "voice" => (t.key, t.icon, t.title, "Голос телефона, кэш"), "data" => (t.key, t.icon, t.title, "Копия, место"), "learn" => (t.key, t.icon, t.title, "Цель, темп, подсказки"), _ => t })
+        : Tabs;
 
 
     internal static string _tab = "learn";
@@ -38,6 +48,7 @@ public sealed partial class SettingsPage : UserControl, IPage
 
     public void OnShown()
     {
+        if (U.Phone) { PhoneShown(); return; }
         var root = new StackPanel { MaxWidth = 1080, HorizontalAlignment = HorizontalAlignment.Left };
         root.Children.Add(U.Header("設", "Настройки", "Всё, что можно настроить под себя — по разделам"));
 
@@ -70,6 +81,29 @@ public sealed partial class SettingsPage : UserControl, IPage
         Anim.Stagger(body, 40);
     }
 
+    /// <summary>Телефон: список разделов строками под палец; раздел — отдельным экраном с «Назад».</summary>
+    void PhoneShown()
+    {
+        var root = new StackPanel();
+        if (_only != null)
+        {
+            foreach (var c in Build(_only)) root.Children.Add(c);
+            Content = U.Page(root);
+            return;
+        }
+        foreach (var (key, icon, title, sub) in VisibleTabs)
+        {
+            var g = U.Cols("auto", "*", "auto");
+            g.Children.Add(Art.Icon(icon, 40).CenterV());
+            g.Children.Add(U.Stack(U.T(title, "H3", 16), U.T(sub, "Muted", 13)).CenterV().M(14, 0, 8, 0).Col(1));
+            g.Children.Add(Art.Glyph("back", 18, U.B("Faint")).Also(x => x.RenderTransform = new ScaleTransform(-1, 1)).CenterV().Col(2));
+            var k = key;
+            root.Children.Add(new Border { Classes = { "Card" }, Child = g, Padding = new Thickness(14, 12), Margin = new Thickness(0, 0, 0, 8) }.OnClick(() => Shell.Open(new SettingsPage(k))));
+        }
+        root.Children.Add(U.T($"Hibi {Updater.Current.ToString(3)} для Android", "Muted", 12).Center().M(0, 12, 0, 0));
+        Content = U.Page(root);
+    }
+
     IEnumerable<Control> Build(string tab)
     {
         var p = ProgressStore.P;
@@ -94,12 +128,18 @@ public sealed partial class SettingsPage : UserControl, IPage
                     Toggle("Показывать ромадзи (латиницу)", p.ShowRomaji, v => p.ShowRomaji = v),
                     Toggle("Автоматически озвучивать слова", p.AutoSpeak, v => p.AutoSpeak = v),
                     Toggle("Тихий режим: без звука и микрофона (только текстовые задания)", p.QuietMode, v => p.QuietMode = v)));
-                if (OperatingSystem.IsWindows())
+                if (OperatingSystem.IsWindows() && !U.Phone)
                     yield return Section("Всплывающий словарь", "Выдели японский текст в любой программе — браузере, PDF, игре, Telegram — и нажми сочетание: рядом с курсором всплывёт разбор по словам с чтением, переводом, озвучкой и кнопкой «в карточки». Ничего не выделено — разберу японский текст из буфера обмена. Работает, даже когда Hibi свёрнута в трей.",
                         PopupDictBlock());
                 break;
 
             case "voice":
+                if (U.Phone)
+                {
+                    yield return Section("Голос", "Порядок: VOICEVOX (если установлен), затем синтез речи телефона (Google, Samsung). Каждая фраза запоминается: второй раз звучит мгновенно и без интернета.", PhoneVoiceBlock());
+                    yield return Section("Офлайн-голоса VOICEVOX", "Нейросетевые японские голоса без интернета — звучат живее голоса телефона. При публикации озвучки указывай «VOICEVOX:имя персонажа».", VoicevoxBlock());
+                    break;
+                }
                 yield return Section("Голоса", "Вся озвучка работает без интернета. Порядок: VOICEVOX, затем системный голос.", VoiceBlock());
                 yield return Section("Офлайн-голоса VOICEVOX", "Бесплатный японский синтез без интернета. Отобраны чёткие голоса с ровной дикцией, а звук чистится: без гула, щелчков и придыхания. У каждого персонажа свои условия: при публикации озвучки указывай «VOICEVOX:имя персонажа».", VoicevoxBlock());
                 break;
@@ -115,9 +155,9 @@ public sealed partial class SettingsPage : UserControl, IPage
 
             case "look":
                 yield return Section("Тема", "Применяется после перезапуска.",
-                    Choice(new[] { 3, 0, 2, 1 }, p.SystemTheme ? 3 : p.LightTheme ? 1 : p.NightTheme ? 2 : 0, v => { p.SystemTheme = v == 3; p.LightTheme = v == 1; p.NightTheme = v == 2; AskRestart(); }, v => v switch { 3 => "Как в Windows", 0 => "Тёмная", 1 => "Светлая", _ => "Ночь" }));
+                    Choice(new[] { 3, 0, 2, 1 }, p.SystemTheme ? 3 : p.LightTheme ? 1 : p.NightTheme ? 2 : 0, v => { p.SystemTheme = v == 3; p.LightTheme = v == 1; p.NightTheme = v == 2; AskRestart(); }, v => v switch { 3 => U.Phone ? "Как в системе" : "Как в Windows", 0 => "Тёмная", 1 => "Светлая", _ => "Ночь" }));
                 yield return Section("Маскот", null, Toggle("Показывать Википе-тан на главной", !p.HideMascot, v => p.HideMascot = !v));
-                if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+                if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) && !U.Phone)
                     yield return Section("Материал Mica", "Windows 11: сквозь боковое меню едва проступает цвет обоев рабочего стола — как в приложениях Windows. Применяется после перезапуска.",
                         Toggle("Боковое меню на Mica", p.Mica, v => { p.Mica = v; AskRestart(); }));
                 var fonts = Enumerable.Range(0, App.JpFonts.Length).Where(i => App.FontInstalled(App.JpFonts[i].family)).ToArray();
@@ -133,6 +173,7 @@ public sealed partial class SettingsPage : UserControl, IPage
                 yield return Section("Высокий контраст", "Ярче текст, подписи и границы — легче читать на солнце и при слабом зрении. Применяется после перезапуска.",
                     Toggle("Включить высокий контраст", p.HighContrast, v => { p.HighContrast = v; AskRestart(); }));
                 yield return Section("Акцентный цвет", null, Swatches());
+                if (!U.Phone)
                 yield return Section("Масштаб интерфейса", null,
                     Choice(new[] { 90, 100, 115, 130 }, (int)Math.Round(p.UiScale * 100), v => { p.UiScale = v / 100.0; AskRestart(); }, v => v + "%"));
                 yield return Section("Плавность", "Без анимаций экраны открываются мгновенно — удобно на слабом компьютере.",
@@ -147,7 +188,7 @@ public sealed partial class SettingsPage : UserControl, IPage
                 yield return Section("Напоминания", null, U.Stack(
                     Toggle("Системные напоминания (повторение, серия)", p.Reminders, v => p.Reminders = v),
                     Toggle("Мягкий звук уведомлений", p.NotifySound, v => { p.NotifySound = v; if (v) Sfx.Reminder(); }),
-                    Toggle("Закрытие окна сворачивает в трей (напоминания продолжают приходить)", p.MinimizeToTray, v => p.MinimizeToTray = v)));
+                    Toggle("Закрытие окна сворачивает в трей (напоминания продолжают приходить)", p.MinimizeToTray, v => p.MinimizeToTray = v).Also(t => t.IsVisible = !U.Phone)));
                 yield return Section("Звук уведомлений", "Нажми, чтобы выбрать и послушать. Все звуки тихие и короткие.",
                     Choice(Enumerable.Range(0, Sfx.NotifyTones.Length).ToArray(), Math.Max(0, Array.FindIndex(Sfx.NotifyTones, t => t.id == p.NotifyTone)),
                         v => { p.NotifyTone = Sfx.NotifyTones[v].id; p.NotifySound = true; ProgressStore.Notify(); Sfx.Reminder(); }, v => Sfx.NotifyTones[v].title));
@@ -159,20 +200,25 @@ public sealed partial class SettingsPage : UserControl, IPage
                     rb.Checked += (_, _) => { p.WordOfDayTime = tt; ProgressStore.Notify(); };
                     wod.Children.Add(rb);
                 }
-                yield return Section("Слово дня", "Каждый день в выбранное время — уведомление со словом, примером и озвучкой. Программа должна быть запущена (можно свёрнутой в трей).",
+                yield return Section("Слово дня", U.Phone ? "Каждый день в выбранное время — слово с примером и озвучкой, пока приложение открыто. Вечером, если не занимался, придёт напоминание." : "Каждый день в выбранное время — уведомление со словом, примером и озвучкой. Программа должна быть запущена (можно свёрнутой в трей).",
                     U.Stack(wod, Toggle("Произносить слово и пример вслух", p.WordOfDaySpeak, v => p.WordOfDaySpeak = v).M(0, 4, 0, 0),
                         U.Btn("Показать слово дня", () => WordOfDay.Show(force: true), "", "").Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 8, 0, 0); })));
                 break;
 
             case "data":
-                yield return Section("Резервная копия", "Сохрани прогресс в файл — пригодится при переустановке или переносе на другой компьютер.", U.Row(10,
-                    U.Btn("Экспорт прогресса", ExportProgress, "", ""),
+                yield return Section("Резервная копия", U.Phone
+                        ? "Отправь прогресс файлом себе в Telegram или на Диск — пригодится при переустановке и чтобы открыть его на компьютере. Файл с компьютера (hibi-….json) открой здесь или прямо из Telegram и проводника: «Открыть с помощью» → Hibi. Если здесь уже есть свой прогресс, их можно объединить."
+                        : "Сохрани прогресс в файл — пригодится при переустановке или переносе на другой компьютер. На телефоне его можно открыть в Hibi: Настройки → Данные → «Импорт из файла».", U.Row(10,
+                    U.Btn(U.Phone ? "Отправить файл" : "Экспорт прогресса", U.Phone && Platform.Hooks.ShareFiles != null ? ShareProgress : ExportProgress, "", ""),
+                    U.Btn("Сохранить в файл", ExportProgress, "", "").Also(b => b.IsVisible = U.Phone && Platform.Hooks.ShareFiles != null),
                     U.Btn("Импорт из файла", ImportProgress, "", "")));
+                if (!U.Phone)
                 yield return Section("Экспорт в Anki", "Карточки для Anki: слово, чтение, латиница, перевод, пример и твоя заметка. В Anki: Файл → Импорт.", U.Row(10,
                     U.Btn("Изучаемые", () => ExportAnki(AnkiExport.Set.Learning), "", ""),
                     U.Btn($"Весь уровень {p.Level}", () => ExportAnki(AnkiExport.Set.Level), "", ""),
                     U.Btn("Тетрадь ошибок", () => ExportAnki(AnkiExport.Set.Mistakes), "", "")));
                 yield return Section("Автокопии", "Каждый день при запуске прогресс копируется сам — хранятся последние 14 дней. Если что-то пошло не так, можно вернуться к копии.", AutoBackupBlock());
+                if (!U.Phone)
                 yield return Section("Синхронизация между компьютерами", p.SyncFolder.Length > 0
                         ? $"Папка: {p.SyncFolder}. Прогресс сливается при запуске и закрытии: у карточки побеждает более позднее повторение."
                         : "Выбери папку облачного диска (OneDrive, Яндекс Диск, Dropbox), которая есть на всех компьютерах. Прогресс будет сливаться автоматически.",
@@ -182,6 +228,7 @@ public sealed partial class SettingsPage : UserControl, IPage
                         U.Btn("Выключить", () => { p.SyncFolder = ""; ProgressStore.Notify(); OnShown(); }, "Ghost", "").Also(b => b.IsVisible = p.SyncFolder.Length > 0)));
                 yield return Section("Без сети", "Программа не обращается в интернет: не проверяет обновления, не скачивает модели и голоса, не открывает статьи по ссылке. Всё остальное работает как обычно.",
                     Toggle("Режим «Без сети»", p.NoNetwork, v => p.NoNetwork = v));
+                if (!U.Phone)
                 yield return Section("Обновления", $"Установлена версия {Updater.Current.ToString(3)}. Новые версии берутся из github.com/{Updater.Repo}.", UpdateBlock());
                 yield return Section("Хранилище", $"Всего занято: {Storage.Format(Storage.Total)} · папка: {ProgressStore.Folder}", StorageBlock());
                 var reset = U.Btn("Сбросить весь прогресс", () => { }, "", "");
@@ -204,7 +251,7 @@ public sealed partial class SettingsPage : UserControl, IPage
             default:
                 var report = U.Row(10,
                     U.Btn("Сообщить об ошибке", () => CrashReport.Open(), "", ""),
-                    U.Btn("Предложить идею", () => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"https://github.com/{Updater.Repo}/issues/new?labels=enhancement") { UseShellExecute = true }); } catch (Exception e) { CrashReport.Warn("Открытие ссылки", e); } }, "Ghost", ""));
+                    U.Btn("Предложить идею", () => U.OpenUrl($"https://github.com/{Updater.Repo}/issues/new?labels=enhancement"), "Ghost", ""));
                 yield return U.Card(Art.Say($"Hibi {Updater.Current.ToString(3)} · 日々 — «изо дня в день»: японский складывается из маленьких ежедневных шагов. Я Википе-тан — буду помогать тебе учиться!", Mood.Joy, 120)).M(0, 0, 0, 16);
                 yield return Section("Обратная связь", CrashReport.LastEntry() is { } ? "В журнале есть ошибка — отчёт откроется на GitHub уже заполненным, ты только нажмёшь «Submit»." : "Нашёл ошибку или есть идея? Откроется форма на GitHub.", report);
                 yield return Section("Открытые данные", null, U.Stack(
@@ -245,6 +292,11 @@ public sealed partial class SettingsPage : UserControl, IPage
     static async void AskRestart()
     {
         ProgressStore.Save();
+        if (U.Phone)
+        {
+            if (Platform.Hooks.Restart is { } restart && await Shell.Confirm("Изменение применится после перезапуска. Перезапустить сейчас?", "Перезапустить")) restart();
+            return;
+        }
         if (await Shell.Confirm("Изменение применится после перезапуска. Перезапустить сейчас?", "Перезапустить"))
         {
             System.Diagnostics.Process.Start(Environment.ProcessPath!, SingleInstance.RestartArg);
@@ -265,7 +317,13 @@ public sealed partial class SettingsPage : UserControl, IPage
         return sp;
     }
 
-    static readonly Avalonia.Platform.Storage.FilePickerFileType JsonType = new("Прогресс Hibi") { Patterns = new[] { "*.json" } };
+    // MimeTypes — для телефона: системный выбор файла показывает только JSON (фото, документы и прочее не видны)
+    static readonly Avalonia.Platform.Storage.FilePickerFileType JsonType = new("Прогресс Hibi")
+        { Patterns = new[] { "*.json" }, MimeTypes = new[] { "application/json", "text/json", "application/x-json" } };
+
+    /// <summary>Прогресс — только .json: имя без расширения (некоторые хранилища его не отдают) не отклоняем, содержимое проверится.</summary>
+    public static bool IsJsonName(string? name) =>
+        string.IsNullOrEmpty(name) || !System.IO.Path.HasExtension(name) || name.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
 
     async void PickSyncFolder()
     {
@@ -300,6 +358,21 @@ public sealed partial class SettingsPage : UserControl, IPage
         }
     }
 
+    /// <summary>Телефон: файл прогресса сразу в «Поделиться» — в Telegram «Избранное» или на Диск, откуда его откроет компьютер.</summary>
+    static async void ShareProgress()
+    {
+        if (Platform.Hooks.ShareFiles is not { } share) return;
+        try
+        {
+            var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "share");
+            System.IO.Directory.CreateDirectory(dir);
+            var path = System.IO.Path.Combine(dir, $"hibi-{DateTime.Today:yyyy-MM-dd}.json");
+            await System.IO.File.WriteAllBytesAsync(path, ProgressStore.Serialize());
+            share(new[] { path }, "application/json", null);
+        }
+        catch (Exception e) { CrashReport.Warn("Отправка прогресса", e); Shell.Toast("Не получилось отправить файл: " + e.Message, "!"); }
+    }
+
     static async void ExportAnki(AnkiExport.Set set)
     {
         var (text, count) = AnkiExport.Build(set);
@@ -323,12 +396,52 @@ public sealed partial class SettingsPage : UserControl, IPage
     {
         var sp = TopLevel.GetTopLevel(Shell.Main)?.StorageProvider;
         if (sp == null) return;
-        var files = await sp.OpenFilePickerAsync(new() { FileTypeFilter = new[] { JsonType }, AllowMultiple = false });
+        var files = await sp.OpenFilePickerAsync(new() { Title = "Файл прогресса Hibi", FileTypeFilter = new[] { JsonType }, AllowMultiple = false });
         if (files.Count == 0) return;
-        var path = Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(files[0]);
-        if (path == null || !ProgressStore.Import(path)) { Shell.Toast("Файл не похож на прогресс Hibi", "!"); return; }
-        Shell.Toast("Прогресс восстановлен", "復元");
+        if (!IsJsonName(files[0].Name)) { Shell.Toast($"Нужен файл прогресса .json, а это «{files[0].Name}»", "!"); return; }
+        byte[] bytes;
+        try
+        {
+            // телефон отдаёт файл как content:// без пути — читаем содержимое потоком
+            await using var src = await files[0].OpenReadAsync();
+            using var ms = new System.IO.MemoryStream();
+            await src.CopyToAsync(ms);
+            bytes = ms.ToArray();
+        }
+        catch (Exception e) { CrashReport.Warn("Импорт прогресса", e); Shell.Toast("Не удалось прочитать файл: " + e.Message, "!"); return; }
+        await ImportBytes(bytes, files[0].Name, ask: false);
+    }
+
+    /// <summary>
+    /// Импорт прогресса из содержимого файла: из настроек и из «Открыть с помощью → Hibi» на телефоне. Если здесь уже
+    /// есть свой прогресс — выбор «Объединить / Заменить»: замена стёрла бы занятия на этом устройстве. Пустой прогресс
+    /// заменяется сразу (ask — сначала спросить: файл мог открыться случайно). Текущий сохраняется в progress.json.before-import.
+    /// </summary>
+    public static async Task ImportBytes(byte[] bytes, string? name, bool ask)
+    {
+        if (ProgressStore.ParseExport(bytes) is not { } np) { Shell.Toast("Файл не похож на прогресс Hibi", "!"); return; }
+        var old = ProgressStore.P;
+        static string Cards(int n) => $"{n} {MainView.Plural(n, "карточка", "карточки", "карточек")}";
+        string file = $"Файл{(string.IsNullOrEmpty(name) ? "" : $" «{name}»")}: {np.Xp} XP, {Cards(np.Cards.Count)}, уровень {np.Level}.";
+        bool merge = false;
+        if (old.Xp > 0 || old.Cards.Count > 0)
+        {
+            int c = await Shell.Choose($"{file}\nЗдесь сейчас: {old.Xp} XP, {Cards(old.Cards.Count)}.\n\n" +
+                "«Объединить» — сложить оба: у каждой карточки останется последнее повторение, оценки — лучшие.\n" +
+                "«Заменить» — взять только файл (текущий прогресс сохранится копией).", "Объединить", "Заменить", "Отмена");
+            if (c is not (0 or 1)) return;
+            merge = c == 0;
+        }
+        else if (ask && !await Shell.Confirm($"Открыть прогресс из файла?\n{file}", "Открыть")) return;
+        if (!(merge ? ProgressStore.MergeImport(bytes) : ProgressStore.Import(bytes))) { Shell.Toast("Не удалось открыть прогресс — подробности в журнале", "!"); return; }
         Shell.Go("home");
+        Shell.Toast(merge ? $"Прогресс объединён: {ProgressStore.P.Xp} XP, {Cards(ProgressStore.P.Cards.Count)}" : $"Прогресс восстановлен: {ProgressStore.P.Xp} XP", merge ? "合" : "復元");
+        if (merge) return; // настройки остались здешними — перезапуск не нужен
+        if (ProgressStore.LooksDiffer(old, ProgressStore.P))
+        {
+            await Task.Delay(1200);
+            AskRestart();
+        }
     }
 
     public static Control AchievementsGrid()
@@ -349,6 +462,29 @@ public sealed partial class SettingsPage : UserControl, IPage
     CancellationTokenSource? _prefetchCts;
 
     /// <summary>Экран «Голоса»: что установлено, сколько занимает, «Прослушать» и «Удалить»; озвучка курса заранее.</summary>
+    /// <summary>Телефон: голос синтеза речи системы, проверка и подсказка, как добавить японский.</summary>
+    Control PhoneVoiceBlock()
+    {
+        var p = ProgressStore.P;
+        var sp = new StackPanel();
+        sp.Children.Add(U.T(Voicevox.Installed ? "Звучит VOICEVOX" : Platform.SystemVoice.HasJa ? "Японский: " + Platform.SystemVoice.JaName : "Японский голос не найден", "Body", 14, U.B(Voicevox.Installed || Platform.SystemVoice.HasJa ? "Good" : "Gold")));
+        sp.Children.Add(U.T("Не звучит или звучит не по-японски: Настройки телефона → Специальные возможности → Синтез речи → Синтезатор Google → установи японский язык.", "Muted", 12.5).M(0, 6, 0, 10));
+        sp.Children.Add(U.Row(8,
+            U.Btn("Японский", () => Speech.Say("こんにちは、一緒に日本語を勉強しましょう。")),
+            U.Btn("Русский", async () => { if (await Tts.GetRuAsync("Привет! Это русский голос.") is { } f) await Speech.PlayFileAsync(f); }, "Ghost")));
+        var voices = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        foreach (var (male, name) in new[] { (false, "Женский голос"), (true, "Мужской голос") })
+        {
+            var rb = new RadioButton { Classes = { "ChipRadio" }, Content = name, GroupName = "voice", IsChecked = p.MaleVoice == male };
+            rb.Checked += (_, _) => { p.MaleVoice = male; ProgressStore.Notify(); };
+            voices.Children.Add(rb);
+        }
+        sp.Children.Add(voices);
+        sp.Children.Add(Toggle("Готовить озвучку следующей сессии заранее", p.PrefetchVoice, v => p.PrefetchVoice = v).M(0, 8, 0, 0));
+        sp.Children.Add(U.T($"Кэш озвучки: {Storage.Format(Storage.Size(Storage.Items.First(i => i.Key == "audio")))}", "Muted", 12.5).M(0, 8, 0, 0));
+        return sp;
+    }
+
     Control VoiceBlock()
     {
         var p = ProgressStore.P;

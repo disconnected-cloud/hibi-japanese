@@ -81,6 +81,46 @@ public class StorageTests : IDisposable
     }
 
     [Fact]
+    public void ImportRejectsForeignJsonAndKeepsProgress()
+    {
+        ProgressStore.Import(System.Text.Encoding.UTF8.GetBytes("{\"Xp\":123}"));
+        foreach (var bad in new[] { "{}", "[1,2]", "{\"name\":\"settings\",\"theme\":\"dark\"}", "не json", "" })
+            Assert.False(ProgressStore.Import(System.Text.Encoding.UTF8.GetBytes(bad)), bad);
+        Assert.Equal(123, ProgressStore.P.Xp);
+    }
+
+    [Fact]
+    public void ImportAcceptsBomAndExportRoundTrip()
+    {
+        Assert.True(ProgressStore.Import(new byte[] { 0xEF, 0xBB, 0xBF }.Concat(System.Text.Encoding.UTF8.GetBytes("{\"Xp\":42,\"Level\":\"N4\"}")).ToArray()));
+        Assert.Equal(42, ProgressStore.P.Xp);
+        ProgressStore.P.Cards["w:猫|ねこ"] = new SrsCard { Reps = 3, Interval = 5 };
+        var bytes = ProgressStore.Serialize();
+        ProgressStore.Reset();
+        Assert.True(ProgressStore.Import(bytes));
+        Assert.Equal(42, ProgressStore.P.Xp);
+        Assert.Equal("N4", ProgressStore.P.Level);
+        Assert.Equal(3, ProgressStore.P.Cards["w:猫|ねこ"].Reps);
+    }
+
+    [Fact]
+    public void MergeImportKeepsBothDevicesAndLocalSettings()
+    {
+        ProgressStore.Import(System.Text.Encoding.UTF8.GetBytes(
+            "{\"Xp\":150,\"AccentColor\":\"indigo\",\"Cards\":{\"w:a|a\":{\"Reps\":7,\"LastReview\":\"2026-12-20T10:00:00\"}}}"));
+        var file = System.Text.Encoding.UTF8.GetBytes(
+            "{\"Xp\":2903,\"AccentColor\":\"mint\",\"Cards\":{\"w:a|a\":{\"Reps\":2,\"LastReview\":\"2026-12-01T10:00:00\"},\"w:b|b\":{\"Reps\":4,\"LastReview\":\"2026-12-02T10:00:00\"}}}");
+        Assert.True(ProgressStore.MergeImport(file));
+        var p = ProgressStore.P;
+        Assert.Equal(7, p.Cards["w:a|a"].Reps);   // здесь повторяли позже — остаётся своё
+        Assert.Equal(4, p.Cards["w:b|b"].Reps);   // из файла
+        Assert.Equal(2903, p.Xp);
+        Assert.Equal("indigo", p.AccentColor);    // настройки — здешние
+        Assert.True(File.Exists(Main + ".before-import"));
+        Assert.False(ProgressStore.MergeImport(System.Text.Encoding.UTF8.GetBytes("{}")));
+    }
+
+    [Fact]
     public void ImportReplacesWordsCacheEvenWithSameCount()
     {
         var a = Path.Combine(ProgressStore.Folder, "a.json");

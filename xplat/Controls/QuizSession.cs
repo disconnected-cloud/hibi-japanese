@@ -87,7 +87,7 @@ public sealed class QuizSession : Grid, IPage, IKeyTarget, IFocusPage
         _auto = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(750) };
         _auto.Tick += (_, _) => { _auto.Stop(); if (TopLevel.GetTopLevel(this) != null) Next(); };
 
-        Margin = new Thickness(40, 8, 40, 28);
+        Margin = U.Phone ? new Thickness(16, 4, 16, 12) : new Thickness(40, 8, 40, 28);
         _main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _main.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         _main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -115,7 +115,7 @@ public sealed class QuizSession : Grid, IPage, IKeyTarget, IFocusPage
         var promptGrid = new Grid();
         promptGrid.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _prompt, _sub } });
         promptGrid.Children.Add(speak);
-        _promptCard = new Border { Classes = { "Card" }, Child = promptGrid, MaxWidth = 760, MinHeight = 240, Padding = new Thickness(28), Margin = new Thickness(0, 8, 0, 20) };
+        _promptCard = new Border { Classes = { "Card" }, Child = promptGrid, MaxWidth = 760, MinHeight = U.Phone ? 150 : 240, Padding = new Thickness(U.Phone ? 18 : 28), Margin = new Thickness(0, U.Phone ? 4 : 8, 0, U.Phone ? 12 : 20) };
         SetRow(_promptCard, 1); _main.Children.Add(_promptCard);
 
         // Ответы
@@ -138,7 +138,14 @@ public sealed class QuizSession : Grid, IPage, IKeyTarget, IFocusPage
         var fbStack = new StackPanel { Margin = new Thickness(14, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center, Children = { _fbTitle, _fbText, _smart } };
         SetColumn(fbStack, 1); fbGrid.Children.Add(fbStack);
         SetColumn(_next, 2); _next.VerticalAlignment = VerticalAlignment.Center; fbGrid.Children.Add(_next);
-        _feedback = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(20, 12, 14, 12), Child = fbGrid, MaxWidth = 760, Margin = new Thickness(0, 16, 0, 0), VerticalAlignment = VerticalAlignment.Top, Opacity = 0, BorderThickness = new Thickness(1) };
+        if (U.Phone)
+        {
+            // телефон: «Далее» — во всю ширину под текстом отзыва, под большой палец
+            fbGrid.RowDefinitions = new RowDefinitions("Auto,Auto");
+            SetColumn(_next, 0); SetColumnSpan(_next, 3); SetRow(_next, 1);
+            _next.Height = 48; _next.HorizontalAlignment = HorizontalAlignment.Stretch; _next.HorizontalContentAlignment = HorizontalAlignment.Center; _next.Margin = new Thickness(0, 10, 0, 0);
+        }
+        _feedback = new Border { CornerRadius = new CornerRadius(16), Padding = U.Phone ? new Thickness(14, 12) : new Thickness(20, 12, 14, 12), Child = fbGrid, MaxWidth = 760, Margin = new Thickness(0, 16, 0, 0), VerticalAlignment = VerticalAlignment.Top, Opacity = 0, BorderThickness = new Thickness(1) };
         SetRow(_feedback, 3); _main.Children.Add(_feedback);
 
         Start();
@@ -214,6 +221,8 @@ public sealed class QuizSession : Grid, IPage, IKeyTarget, IFocusPage
             _typePanel.IsVisible = false;
             _options.IsVisible = true;
             _options.Children.Clear();
+            // телефон: длинные варианты — по одному в строку, короткие — по два
+            if (U.Phone) _options.Columns = q.Options.Any(o => o.Length > (q.OptionsJp ? 7 : 13)) ? 1 : 2;
             int n = 1;
             foreach (var opt in q.Options)
             {
@@ -231,16 +240,17 @@ public sealed class QuizSession : Grid, IPage, IKeyTarget, IFocusPage
         g.Children.Add(new Border
         {
             Width = 26, Height = 26, CornerRadius = new CornerRadius(8), Background = U.B("Surface2"),
-            HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(14, 0, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(U.Phone ? 10 : 14, 0, 0, 0), IsVisible = !U.Phone,
             Child = new TextBlock { Text = n.ToString(), FontSize = 12, FontFamily = U.R<FontFamily>("UiFont"), Foreground = U.B("Muted"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         });
         g.Children.Add(new TextBlock
         {
             Text = text, FontSize = jp ? 26 : 18, FontFamily = U.R<FontFamily>(jp ? "JpFont" : "UiFont"),
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(48, 8, 48, 8),
+            TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = U.Phone ? new Thickness(8, 10) : new Thickness(48, 8, 48, 8),
         });
-        var b = new Button { Classes = { "Option" }, Content = g, Margin = new Thickness(6), Tag = text };
+        var b = new Button { Classes = { "Option" }, Content = g, Margin = new Thickness(U.Phone ? 4 : 6), Tag = text };
+        if (U.Phone) b.MinHeight = 60;
         b.Click += (_, _) => Choose(b);
         return b;
     }

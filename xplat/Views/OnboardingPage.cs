@@ -189,7 +189,7 @@ public sealed class OnboardingPage : UserControl, IPage, IFocusPage
         sp.Children.Add(SpeechUi.ModelCard(Render).M(0, 12, 0, 0));
         if (Asr.Ready)
         {
-            var bench = U.T("Проверяю скорость распознавания на этом компьютере…", "Muted").Center().M(0, 10, 0, 0);
+            var bench = U.T(U.Phone ? "Проверяю скорость распознавания на этом телефоне…" : "Проверяю скорость распознавания на этом компьютере…", "Muted").Center().M(0, 10, 0, 0);
             sp.Children.Add(bench);
             _ = Bench(bench);
         }

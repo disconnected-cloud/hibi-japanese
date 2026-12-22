@@ -403,6 +403,7 @@ public sealed class PathPage : UserControl, IPage
         acts.Children.Add(tg);
         }
         info.Children.Add(acts.Col(1));
+        if (current) info.Stackify(10); // телефон: «Продолжить» — под названием, а не сжимает его
 
         var card = new Border
         {
@@ -451,7 +452,7 @@ public sealed class UnitPage : UserControl, IPage, IResumable
         }.Tip("Теория, примеры, слова и вопрос со спойлером — готовым постом для канала");
         tgb.Click += (_, _) => Shell.Open(new TgPostPage(u));
         title.Children.Add(tgb.CenterV().M(12, 0, 0, 0).Col(1));
-        root.Children.Add(title.M(0, 4, 0, 18));
+        root.Children.Add(title.Stackify(12).M(0, 4, 0, 18));
 
         // ─────────── Теория ───────────
         var th = new StackPanel();

@@ -1,0 +1,99 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Hibi для Android: сервисы и страницы из ../xplat, своя телефонная оболочка из ../mobile -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Matsubakira</RootNamespace>
+    <!-- то же имя сборки, что на компьютере: ресурсы адресуются avares://Hibi/... -->
+    <AssemblyName>Hibi</AssemblyName>
+    <ApplicationId>io.github.disconnectedcloud.hibi</ApplicationId>
+    <ApplicationTitle>Hibi</ApplicationTitle>
+    <ApplicationVersion>130</ApplicationVersion>
+    <ApplicationDisplayVersion>1.3.0</ApplicationDisplayVersion>
+    <Version>1.3.0</Version>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <DefineConstants>$(DefineConstants);PHONE</DefineConstants>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <SatelliteResourceLanguages>ru</SatelliteResourceLanguages>
+    <NoWarn>$(NoWarn);CA1416;CS0618;CA1422;XA4218</NoWarn>
+    <AndroidUseAapt2>true</AndroidUseAapt2>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <!-- Без лагов: весь код заранее скомпилирован в машинный (нет JIT при первом открытии экранов),
+         неиспользуемое вырезано, сборщик мусора работает параллельно и не останавливает интерфейс -->
+    <RunAOTCompilation>true</RunAOTCompilation>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <AndroidStripILAfterAOT>true</AndroidStripILAfterAOT>
+    <AndroidEnableSGenConcurrent>true</AndroidEnableSGenConcurrent>
+    <AndroidLinkMode>SdkOnly</AndroidLinkMode>
+    <AndroidEnableMarshalMethods>true</AndroidEnableMarshalMethods>
+    <AndroidCreatePackagePerAbi>false</AndroidCreatePackagePerAbi>
+  </PropertyGroup>
+
+  <!-- Подпись своим ключом: -p:HibiKeyStore=... -p:HibiKeyPass=... -p:HibiKeyAlias=...; иначе — отладочный ключ -->
+  <PropertyGroup Condition="'$(HibiKeyStore)' != ''">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyStore>$(HibiKeyStore)</AndroidSigningKeyStore>
+    <AndroidSigningStorePass>$(HibiKeyPass)</AndroidSigningStorePass>
+    <AndroidSigningKeyAlias>$(HibiKeyAlias)</AndroidSigningKeyAlias>
+    <AndroidSigningKeyPass>$(HibiKeyPass)</AndroidSigningKeyPass>
+  </PropertyGroup>
+
+  <!-- Неявные using Android.* конфликтуют с Avalonia (Button, ProgressBar, Application) -->
+  <ItemGroup>
+    <Using Remove="Android.App" />
+    <Using Remove="Android.Widget" />
+    <Using Remove="Android.OS" />
+    <Using Remove="Android.Views" />
+    <Using Remove="Android.Content" />
+    <Using Remove="Android.Runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- компьютерная оболочка (окно, боковое меню, трей, Ctrl+Alt+J) заменена телефонной из ../mobile -->
+    <Compile Include="../xplat/**/*.cs" LinkBase="Shared"
+             Exclude="../xplat/obj/**;../xplat/bin/**;../xplat/Program.cs;../xplat/MainWindow.cs;../xplat/MainView*.cs;../xplat/DebugTools.cs;../xplat/Services/Tray.cs" />
+    <Compile Include="../mobile/*.cs" LinkBase="Mobile" />
+    <AvaloniaXaml Include="../xplat/App.axaml" Link="App.axaml" />
+    <EmbeddedResource Include="../Data/*.json;../Data/*.gz" LogicalName="%(Filename)%(Extension)" />
+    <AvaloniaResource Include="../Assets/app.png" Link="Assets/app.png" />
+    <AvaloniaResource Include="../Assets/emoji/*.png" Link="Assets/emoji/%(Filename)%(Extension)" />
+    <AvaloniaResource Include="../Assets/anime/*.png" Link="Assets/anime/%(Filename)%(Extension)" />
+    <AvaloniaResource Include="../xplat/Assets/fonts/*.ttf;../xplat/Assets/fonts/*.otf" Link="Assets/fonts/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Офлайн-голоса VOICEVOX: их ядро (скачивается в приложении) требует libc++_shared.so — кладём её из NDK в APK -->
+  <PropertyGroup>
+    <HibiNdk Condition="'$(HibiNdk)' == ''">$(ANDROID_NDK_LATEST_HOME)</HibiNdk>
+    <HibiNdk Condition="'$(HibiNdk)' == ''">$(ANDROID_NDK_HOME)</HibiNdk>
+    <HibiNdk Condition="'$(HibiNdk)' == '' And Exists('$(AndroidSdkDirectory)\ndk')">$([System.IO.Directory]::GetDirectories('$(AndroidSdkDirectory)\ndk')[0])</HibiNdk>
+    <HibiLibCxx Condition="Exists('$(HibiNdk)/toolchains/llvm/prebuilt/windows-x86_64')">$(HibiNdk)/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/lib</HibiLibCxx>
+    <HibiLibCxx Condition="'$(HibiLibCxx)' == ''">$(HibiNdk)/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib</HibiLibCxx>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(HibiNdk)' != ''">
+    <AndroidNativeLibrary Include="$(HibiLibCxx)/aarch64-linux-android/libc++_shared.so" Abi="arm64-v8a" />
+  </ItemGroup>
+  <Target Name="HibiCheckLibCxx" BeforeTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <Error Condition="'$(HibiNdk)' == '' Or !Exists('$(HibiLibCxx)/aarch64-linux-android/libc++_shared.so')" Text="Нет Android NDK (libc++_shared.so для VOICEVOX): sdkmanager &quot;ndk;27.2.12479018&quot; или -p:HibiNdk=путь" />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" Version="11.3.22" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.22" />
+    <PackageReference Include="NAudio.Core" Version="2.2.1" />
+    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <PackageReference Include="NLayer" Version="3.0.1" />
+    <PackageReference Include="Whisper.net" Version="1.9.1" />
+    <!-- распознавание речи на телефоне: только arm64 (≈4 МБ) -->
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
+  </ItemGroup>
+
+</Project>

@@ -23,6 +23,8 @@ public static class WhatsNew
     };
 
     /// <summary>true — окно показано (тогда другие всплывающие окна в этот запуск не нужны).</summary>
+    public static void MarkSeen() { if (ProgressStore.P.Flags.Add(Flag)) ProgressStore.Notify(); }
+
     public static bool MaybeShow()
     {
         var p = ProgressStore.P;
