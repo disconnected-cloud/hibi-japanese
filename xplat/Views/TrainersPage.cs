@@ -25,9 +25,9 @@ public static class Conj
 
     public static readonly (string key, string name)[] Forms =
     {
-        ("masu", "вежливая 〜ます"), ("masen", "отрицание 〜ません"), ("mashita", "прошедшее 〜ました"),
-        ("te", "て-форма"), ("ta", "た-форма (прош.)"), ("nai", "ない-форма"), ("nakatta", "〜なかった"),
-        ("tai", "хочу 〜たい"), ("pot", "могу (потенц.)"), ("vol", "давай (волевая)"), ("ba", "если 〜ば"),
+        ("masu", "делаю, вежливо 〜ます"), ("masen", "не делаю, вежливо 〜ません"), ("mashita", "сделал, вежливо 〜ました"),
+        ("te", "форма на 〜て"), ("ta", "сделал 〜た"), ("nai", "не делаю 〜ない"), ("nakatta", "не сделал 〜なかった"),
+        ("tai", "хочу 〜たい"), ("pot", "могу"), ("vol", "давай!"), ("ba", "если 〜ば"),
     };
 
     public static string? Group(string jp, string kana)
@@ -94,7 +94,7 @@ public static class Conj
                 Explain = $"{w.Jp} → {correct}  ({Kana.ToRomaji(correct)})",
             };
         });
-        return new QuizSession("Спряжение глаголов", qs);
+        return new QuizSession("Формы глаголов", qs);
     }
 }
 
@@ -135,7 +135,7 @@ public static class Counters
             var opts = pool.Where(x => x != correct).Distinct().Shuffled().Take(3).Append(correct).Shuffled().ToArray();
             return new QuizQ { Prompt = Nums[n] + c, PromptSize = 72, Sub = $"Как прочитать? ({use})", Answer = correct, OptionsJp = true, Options = opts, Speak = correct, Explain = $"{Nums[n]}{c} — {correct} ({Kana.ToRomaji(correct)})" };
         });
-        return new QuizSession("Счётные суффиксы", qs);
+        return new QuizSession("Как считать предметы", qs);
     }
 
     public static Control Table()
@@ -273,7 +273,7 @@ public sealed class TrainersPage : UserControl, IPage
             Tile("播", "Аудиоплеер", "Слушай слова и фразы без экрана: японский — пауза — перевод", () => Shell.Open(new PlayerPage())),
             Tile("聞", "Диктант", "Слушай и записывай слово", () => Shell.Open(Dictation())),
             Tile("綴", "Диктант фраз", "Целая фраза на слух — напиши каной или латиницей, ошибки подсвечу по буквам", () => Shell.Open(PhraseDictation())),
-            Tile("調", "Питч-акцент на слух", "Слово звучит — узнай рисунок тона: ровный, падение в начале, в середине или после слова", () => Shell.Open(PitchListening())),
+            Tile("調", "Мелодия слова на слух", "Слово звучит — угадай, где голос падает: в начале, в середине, после слова или нигде", () => Shell.Open(PitchListening())),
             Tile("耳", "Фразы на слух", "Целые фразы в обычном темпе, без текста — что сказали?", () => Shell.Open(PhraseListening())),
             Tile("対", "Минимальные пары", "おばさん или おばあさん? Слух и произношение", () => Shell.Open(new PairsPage())));
         var write = Group(
@@ -282,10 +282,10 @@ public sealed class TrainersPage : UserControl, IPage
             Tile("似", "Похожие кандзи", "未 или 末? Вставь знак в слово — не путай похожие", () => Shell.Open(SimilarKanji.Quiz())),
             Tile("組", "Собери предложение", "Расставь слова по порядку", () => Shell.Open(new BuilderSession())));
         var grammar = Group(
-            Tile("活", "Спряжение глаголов", "11 форм: ます, て, ない, потенциальная…", () => Shell.Open(Conj.Quiz())),
-            Tile("助", "Частицы", "は или が? に или で? Вставь частицу — с разбором правила", () => Shell.Open(new ParticlesPage())),
+            Tile("活", "Формы глаголов", "Делаю, не делаю, сделал, хочу, могу, если… — 11 форм", () => Shell.Open(Conj.Quiz())),
+            Tile("助", "Частицы", "は или が? に или で? Вставь частицу и узнай почему", () => Shell.Open(new ParticlesPage())),
             Tile("時", "Числа, время, цены", "Цифры на слух, よじ, はっせん, ついたち", () => Shell.Open(new NumbersPage())),
-            Tile("数", "Счётные суффиксы", "本・枚・匹・人… с особыми чтениями", () => Shell.Open(new CountersPage())));
+            Tile("数", "Как считать предметы", "Три ручки, две кошки, пять билетов: 本・匹・枚…", () => Shell.Open(new CountersPage())));
         var live = Group(
             Tile("旅", "Приключения", "Истории в Японии: отвечай собеседнику по-японски", () => Shell.Go("quests")),
             Tile("記", "Дневник", "Пара фраз в день по теме — с разбором и озвучкой", () => Shell.Go("journal")),
@@ -411,12 +411,12 @@ public sealed class TrainersPage : UserControl, IPage
     }
 
     // ─────────── Питч-акцент на слух ───────────
-    static readonly string[] PitchKinds = { "хэйбан — ровный", "атамадака — падение после 1-го слога", "накадака — падение в середине", "одака — падение после слова" };
+    static readonly string[] PitchKinds = { "ровно, без падения", "падает сразу после 1-го слога", "падает в середине слова", "падает после слова" };
 
     static int PitchKind(int accent, int moras) => accent == 0 ? 0 : accent == 1 ? 1 : accent == moras ? 3 : 2;
 
     /// <summary>Тренировка питч-акцента (8.2): слово звучит, нужно узнать рисунок тона. Данные — Kanjium.</summary>
-    public static QuizSession PitchListening(int n = 12) => new("Питч-акцент на слух", PitchQuestions(n));
+    public static QuizSession PitchListening(int n = 12) => new("Мелодия слова на слух", PitchQuestions(n));
 
     public static List<QuizQ> PitchQuestions(int n = 12)
     {
@@ -429,7 +429,7 @@ public sealed class TrainersPage : UserControl, IPage
             var opts = (moras == 2 ? PitchKinds.Where((_, i) => i != 2) : PitchKinds).ToArray(); // в двухсложном слове середины нет
             return new QuizQ
             {
-                Prompt = "聞いて", PromptSize = 52, Sub = "Какой рисунок тона? · 🔊 повторить", SpeakOnShow = true, Speak = x.w.Kana,
+                Prompt = "聞いて", PromptSize = 52, Sub = "Где падает голос? · 🔊 повторить", SpeakOnShow = true, Speak = x.w.Kana,
                 Answer = PitchKinds[kind], Options = opts.Shuffled().ToArray(), Key = x.w.Id,
                 Explain = $"{x.w.Jp} — {x.w.Kana} ({x.w.Ru}): {Pitch.Describe(x.acc.Value, moras)}",
             };
@@ -505,11 +505,11 @@ public sealed class TrainersPage : UserControl, IPage
 
 public sealed class CountersPage : UserControl, IPage
 {
-    public string Title => "Счётные суффиксы";
+    public string Title => "Как считать предметы";
     public CountersPage()
     {
         var root = new StackPanel { MaxWidth = 980 };
-        root.Children.Add(U.Header("数", "Счётные суффиксы", "В японском предметы считают особыми словами. Обрати внимание на звуковые изменения: いっぽん, さんぼん, ろっぽん…"));
+        root.Children.Add(U.Header("数", "Как считать предметы", "По-русски мы говорим «три листа бумаги». По-японски так считают всё: для длинного, плоского, людей и зверей — своё слово. Звук иногда меняется, чтобы было легче выговорить: いっぽん, さんぼん, ろっぽん…"));
         var start = U.Btn("Тренировка: 15 вопросов", () => Shell.Open(Counters.Quiz()), "Primary", "");
         start.HorizontalAlignment = HorizontalAlignment.Left; start.Margin = new Thickness(0, 0, 0, 16);
         root.Children.Add(start);

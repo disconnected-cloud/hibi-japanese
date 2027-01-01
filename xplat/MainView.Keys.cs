@@ -43,6 +43,7 @@ public partial class MainView
         var rows = new List<(string keys, string what)>
         {
             ("Ctrl+K", "Поиск по всему: разделы, уроки, слова"),
+            ("Ctrl+клик", "Перевод японского слова под курсором"),
             ("Ctrl+U", "Учиться — умная сессия на сегодня"),
             ("Ctrl+Shift+P", "Аудиоплеер"),
             ("Ctrl+T", "Фокус-таймер 25 минут"),

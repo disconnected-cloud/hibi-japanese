@@ -78,8 +78,8 @@ public sealed class Palette : Grid
         yield return new Item("進", "Прогресс", "Раздел · активность, память, навыки", () => Shell.Go("stats"));
         yield return new Item("日", "Япония", "Раздел", () => Shell.Go("japan"));
         yield return new Item("耳", "Проверка микрофона", "Настройка", () => Shell.Open(new MicCheckPage()));
-        yield return new Item("活", "Спряжение глаголов", "Тренажёр", () => Shell.Open(Conj.Quiz()));
-        yield return new Item("数", "Счётные суффиксы", "Тренажёр", () => Shell.Open(new CountersPage()));
+        yield return new Item("活", "Формы глаголов", "Тренажёр", () => Shell.Open(Conj.Quiz()));
+        yield return new Item("数", "Как считать предметы", "Тренажёр", () => Shell.Open(new CountersPage()));
         yield return new Item("書", "Прописи", "Тренажёр", () => Shell.Open(new WritingPage()));
         yield return new Item("新", "Что нового", "О версии", () => WhatsNew.Show());
         yield return new Item("鍵", "Горячие клавиши", "Шпаргалка · F1", () => Shell.Main.ShowHotkeys());

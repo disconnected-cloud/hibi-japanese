@@ -74,6 +74,7 @@ public partial class MainView : UserControl
         ProgressStore.Replaced += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { _roots.Clear(); _rootOrder.Clear(); NavigateRoot(_rootKey); });
         Background = U.B("Bg");
         _host.RenderTransform = _hostShift;
+        WordClick.Attach(this); // Ctrl+клик по японскому слову — перевод
 
         // ── Фон: едва заметное свечение в углу
         var glow = new Avalonia.Controls.Shapes.Ellipse

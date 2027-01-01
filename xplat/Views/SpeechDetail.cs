@@ -63,7 +63,7 @@ public static class SpeechDetail
             };
             chip.Tip(op switch
             {
-                '=' when unclear => $"Распознано, но нечётко (уверенность {p:P0}) — произнеси эту мору яснее",
+                '=' when unclear => $"Распознано, но нечётко (уверенность {p:P0}) — произнеси этот слог яснее",
                 '=' => "Верно",
                 '+' => "Лишний звук",
                 '~' => $"Нужно «{tm}», а прозвучало «{hm}»",
@@ -210,9 +210,9 @@ public static class SpeechDetail
         if (r == null) return null;
         var (user, target, ok, total) = r.Value;
         bool good = ok == total;
-        string verdict = good ? "Питч-акцент верный — тон поднимается и падает как у носителя."
-            : ok == 0 && user.All(u => Math.Abs(u.pitch - 0.5) < 0.01) ? "Голос звучит ровно — у японского слова есть рисунок тона: выдели высокие моры голосом."
-            : $"Тон совпал на {ok} из {total} мор. Сравни линии и послушай образец ещё раз.";
+        string verdict = good ? "Мелодия верная: голос поднимается и падает, как у японца."
+            : ok == 0 && user.All(u => Math.Abs(u.pitch - 0.5) < 0.01) ? "Голос звучит слишком ровно. Там, где линия выше, говори чуть выше."
+            : $"Мелодия совпала в {ok} из {total} слогов. Сравни линии и послушай образец ещё раз.";
         var grid = U.Cols("auto", "*");
         grid.RowDefinitions = new RowDefinitions("auto,auto");
         grid.Children.Add(U.T("Образец", "Muted", 12).CenterV());

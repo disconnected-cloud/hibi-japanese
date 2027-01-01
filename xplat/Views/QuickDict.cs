@@ -22,6 +22,7 @@ public sealed record PopWord(string Surface, DictEntry E, string Ru, Word? Cours
 /// рядом с курсором всплывёт окошко: текст разобран на слова, у каждого чтение, латиница, ударение, перевод,
 /// озвучка и «в карточки». Выделенное берётся через буфер обмена (Clip), прежнее содержимое буфера возвращается;
 /// ничего не выделено — разбирается японский текст из буфера. Работает и когда окно свёрнуто в трей. Только Windows.
+/// В самой Hibi проще: Ctrl+клик по любому японскому слову (WordClick) — то же окошко с этим словом.
 /// </summary>
 public static class QuickDict
 {
@@ -82,75 +83,42 @@ public static class QuickDict
 
     public static bool HasJapanese(string? s) => s != null && s.Any(c => Reading.IsKanji(c) || c is >= 'ぁ' and <= 'ヿ');
 
-    // служебные слова каной — у каждого своя строчка только мешала бы: частицы, связка, вспомогательные глаголы
-    static readonly HashSet<string> Grammar = new()
-    {
-        "から", "まで", "より", "けど", "けれど", "ので", "のに", "って", "でも", "だけ", "しか", "など", "ほど", "くらい", "ぐらい",
-        "です", "でした", "でしょう", "だった", "だろう", "ます", "ました", "ません", "ましょう", "ている", "ています", "ていた",
-        "いる", "います", "いた", "いました", "ある", "あります", "する", "します", "した", "しました", "して", "している", "しています",
-        "ない", "なかった", "なく", "たい", "たら", "れば", "られる", "させる", "という", "ような", "ように", "こと", "もの", "これ", "それ",
-    };
-
-    const string Particles = "はがをにでともへのやかねよな";
-    static bool Hiragana(string s) => s.Length > 0 && s.All(c => c is >= 'ぁ' and <= 'ゖ' or 'ー');
-
     /// <summary>
-    /// Текст → слова для окошка: по порядку, без повторов, в словарной форме (食べました → 食べる), без частиц и
-    /// знаков. Кандзи и катакана — из разбора «Своего текста»; кана между ними делится заново: самый длинный разбор
-    /// по словарю склеивал частицу со следующим словом (コーヒーはとても → «はと», голубь), поэтому здесь берутся только
-    /// частые слова, а частица сразу после слова отрезается. Служебные слова (です, ます, から, しています…) не показываются.
+    /// Текст → слова для окошка: по порядку, без повторов, в словарной форме (食べました → 食べる), без частиц, знаков
+    /// и служебных слов (です, ます, から…) — разбор в PhraseScan.
     /// </summary>
     public static List<PopWord> Words(string text, int max = MaxWords)
     {
-        var res = new List<PopWord>();
-        if (!JDict.Loaded || !HasJapanese(text)) return res;
+        if (!JDict.Loaded || !HasJapanese(text)) return new();
         if (text.Length > MaxText) text = text[..MaxText];
-        var seen = new HashSet<string>();
-        void Add(string surface, DictEntry e, bool kanji)
-        {
-            // слово написано каной (とても, コーヒー) — и показываем каной, а не редким написанием 迚も, 珈琲
-            if (!kanji && e.Kanji.Length > 0) e = e with { Kanji = "" };
-            if (res.Count >= max || !seen.Add(e.Id)) return;
-            var course = Db.Words.FirstOrDefault(w => w.Jp == e.Jp && Kana.ToHiragana(w.Kana) == Kana.ToHiragana(e.Kana));
-            res.Add(new PopWord(surface, e, course?.Ru ?? e.Short, course));
-        }
-        void KanaRun(string run, bool afterWord)
-        {
-            if (Grammar.Contains(run)) return;
-            if (afterWord && run.Length > 1 && Particles.Contains(run[0])) run = run[1..];   // 猫が好き: が — частица, а не начало слова
-            for (int i = 0; i < run.Length;)
-            {
-                int len = 0;
-                DictEntry? hit = null;
-                for (int l = Math.Min(8, run.Length - i); l >= 2 && len == 0; l--)
-                {
-                    var s = run.Substring(i, l);
-                    if (Grammar.Contains(s)) len = l;
-                    else if (JDict.Lookup(s) is { Common: true } e) { len = l; hit = e; }
-                }
-                if (hit != null) Add(run.Substring(i, len), hit, false);
-                i += Math.Max(1, len);
-            }
-        }
+        return PhraseScan.Scan(text).Where(p => p.E != null).DistinctBy(p => p.E!.Id).Take(max).Select(Pop).ToList();
+    }
 
-        foreach (var s in ReaderPage.ParseOwn(text).Sentences)
-        {
-            var run = new System.Text.StringBuilder();
-            bool afterWord = false;
-            foreach (var tok in s.Tokens)
-            {
-                if (Hiragana(tok.Surface)) { run.Append(tok.Surface); continue; }
-                if (run.Length > 0) { KanaRun(run.ToString(), afterWord); run.Clear(); }
-                afterWord = false;
-                if (tok.Pos == "記号" || !HasJapanese(tok.Surface)) continue;
-                afterWord = true;
-                bool kanji = tok.Lemma.Any(Reading.IsKanji), kata = tok.Lemma.Length >= 2 && tok.Lemma.All(c => c is >= 'ァ' and <= 'ヺ' or 'ー');
-                if ((kanji || kata) && JDict.Lookup(tok.Lemma) is { } e) Add(tok.Surface, e, kanji);
-            }
-            if (run.Length > 0) KanaRun(run.ToString(), afterWord);
-            if (res.Count >= max) break;
-        }
-        return res;
+    // пометки о происхождении в начале статьи — «((англ.) memo) заметки» — новичку не нужны
+    static readonly System.Text.RegularExpressions.Regex RxOrigin = new(@"^(?=\(\()\((?:[^()]|\([^()]*\))*\)\s*(?=.)", System.Text.RegularExpressions.RegexOptions.Compiled);
+    static PopWord Pop(Piece p) => new(p.Surface, p.E!, p.Course?.Ru ?? RxOrigin.Replace(p.E!.Short, ""), p.Course);
+
+    /// <summary>Слово под щелчком: само слово или простое пояснение служебного (оба null — в словаре нет, скорее всего имя).</summary>
+    public sealed record WordHit(string Surface, PopWord? Word, string? Note, string Phrase);
+
+    /// <summary>
+    /// Слово в тексте на месте index (Ctrl+клик). Щелчок по хвостику, которого нет в словаре, относится к слову перед ним;
+    /// по русскому тексту, знакам и пробелам — null.
+    /// </summary>
+    public static WordHit? At(string text, int index)
+    {
+        if (!JDict.Loaded || index < 0 || index >= text.Length || !PhraseScan.Letter(text[index])) return null;
+        int a = index, b = index + 1;
+        while (a > 0 && InPhrase(text[a - 1])) a--;
+        while (b < text.Length && InPhrase(text[b])) b++;
+        var phrase = text[a..b];
+        var pieces = PhraseScan.Scan(phrase).TakeWhile(p => p.At <= index - a).ToList();
+        int i = pieces.Count - 1;
+        while (i > 0 && pieces[i] is { E: null, Note: null, Surface: [>= 'ぁ' and <= 'ゖ'] } && pieces[i - 1].End == pieces[i].At) i--;
+        var hit = pieces[i];
+        return new WordHit(hit.Surface, hit.E == null ? null : Pop(hit), hit.Note, phrase.Trim('、', '・', '〜', '　', '「', '」'));
+
+        static bool InPhrase(char c) => PhraseScan.Letter(c) || char.IsDigit(c) || "、。！？「」『』・〜　".Contains(c);
     }
 
     /// <summary>В карточки: слово из курса — его карточкой, остальные — в «Мои слова»; новая карточка сразу в повторении.</summary>
@@ -177,7 +145,14 @@ public static class QuickDict
         finally { _busy = false; }
     }
 
-    static async Task Show(string text, PixelPoint cursor)
+    /// <summary>Ctrl+клик по слову в самой Hibi: окошко с этим словом у курсора.</summary>
+    public static async void ShowWord(string text, int index, PixelPoint cursor)
+    {
+        try { await Show(text, cursor, index); }
+        catch (Exception e) { CrashReport.Warn("Словарь по Ctrl+клику", e); }
+    }
+
+    static async Task Show(string text, PixelPoint cursor, int index = -1)
     {
         _popup?.Close();
         var w = new Window
@@ -203,9 +178,9 @@ public static class QuickDict
 
         // разбор и первая распаковка словаря ударений — в фоне, окошко тем временем уже на экране
         await JDict.LoadAsync();
-        var words = await Task.Run(() => { Pitch.Preload(); return Words(text); });
+        var (words, hit) = await Task.Run(() => { Pitch.Preload(); return index < 0 ? (Words(text), null) : (new List<PopWord>(), At(text, index)); });
         if (!w.IsVisible) return; // закрыли, пока грузился словарь
-        w.Content = Card(text, words, w.Close);
+        w.Content = hit == null ? Card(text, words, w.Close) : WordCard(hit, w.Close, () => w.Content = Card(hit.Phrase, Words(hit.Phrase), w.Close));
     }
 
     static void Place(Window w, PixelPoint cursor)
@@ -230,15 +205,38 @@ public static class QuickDict
         return Math.Max(dx, dy) > 220 * w.RenderScaling;
     }
 
+    /// <summary>Окошко по Ctrl+клику: одно слово (или простое пояснение частицы), «Подробнее» и «Вся фраза».</summary>
+    public static Control WordCard(WordHit hit, Action? close = null, Action? whole = null)
+    {
+        var sp = new StackPanel { Width = 400 };
+        sp.Children.Add(Head("СЛОВАРЬ · Ctrl+клик", close).M(0, 0, 0, 6));
+        if (hit.Word is { } w) sp.Children.Add(Row(w));
+        else
+        {
+            sp.Children.Add(U.Jp(hit.Surface, 22));
+            sp.Children.Add(U.T(hit.Note ?? "Такого слова в словаре нет. Скорее всего, это имя или название.", "Body", 13.5).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 4, 0, 4));
+        }
+        var more = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+        if (hit.Word is { } word) more.Children.Add(U.Btn("Подробнее о слове", () => { close?.Invoke(); Shell.Open(new WordPage(word.E)); }, "Ghost"));
+        if (whole != null && hit.Phrase != hit.Surface) more.Children.Add(U.Btn("Вся фраза по словам", whole, "Ghost"));
+        if (more.Children.Count > 0) sp.Children.Add(more);
+        return new Border { Padding = new Thickness(16, 12, 12, 14), Child = sp };
+    }
+
+    static Grid Head(string title, Action? close)
+    {
+        var head = U.Cols("*", "auto");
+        head.Children.Add(U.T(title, "Overline").CenterV());
+        if (close != null)
+            head.Children.Add(new Button { Classes = { "IconButton" }, Content = "", Width = 28, Height = 28, FontSize = 11 }.Also(b => b.Click += (_, _) => close()).Tip("Закрыть (Esc)").Col(1));
+        return head;
+    }
+
     /// <summary>Содержимое окошка (отдельно от окна — для снимка экрана в отладке).</summary>
     public static Control Card(string text, List<PopWord> words, Action? close = null)
     {
         var sp = new StackPanel { Width = 400 };
-        var head = U.Cols("*", "auto");
-        head.Children.Add(U.T($"СЛОВАРЬ · {Hotkey.title}", "Overline").CenterV());
-        if (close != null)
-            head.Children.Add(new Button { Classes = { "IconButton" }, Content = "", Width = 28, Height = 28, FontSize = 11 }.Also(b => b.Click += (_, _) => close()).Tip("Закрыть (Esc)").Col(1));
-        sp.Children.Add(head);
+        sp.Children.Add(Head($"СЛОВАРЬ · {Hotkey.title}", close));
         if (text.Length > 0)
             sp.Children.Add(U.Jp(text.Length > 60 ? text[..60].TrimEnd() + "…" : text.ReplaceLineEndings(" "), 13, U.B("Muted")).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.MaxLines = 2; }).M(0, 4, 0, 6));
 

@@ -39,7 +39,7 @@ public sealed class KanaPage : UserControl, IPage
             sw.Children.Add(rb);
         }
         root.Children.Add(U.Header(_kata ? "ア" : "あ", "Кана",
-            _kata ? "Катакана — для заимствованных слов, имён и акцентов" : "Хирагана — основа японского письма. Начни с неё!", sw));
+            _kata ? "Катакана — для иностранных слов и имён" : "Хирагана — основа японского письма. Начни с неё!", sw));
 
         // Панель тренировки
         int total = Kana.All.Count, known = Kana.All.Count(c => ProgressStore.KanaScore(Key(c, _kata)) >= 3);

@@ -457,6 +457,7 @@ public sealed class UnitPage : UserControl, IPage, IResumable
         // ─────────── Теория ───────────
         var th = new StackPanel();
         th.Children.Add(U.Row(10, U.Jp("理", 18, U.B("Accent"), true).CenterV(), U.T("Теория", "H2").CenterV()).M(0, 0, 0, 10));
+        th.Children.Add(WordClick.Hint().M(0, 0, 0, 12));
         foreach (var para in u.Theory) th.Children.Add(U.T(ProgressStore.P.ShowRomaji ? Reading.WithRomaji(para) : para, "Body", 15).Also(t => t.LineHeight = 25).M(0, 0, 0, 12));
         if (u.Examples.Length > 0)
         {
@@ -547,7 +548,7 @@ public sealed class UnitPage : UserControl, IPage, IResumable
                 ? new TextBlock { Text = "", FontFamily = U.R<FontFamily>("Icons"), Foreground = U.B("Good"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
                 : U.Jp(Course.StepIcon(s), 16, U.B(isNext ? "Accent" : "Muted"), true).Center().CenterV(),
         });
-        g.Children.Add(U.Stack(U.T(Course.StepTitle(s), "H3", 14.5, U.B(open ? "Text" : "Faint")),
+        g.Children.Add(U.Stack(U.T(Course.StepTitle(s), "H3", 14.5, U.B(open ? "Text" : "Faint")).Also(t => t.TextWrapping = TextWrapping.Wrap),
             U.T(done ? "Готово" : !open ? "Сначала пройди предыдущий шаг" : Hint(s), "Muted", 12.5)).CenterV().M(14, 0, 10, 0).Col(1));
         if (open) g.Children.Add(U.Btn(done ? "Повторить" : "Начать", () => Course.Launch(u, i), isNext ? "Primary" : "").CenterV().Col(2));
         var card = new Border { Classes = { "Card" }, Padding = new Thickness(14, 12, 12, 12), Margin = new Thickness(0, 0, 0, 8), Child = g, Opacity = open ? 1 : 0.55 };

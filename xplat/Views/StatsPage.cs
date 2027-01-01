@@ -33,7 +33,7 @@ public sealed class StatsPage : UserControl, IPage
         kpi.Children.Add(Kpi("flame", "Серия", p.Streak, MainView.Plural(p.Streak, "день", "дня", "дней"), $"Дней с занятиями всего: {days}"));
         kpi.Children.Add(Kpi("crown", "Уровень", ProgressStore.Level, $"{p.Xp} XP", "Опыт за всё время"));
         kpi.Children.Add(Kpi("words", "Карточек", learned, $"{mastered} прочно", "Прочно — интервал повторения от 3 недель"));
-        kpi.Children.Add(Kpi("target", "Память", (int)Math.Round(recall * 100), "%", "Средняя вероятность вспомнить карточку прямо сейчас (модель FSRS)"));
+        kpi.Children.Add(Kpi("target", "Память", (int)Math.Round(recall * 100), "%", "Сколько карточек из ста ты вспомнишь прямо сейчас"));
         root.Children.Add(kpi);
         Anim.Stagger(kpi, 50, 60);
         // испытания дня, недельная цель и щиты — здесь, а не на главной (там одна кнопка «Учиться»)

@@ -30,7 +30,7 @@ public sealed class PhoneMore : UserControl, IPage
         }),
         ("ПРАКТИКА", new Entry[]
         {
-            new("trainers", "Тренажёры и игры", "Спряжение, числа, JLPT", () => Shell.Go("trainers")),
+            new("trainers", "Тренажёры и игры", "Формы глаголов, числа, JLPT", () => Shell.Go("trainers")),
             new("write", "Прописи", "Пиши пальцем", () => Shell.Open(new WritingPage())),
             new("mytests", "Мои тесты", "Свои наборы слов", () => Shell.Go("mytests")),
             new("journal", "Дневник", "Пиши о своём дне", () => Shell.Go("journal")),

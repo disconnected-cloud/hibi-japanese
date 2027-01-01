@@ -202,7 +202,7 @@ public sealed class ReaderPage : UserControl, IPage
             var sp = U.Stack(Emoji.Img(Emoji.For(t.Title, "open_book"), 44).Also(i => { i.HorizontalAlignment = HorizontalAlignment.Left; i.Margin = new Thickness(0, 0, 0, 8); }),
                 U.Row(8, U.Pill(t.Level), done ? U.Pill("✓ прочитано", U.B("GoodSoft"), U.B("Good")) : new Border(),
                     known > 0 ? U.Pill($"знаешь {known}% слов", known >= 80 ? U.B("GoodSoft") : U.B("Surface2"), known >= 80 ? U.B("Good") : U.B("Muted")) : new Border()),
-                U.T(t.Title, "H3", 15).M(0, 10, 0, 4), U.Jp(t.Sentences[0].Jp, 14, U.B("Muted")).Also(U.Preview));
+                U.T(t.Title, "H3", 15).Also(x => x.TextWrapping = TextWrapping.Wrap).M(0, 10, 0, 4), U.Jp(t.Sentences[0].Jp, 14, U.B("Muted")).Also(U.Preview));
             var card = new Border { Classes = { "Card" }, Child = sp, Margin = new Thickness(6), Cursor = Cursors.Hand };
             HomePage.Hover(card);
             var text = t;
@@ -465,7 +465,7 @@ public sealed class TextPage : UserControl, IPage, IResumable
             _cards.Add((s, hc));
             return hc;
         }
-        var wrap = new WrapPanel();
+        var wrap = new WrapPanel { Tag = "ruby" }; // столбики как у U.Ruby — Ctrl+клик соберёт из них предложение
         // ресурсы — один раз на предложение, а не на каждый токен (их в главе сотни)
         var p = ProgressStore.P;
         var jp = U.R<FontFamily>(p.ReaderSerif ? "JpSerif" : "JpFont");

@@ -39,7 +39,7 @@ public sealed class MorePage : UserControl, IPage
         }),
         ("ПРАКТИКА", new Entry[]
         {
-            new("trainers", "Тренажёры и игры", "Спряжение, числа, тест JLPT", () => Shell.Go("trainers")),
+            new("trainers", "Тренажёры и игры", "Формы глаголов, числа, тест JLPT", () => Shell.Go("trainers")),
             new("write", "Прописи", "Порядок и форма черт", () => Shell.Open(new WritingPage())),
             new("journal", "Дневник", "Пиши о своём дне", () => Shell.Go("journal")),
             new("trophy", "Прогресс", "Активность, навыки, испытания", () => Shell.Go("stats")),

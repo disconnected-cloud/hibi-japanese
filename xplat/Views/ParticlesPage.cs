@@ -54,9 +54,9 @@ public sealed class ParticlesPage : UserControl, IPage
     static readonly (string title, string sub, string[] keys)[] Modes =
     {
         ("Все частицы", "15 предложений вперемешку", Array.Empty<string>()),
-        ("は или が", "Тема или «именно это»", new[] { "wa", "ga" }),
+        ("は или が", "О ком речь или «именно он»", new[] { "wa", "ga" }),
         ("に, で или へ", "Где есть, где делаем, куда идём", new[] { "ni", "de", "e" }),
-        ("を и が", "Объект действия и подлежащее", new[] { "o", "ga" }),
+        ("を и が", "Что делаю и что нравится", new[] { "o", "ga" }),
         ("と, も, の, や", "И, тоже, чей, и прочее", new[] { "to", "mo", "no", "ya" }),
         ("から и まで", "Откуда и докуда", new[] { "kara", "made" }),
     };
@@ -64,7 +64,7 @@ public sealed class ParticlesPage : UserControl, IPage
     public void OnShown()
     {
         var root = new StackPanel { MaxWidth = 1080 };
-        root.Children.Add(U.Header("助", "Частицы", "Маленькие слова, на которых держится японское предложение. Шпаргалка со звуком и квизы: «вставь частицу» с разбором каждого ответа."));
+        root.Children.Add(U.Header("助", "Частицы", "Маленькие слова после существительных. Они работают как наши падежи: показывают, кто, что, где и куда. Внизу — шпаргалка со звуком, вверху — тренировка «вставь частицу»."));
 
         var grid = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
         foreach (var m in Modes)

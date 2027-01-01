@@ -39,7 +39,7 @@ public sealed class WordPage : UserControl, IPage
         bool verbRu = System.Text.RegularExpressions.Regex.IsMatch(ru, @"[а-яё]+(ть|ться|чь|чься|ти|тись)(\b|\s|,|;|$)");
         if (verbRu && Conj.All(jp, kana) is { } all)
         {
-            res.Add(("словарная", jp));
+            res.Add(("как в словаре", jp));
             foreach (var (key, name) in Conj.Forms) if (all.TryGetValue(key, out var v)) res.Add((name, v));
             return res;
         }
@@ -47,14 +47,14 @@ public sealed class WordPage : UserControl, IPage
         if (adjRu && jp.EndsWith('い') && jp.Length >= 2 && !jp.EndsWith("きれい") && !jp.EndsWith("嫌い") && !jp.EndsWith("綺麗"))
         {
             var st = jp is "いい" or "良い" ? (jp == "いい" ? "よ" : "良") : jp[..^1];
-            res.Add(("отрицание", st + "くない"));
-            res.Add(("прошедшее", st + "かった"));
-            res.Add(("прош. отрицание", st + "くなかった"));
-            res.Add(("て-форма", st + "くて"));
-            res.Add(("наречие", st + "く"));
-            res.Add(("если", st + "ければ"));
-            res.Add(("вежливо", jp + "です"));
-            res.Add(("вежл. прошедшее", st + "かったです"));
+            res.Add(("не такой", st + "くない"));
+            res.Add(("был таким", st + "かった"));
+            res.Add(("не был таким", st + "くなかった"));
+            res.Add(("форма на て", st + "くて"));
+            res.Add(("как? 〜く", st + "く"));
+            res.Add(("если 〜ければ", st + "ければ"));
+            res.Add(("вежливо 〜です", jp + "です"));
+            res.Add(("был таким, вежливо", st + "かったです"));
         }
         return res;
     }
@@ -137,7 +137,7 @@ public sealed class WordPage : UserControl, IPage
         if (Forms(_e.Jp, _e.Kana, senses.FirstOrDefault() ?? "") is { Count: > 0 } forms)
         {
             var fp = new StackPanel();
-            fp.Children.Add(U.T(forms[0].name.StartsWith("отриц") ? "Формы прилагательного" : "Спряжение", "H2", 19).M(0, 0, 0, 4));
+            fp.Children.Add(U.T(forms[0].name == "как в словаре" ? "Как меняется глагол" : "Как меняется слово", "H2", 19).M(0, 0, 0, 4));
             fp.Children.Add(U.T("Нажми на форму, чтобы послушать.", "Muted", 12.5).M(0, 0, 0, 10));
             var grid = new Avalonia.Controls.Primitives.UniformGrid { Columns = 4 };
             foreach (var (name, form) in forms)

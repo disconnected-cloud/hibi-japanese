@@ -187,7 +187,7 @@ public sealed class SpeechLessonPage : UserControl, IPage, IKeyTarget, IResumabl
             {
                 if (t.Result is { Count: > 0 } moras && P.Jp == jp)
                 {
-                    var av = new AccentView(moras) { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0)}.Tip("Питч-акцент: линия показывает высокий и низкий тон каждой моры");
+                    var av = new AccentView(moras) { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0)}.Tip("Мелодия фразы: где линия выше, там и голос выше");
                     sp.Children.Insert(2, av);
                     Anim.FadeUp(av, 0, 6, 300);
                 }
@@ -387,7 +387,7 @@ public sealed class SpeechLessonPage : UserControl, IPage, IKeyTarget, IResumabl
         sp.Children.Add(top);
         if (SpeechUi.HintsPanel(r) is { } hints) sp.Children.Add(hints);
         if (r.Ok && !Speech.Easy && SpeechDetail.UnclearCount(r.Tokens) > 0)
-            sp.Children.Add(U.T("Засчитано, но часть мор прозвучала нечётко (оранжевая рамка) — открывай рот чуть шире и не глотай окончания.", "Body", 13, U.B("Gold")).M(0, 10, 0, 0));
+            sp.Children.Add(U.T("Засчитано, но часть слогов прозвучала нечётко (оранжевая рамка) — открывай рот чуть шире и не глотай окончания.", "Body", 13, U.B("Gold")).M(0, 10, 0, 0));
         // Лёгкий режим: подробный разбор (питч-акцент, интонация, волны) — по кнопке, чтобы не перегружать
         var det = sp;
         if (Speech.Easy && rec is { Heard: true })

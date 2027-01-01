@@ -1,5 +1,6 @@
 #if DEBUG
 using Avalonia;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -95,6 +96,8 @@ public partial class MainView
         if (nb > 0 && nb + 1 < args.Length) DebugNoiseBench(args[nb + 1]);
         int bi = Array.IndexOf(args, "--asrbench");
         if (bi > 0 && bi + 2 < args.Length) DebugAsrBench(args[bi + 1], args[bi + 2]);
+        int wt = Array.IndexOf(args, "--clicktest");
+        if (wt > 0 && wt + 1 < args.Length) DebugClickTest(args[wt + 1]);
         int ct = Array.IndexOf(args, "--cliptest");
         if (ct > 0 && ct + 1 < args.Length) DebugClipTest(args[ct + 1]);
         if (args.Contains("--vvtest")) DebugVoicevoxTest();
@@ -214,6 +217,65 @@ public partial class MainView
     /// Обрезанный текст: каждый экран открывается (можно задать размер окна: KOTODAMA_SIZE=1020x680), и у каждой надписи
     /// проверяется многоточие, выход за свою ширину/высоту и за край экрана. Отчёт — по экранам.
     /// </summary>
+    /// <summary>--clicktest файл: Ctrl+щелчок по японским знакам на разных страницах — находится именно тот знак, карточка под ним не нажимается.</summary>
+    async void DebugClickTest(string outPath)
+    {
+        var log = new List<string>();
+        try
+        {
+            await JDict.LoadAsync();
+            var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true);
+            var props = new PointerPointProperties(RawInputModifiers.LeftMouseButton | RawInputModifiers.Control, PointerUpdateKind.LeftButtonPressed);
+            PointerPressedEventArgs Press(InputElement el, Point p) { var e = new PointerPressedEventArgs(el, pointer, this, p, 0, props, KeyModifiers.Control); el.RaiseEvent(e); return e; }
+            // знаки надписи, которые видны и ничем не закрыты: (знак, точка в окне, что под курсором)
+            IEnumerable<(char c, Point p, InputElement el)> Chars(TextBlock tb)
+            {
+                var text = tb.Inlines is { Count: > 0 } inl ? inl.Text ?? "" : tb.Text ?? "";
+                // строка с многоточием: знаки за ним на экране не видны, их место — у самого «…», в конце строки
+                double end = tb.TextLayout.TextLines is [{ HasCollapsed: true } line] ? line.GetDistanceFromCharacterHit(new CharacterHit(text.Length)) : double.MaxValue;
+                foreach (int i in Enumerable.Range(0, text.Length).Where(i => PhraseScan.Letter(text[i])).Take(25))
+                {
+                    var r = tb.TextLayout.HitTestTextPosition(i);
+                    if (r.Right >= end - 0.5) continue;
+                    if (tb.TranslatePoint(r.Center + new Point(tb.Padding.Left, tb.Padding.Top), this) is not { } p || !new Rect(Bounds.Size).Contains(p)) continue;
+                    if (this.InputHitTest(p) is InputElement el && (el == tb || el.IsVisualAncestorOf(tb))) yield return (text[i], p, el);
+                }
+            }
+            foreach (var (name, open) in new (string, Action)[] { ("урок", () => DebugOpen("grammar")), ("юнит", () => DebugOpen("unit")), ("текст", () => DebugOpen("textl")), ("слова", () => NavigateRoot("words")), ("грамматика", () => NavigateRoot("grammar")), ("квиз", () => DebugOpen("quiz")), ("слово", () => DebugOpen("word")) })
+            {
+                open();
+                await Task.Delay(900);
+                int ok = 0, bad = 0;
+                foreach (var tb in this.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !(t.Parent is StackPanel sp && sp.Parent is WrapPanel { Tag: "ruby" } && t != sp.Children[^1])).ToList())
+                    foreach (var (c, p, el) in Chars(tb).ToList())
+                    {
+                        var hit = WordClick.Find(el, v => this.TranslatePoint(p, v) ?? default);
+                        if (Press(el, p).Handled && hit is { } h && h.text[h.index] == c) ok++;
+                        else { bad++; if (bad <= 5) log.Add($"    {name}: «{c}» → {(hit is { } h2 ? $"«{h2.text[h2.index]}» в «{h2.text}»" : "ничего")} (x={this.TranslatePoint(p, tb)?.X:0} из {tb.Bounds.Width:0}, видно до {tb.TextLayout.WidthIncludingTrailingWhitespace:0})"); }
+                    }
+                log.Add($"{name}: верно {ok}, мимо {bad}");
+            }
+            // карточка под словом не нажимается, окошко открывается
+            NavigateRoot("grammar");
+            await Task.Delay(900);
+            int depth = _stack.Count;
+            var (card, cp, cel) = this.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.GetVisualAncestors().OfType<Border>().Any(b => b.Focusable)).SelectMany(Chars).First();
+            Press(cel, cp);
+            cel.RaiseEvent(new PointerReleasedEventArgs(cel, pointer, this, cp, 0, new PointerPointProperties(RawInputModifiers.Control, PointerUpdateKind.LeftButtonReleased), KeyModifiers.Control, MouseButton.Left));
+            string shown = "";
+            for (int i = 0; i < 20 && !shown.Contains("СЛОВАРЬ"); i++)
+            {
+                await Task.Delay(50);
+                if (typeof(QuickDict).GetField("_popup", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null) is Window w)
+                    shown = string.Join(" | ", w.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).Where(t => !string.IsNullOrWhiteSpace(t)));
+            }
+            log.Add($"карточка: щелчок по «{card}», страница {(_stack.Count == depth ? "не сменилась" : "СМЕНИЛАСЬ")}, окошко: {(shown.Length > 0 ? shown : "НЕТ")}");
+        }
+        catch (Exception ex) { log.Add("FAIL " + ex); }
+        System.IO.File.WriteAllLines(outPath, log);
+        Environment.Exit(0);
+    }
+
     async void DebugClipTest(string outPath)
     {
         var log = new List<string>();
@@ -487,6 +549,17 @@ public partial class MainView
                         Margin = new Thickness(0, 40, 0, 0), Child = QuickDict.Card(text, QuickDict.Words(text), () => { }),
                     };
                     Push(new UserControl { Content = card });
+                }));
+                break;
+            case "wordclick": // окошко по Ctrl+клику: слово и пояснение частицы
+                JDict.LoadAsync().ContinueWith(_ => Dispatcher.UIThread.Post(() =>
+                {
+                    Control Box(string t, int i) => new Border
+                    {
+                        Background = U.B("Surface"), BorderBrush = U.B("StrokeStrong"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 24, 0, 0),
+                        HorizontalAlignment = HorizontalAlignment.Center, Child = QuickDict.WordCard(QuickDict.At(t, i)!, () => { }, () => { }),
+                    };
+                    Push(new UserControl { Content = U.Stack(Box("今日は学校へ行きませんでした。", 7), Box("私は学生です。", 1), Box("アンナと話す。", 0)) });
                 }));
                 break;
             case "owntext": Push(new OwnTextPage("昨日、友達と新しいカフェに行きました。コーヒーはとても美味しかったです。店員さんが優しくて、また行きたいと思いました。")); break;

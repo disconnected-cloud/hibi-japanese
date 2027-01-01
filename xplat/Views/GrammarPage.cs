@@ -128,6 +128,7 @@ public sealed class GrammarLessonPage : UserControl, IPage, IResumable
         root.Children.Add(U.Header("文", _l.Title, "Урок " + GrammarPage.Num(_l) + " · " + _l.Level));
 
         root.Children.Add(U.Card(U.T(_l.Intro, "Body", 15)));
+        root.Children.Add(WordClick.Hint().M(4, 10, 0, 0));
 
         int n = 0;
         foreach (var p in _l.Points)

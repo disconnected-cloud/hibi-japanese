@@ -233,7 +233,7 @@ public static class JDict
     }
 
     // окончание формы → окончание словарной формы: 食べました → 食べる, 行った → 行く, 高かった → 高い
-    static readonly (string end, string dict)[] Inflections =
+    static readonly (string end, string dict)[] Inflections = new (string end, string dict)[]
     {
         ("ませんでした", "る"), ("ました", "る"), ("ません", "る"), ("ましょう", "る"), ("ます", "る"), ("ない", "る"), ("なかった", "る"), ("て", "る"), ("た", "る"), ("たい", "る"), ("られる", "る"), ("させる", "る"),
         ("きました", "く"), ("きます", "く"), ("いて", "く"), ("いた", "く"), ("かない", "く"), ("ぎました", "ぐ"), ("いで", "ぐ"), ("いだ", "ぐ"),
@@ -246,8 +246,43 @@ public static class JDict
         ("びました", "ぶ"), ("びます", "ぶ"), ("んで", "ぶ"), ("んだ", "ぶ"), ("ばない", "ぶ"),
         ("にました", "ぬ"), ("んで", "ぬ"), ("んだ", "ぬ"),
         ("きたい", "く"), ("ぎたい", "ぐ"), ("したい", "す"), ("ちたい", "つ"), ("いたい", "う"), ("りたい", "る"), ("みたい", "む"), ("びたい", "ぶ"), // 行きたい → 行く
-        ("かった", "い"), ("くない", "い"), ("くなかった", "い"), ("くて", "い"), ("く", "い"),
-    };
+        ("かった", "い"), ("くない", "い"), ("くなかった", "い"), ("くて", "い"), ("く", "い"), ("ければ", "い"),
+        ("よう", "る"), ("れば", "る"), ("なければ", "る"), ("ないで", "る"), ("なくて", "る"), ("なく", "る"), ("ずに", "る"), ("たくない", "る"), ("たかった", "る"), ("たくて", "る"), ("そう", "い"),
+        ("させた", "る"), ("させて", "る"), ("させます", "る"), ("させました", "る"), ("られた", "る"), ("られて", "る"), ("られます", "る"), ("られました", "る"), ("られない", "る"),
+    }.Concat(Godan()).Distinct().ToArray();
+
+    /// <summary>Остальные формы глаголов вроде 行く: 行きません, 行かなければ, 行ける, 行けば, 行こう, 書かれる, 書かせる — по рядам каны.</summary>
+    static IEnumerable<(string end, string dict)> Godan()
+    {
+        const string u = "くぐすつぬぶむるう", a = "かがさたなばまらわ", i = "きぎしちにびみりい", e = "けげせてねべめれえ", o = "こごそとのぼもろお";
+        for (int k = 0; k < u.Length; k++)
+        {
+            var dict = u[k].ToString();
+            foreach (var t in new[] { "ませんでした", "ません", "ましょう", "ながら", "たくない", "たかった", "たくて" }) yield return (i[k] + t, dict);
+            foreach (var t in new[] { "なかった", "なければ", "ないで", "なくて", "なく", "ざる", "ずに", "ん", "れる", "れた", "れて", "れます", "れました", "せる", "せた", "せて", "せます", "せました" }) yield return (a[k] + t, dict);
+            foreach (var t in new[] { "ば", "る", "ます", "ません", "ない", "た", "て", "ました" }) yield return (e[k] + t, dict);
+            yield return (o[k] + "う", dict);
+        }
+    }
+
+    // приветствия «こんにちは», «こんばんは», записанные кандзи: перед другим словом это «сегодня» и «вечер» + частица は
+    static readonly string[] GreetingLike = { "今日は", "今晩は" };
+
+    /// <summary>Все словарные формы, от которых могло получиться это слово (без проверки по словарю): 行きます → 行きる, 行く.</summary>
+    public static IEnumerable<string> Lemmas(string s)
+    {
+        foreach (var (end, dict) in Inflections)
+            if (s.Length > end.Length && s.EndsWith(end, StringComparison.Ordinal)) yield return s[..^end.Length] + dict;
+    }
+
+    /// <summary>Изменённое слово → статья и словарная форма: 行きません → 行く; null — такого частотного слова нет.</summary>
+    public static (DictEntry entry, string lemma)? Inflected(string s)
+    {
+        foreach (var (end, dict) in Inflections)
+            if (s.Length > end.Length && s.EndsWith(end, StringComparison.Ordinal) && Lookup(s[..^end.Length] + dict) is { Common: true } d && d.Kanji.Length > 0)
+                return (d, s[..^end.Length] + dict);
+        return null;
+    }
 
     /// <summary>
     /// Самое длинное слово с позиции pos — и в изменённой форме: (длина в тексте, статья, словарная форма).
@@ -256,13 +291,12 @@ public static class JDict
     public static (int len, DictEntry? entry, string lemma) LongestLemma(string text, int pos, int max = 10)
     {
         var (len, e) = Longest(text, pos, 8);
+        if (len == 3 && pos + len < text.Length && char.IsLetter(text[pos + len]) && GreetingLike.Contains(text.Substring(pos, len))) (len, e) = (2, Lookup(text.Substring(pos, 2)));
         for (int l = Math.Min(max, text.Length - pos); l > len; l--)
         {
             var s = text.Substring(pos, l);
             if (!Reading.IsKanji(s[0])) break;
-            foreach (var (end, dict) in Inflections)
-                if (s.Length > end.Length && s.EndsWith(end, StringComparison.Ordinal) && Lookup(s[..^end.Length] + dict) is { Common: true } d && d.Kanji.Length > 0)
-                    return (l, d, s[..^end.Length] + dict);
+            if (Inflected(s) is var (d, lemma)) return (l, d, lemma);
         }
         return (len, e, text.Substring(pos, len));
     }
