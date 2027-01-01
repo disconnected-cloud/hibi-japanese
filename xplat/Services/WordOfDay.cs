@@ -24,7 +24,7 @@ public static class WordOfDay
         return list[(int)((uint)(seed * 2654435761u) % (uint)list.Count)];
     }
 
-    public static Word? Today => For(DateTime.Today);
+    public static Word? Today => For(Shell.TestRun ? new DateTime(2027, 1, 1) : DateTime.Today); // снимки для сравнения в CI — всегда с одним словом
 
     /// <summary>Без служебной нумерации значений из словаря: «1; вся жизнь» → «вся жизнь».</summary>
     public static string CleanRu(string ru) => System.Text.RegularExpressions.Regex.Replace(ru, @"^\s*\d+[;:.)]\s*", "");
