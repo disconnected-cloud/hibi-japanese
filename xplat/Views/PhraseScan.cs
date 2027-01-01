@@ -155,6 +155,17 @@ public static class PhraseScan
         ("嘘をつく", "うそをつく", "врать, говорить неправду"), ("忘る", "わする", "забывать (старинная форма 忘れる)"), ("撮る", "とる", "фотографировать, снимать"), ("店長", "てんちょう", "начальник магазина"), ("カレー", "カレー", "карри"), ("タバコ", "タバコ", "сигареты, табак"), ("オリンピック", "オリンピック", "Олимпиада"),
     }.ToDictionary(x => x.jp, x => new DictEntry(0, true, x.jp == x.kana ? "" : x.jp, x.kana, x.ru));
 
+    // частые формы каной, которые по правилам разбираются в другое слово: すみません — не «жить» (住む), いりません — не «быть» (いる)
+    static readonly Dictionary<string, DictEntry> Forms = new (string forms, string jp, string kana, string ru)[]
+    {
+        ("すみません すいません すみませんでした", "すみません", "すみません", "извините, простите; спасибо (за хлопоты)"),
+        ("いりません いらない いります いりますか", "要る", "いる", "быть нужным; いりません — не нужно"),
+        ("うまく", "うまく", "うまく", "хорошо, удачно, умело"),
+        ("うまくいく うまくいって うまくいった うまくいかない うまくいかなかった うまくいきます うまくいきました うまくいきません", "うまくいく", "うまくいく", "получаться, идти как надо"),
+        ("おすすめ", "おすすめ", "おすすめ", "совет, рекомендация"), ("どうやって", "どうやって", "どうやって", "как, каким способом"),
+        ("年をとる 年をとって 年をとった", "年をとる", "としをとる", "стареть, становиться старше"),
+    }.SelectMany(x => x.forms.Split(' ').Select(f => (f, e: new DictEntry(0, true, x.jp == x.kana ? "" : x.jp, x.kana, x.ru)))).ToDictionary(x => x.f, x => x.e);
+
     static DictEntry? Dict(string form) => Extra.GetValueOrDefault(form) ?? JDict.Lookup(form);
 
     static bool Hira(char c) => c is >= 'ぁ' and <= 'ゖ' or 'ー';
@@ -272,6 +283,7 @@ public static class PhraseScan
             for (int l = max; l >= 1; l--)
             {
                 var t = T(l);
+                if (Forms.TryGetValue(t, out var fixedForm)) return new Piece(i, t, fixedForm);
                 if (Service(t) is { } note) return new Piece(i, t, Note: note);
                 if (l == 1) continue;
                 bool usual = Course.Value.jp.TryGetValue(t, out var own) && !own.HasKanji;   // слово, которое всегда пишут каной: もっと, とても
@@ -296,6 +308,7 @@ public static class PhraseScan
         for (int l = max; l >= 1; l--)
         {
             var t = T(l);
+            if (Forms.TryGetValue(t, out var fixedForm)) return new Piece(i, t, fixedForm);
             if (Service(t) is { } note) return new Piece(i, t, Note: note);
             if (t is "今日は" or "今晩は" && l < max) continue;                                        // «сегодня» + は, а не «здравствуйте»
             if (!(l == 1 && i > 0 && Counters.ContainsKey(t) && "一二三四五六七八九十百千万何0123456789".Contains(s[i - 1])) && Course.Value.jp.TryGetValue(t, out var cw)) return new Piece(i, t, Entry(cw).e, cw);

@@ -12,9 +12,9 @@
     <AssemblyName>Hibi</AssemblyName>
     <ApplicationId>io.github.disconnectedcloud.hibi</ApplicationId>
     <ApplicationTitle>Hibi</ApplicationTitle>
-    <ApplicationVersion>140</ApplicationVersion>
-    <ApplicationDisplayVersion>1.4.0</ApplicationDisplayVersion>
-    <Version>1.4.0</Version>
+    <ApplicationVersion>141</ApplicationVersion>
+    <ApplicationDisplayVersion>1.4.1</ApplicationDisplayVersion>
+    <Version>1.4.1</Version>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <DefineConstants>$(DefineConstants);PHONE</DefineConstants>

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -96,6 +97,120 @@ public static class PhoneDebug
         if (Arg("--open") is { } open && Screens.FirstOrDefault(s => s.name == open).open is { } o) o();
         if (Arg("--snap") is { } snap) DispatcherTimer.RunOnce(() => { Snap(v, snap); Environment.Exit(0); }, TimeSpan.FromSeconds(2.5));
         if (Arg("--snapall") is { } dir) _ = SnapAll(v, dir, Arg("--only"));
+        if (Arg("--taptest") is { } tap) _ = TapTest(v, tap);
+    }
+
+    /// <summary>
+    /// --taptest файл: касания идут через входной канал окна (как от экрана), проверяется перевод слова — нажатием в уроке,
+    /// долгим нажатием на карточках и кнопках — и что прокрутка, обычные нажатия и русский текст ничего не открывают.
+    /// </summary>
+    static async Task TapTest(MainView v, string outPath)
+    {
+        var log = new List<string>();
+        string under = "";
+        void Check(string what, bool ok, string got)
+        {
+            log.Add($"{(ok ? "ok  " : "FAIL")} {what}: {got}");
+            if (!ok) { log.Add("     под пальцем: " + under); Snap(v, Path.ChangeExtension(outPath, ".fail.png")); }
+        }
+        try
+        {
+            await JDict.LoadAsync();
+            await Task.Delay(1500);
+            var top = TopLevel.GetTopLevel(v)!;
+            var input = (Delegate)typeof(Avalonia.Platform.ITopLevelImpl).GetProperty("Input")!.GetValue(top.PlatformImpl)!;
+            var all = typeof(TopLevel).Assembly.GetReferencedAssemblies().Select(System.Reflection.Assembly.Load).Append(typeof(TopLevel).Assembly).ToList();
+            Type T(string n) => all.Select(a => a.GetType(n)).First(t => t != null)!;
+            var device = Activator.CreateInstance(T("Avalonia.Input.TouchDevice"))!;
+            long id = 0;
+            ulong clock = 1000; // время касаний — своё, как его присылает экран: не зависит от того, занят ли компьютер
+            void Touch(string type, Point p) => input.DynamicInvoke(Activator.CreateInstance(T("Avalonia.Input.Raw.RawTouchEventArgs"), device, clock, top,
+                Enum.Parse(T("Avalonia.Input.Raw.RawPointerEventType"), type), p, Avalonia.Input.RawInputModifiers.None, id));
+            async Task Press(Point p, int ms, double dy = 0)
+            {
+                id++;
+                string Hit() => WordClick.Find(top.InputHitTest(p) as Visual, x => top.TranslatePoint(p, x) ?? default) is { } h ? $"«{h.text[h.index]}» в «{h.text}»" : "нет японского";
+                under = $"{p.X:0},{p.Y:0} до касания {Hit()}";
+                Touch("TouchBegin", p);
+                under += $"; после {Hit()}";
+                for (int i = 1; i <= 8 && dy != 0; i++) { await Task.Delay(16); clock += 16; Touch("TouchUpdate", p + new Point(0, dy * i / 8)); }
+                if (ms > 100) await Task.Delay(ms);
+                clock += (ulong)ms;
+                Touch("TouchEnd", p + new Point(0, dy));
+                clock += 5000;
+                await Task.Delay(700);
+                await Ready();
+            }
+            // видимая надпись с этим текстом и место знака в ней — в координатах окна
+            Point At(string text, int skip = 0)
+            {
+                foreach (var tb in v.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.IsHitTestVisible))
+                {
+                    var s = tb.Inlines is { Count: > 0 } inl ? inl.Text ?? "" : tb.Text ?? "";
+                    int i = s.IndexOf(text, StringComparison.Ordinal);
+                    if (i < 0 || tb.TranslatePoint(tb.TextLayout.HitTestTextPosition(i).Center, top) is not { } p || !new Rect(top.Bounds.Size).Contains(p)) continue;
+                    if (top.InputHitTest(p) is Visual hit && (hit == tb || hit.IsVisualAncestorOf(tb)) && skip-- == 0) return p;
+                }
+                throw new InvalidOperationException($"на экране нет «{text}»");
+            }
+            string Sheet() => v.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Text == "СЛОВАРЬ") is { } head
+                ? string.Join(" | ", head.FindAncestorOfType<ScrollViewer>()!.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).Where(t => !string.IsNullOrWhiteSpace(t))) : "";
+            // первый перевод ждёт распаковки словаря ударений: пока на листе «Разбираю…»
+            async Task Ready()
+            {
+                var w = System.Diagnostics.Stopwatch.StartNew();
+                bool busy = false;
+                while (w.ElapsedMilliseconds < 5000 && v.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text is "Разбираю…" or "Открываю словарь…")) { busy = true; await Task.Delay(30); }
+                if (busy) log.Add($"     …перевод появился ещё через {w.ElapsedMilliseconds} мс, до этого на листе «Разбираю…»");
+            }
+            string Page() => v.GetVisualDescendants().OfType<UserControl>().LastOrDefault(u => u is IPage && u.IsEffectivelyVisible)?.GetType().Name ?? "";
+
+            Shell.Go("grammar"); await Task.Delay(900);
+            await Press(At("です"), 700);
+            Check("список грамматики, подержать слово на карточке", Sheet().Contains("です") && Page() == "GrammarPage", $"{Page()} · {Sheet()}");
+            Shell.Main.CloseOverlay(); await Task.Delay(300);
+            await Press(At("です"), 60);
+            Check("список грамматики, обычное нажатие открывает урок", Sheet() == "" && Page() == "GrammarLessonPage", $"{Page()} · {Sheet()}");
+
+            Shell.Go("grammar"); Shell.Open(new GrammarLessonPage(Db.Grammar[4])); await Task.Delay(900);
+            await Press(At("飲"), 60);
+            Check("урок, нажать на 飲みます", Sheet().Contains("飲む") && Sheet().Contains("пить"), Sheet());
+            Snap(v, Path.ChangeExtension(outPath, ".word.png"));
+            await Press(At("Вся фраза по словам"), 60);
+            Check("«Вся фраза по словам»", Sheet().Contains("水") && Sheet().Contains("飲む"), Sheet());
+            Snap(v, Path.ChangeExtension(outPath, ".phrase.png"));
+            Shell.Main.CloseOverlay(); await Task.Delay(300);
+            await Press(At("を"), 60);
+            Check("урок, нажать на частицу を", Sheet().Contains("を"), Sheet());
+            Shell.Main.CloseOverlay(); await Task.Delay(300);
+            await Press(At("маленькое"), 60);
+            Check("урок, нажать на русское слово", Sheet() == "", Sheet() == "" ? "ничего не открылось" : Sheet());
+            var scroll = v.GetVisualDescendants().OfType<ScrollViewer>().First(s => s.IsEffectivelyVisible && s.Extent.Height > s.Viewport.Height + 300 && s.FindAncestorOfType<GrammarLessonPage>() != null);
+            await Press(At("飲"), 60, -220);
+            Check("урок, прокрутка пальцем по слову", Sheet() == "" && scroll.Offset.Y > 50, $"прокручено на {scroll.Offset.Y:0}, листа {(Sheet() == "" ? "нет" : "ОТКРЫЛСЯ")}");
+
+            scroll.Offset = default; await Task.Delay(200);
+            await Press(At("飲"), 700, -60);
+            Check("урок, потянуть список и не отпускать палец", Sheet() == "", Sheet() == "" ? "листа нет" : Sheet());
+
+            Shell.Go("path"); Shell.Open(new UnitPage(Db.Course[0])); await Task.Delay(900);
+            await Press(At("コーヒー"), 60);
+            Check("юнит, нажать на コーヒー в теории", Sheet().Contains("кофе"), Sheet());
+            await Press(At("Подробнее о слове"), 60);
+            Check("«Подробнее о слове»", Sheet() == "" && Page() == "WordPage", Page());
+
+            bool? picked = null;
+            Shell.Go("more"); Shell.Open(new QuizSession("Проверка", new List<QuizQ> { new() { Prompt = "студент", Answer = "学生", Options = new[] { "学生", "先生", "会社", "電車" }, OptionsJp = true, OnResult = r => picked = r } }, (_, _) => { }));
+            await Task.Delay(900);
+            await Press(At("先生"), 700);
+            Check("квиз, подержать вариант ответа", Sheet().Contains("先生") && picked == null, $"ответ {(picked == null ? "не выбран" : "ВЫБРАН")} · {Sheet()}");
+            Shell.Main.CloseOverlay(); await Task.Delay(300);
+            await Press(At("学生"), 60);
+            Check("квиз, обычное нажатие отвечает", Sheet() == "" && picked == true, $"ответ {picked}");
+        }
+        catch (Exception ex) { log.Add("FAIL " + (ex.InnerException ?? ex)); Snap(v, Path.ChangeExtension(outPath, ".fail.png")); }
+        File.WriteAllLines(outPath, log);
+        Environment.Exit(0);
     }
 
     static async Task SnapAll(MainView v, string dir, string? only)

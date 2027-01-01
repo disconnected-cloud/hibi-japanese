@@ -152,6 +152,23 @@ public static class QuickDict
         catch (Exception e) { CrashReport.Warn("Словарь по Ctrl+клику", e); }
     }
 
+    /// <summary>Телефон: то же слово листом снизу.</summary>
+    public static async void ShowWordSheet(string text, int index)
+    {
+        var box = new Border { MinHeight = 110, Child = U.T(JDict.Loaded ? "Разбираю…" : "Открываю словарь…", "Muted") };
+        Shell.Main.ShowOverlay(box);
+        void Close() => Shell.Main.CloseOverlay();
+        try
+        {
+            await JDict.LoadAsync();
+            var hit = await Task.Run(() => { Pitch.Preload(); return At(text, index); });
+            if (TopLevel.GetTopLevel(box) == null) return; // лист закрыли, пока грузился словарь
+            if (hit == null) { Close(); return; }
+            box.Child = WordCard(hit, Close, () => box.Child = Card(hit.Phrase, Words(hit.Phrase), Close));
+        }
+        catch (Exception e) { CrashReport.Warn("Словарь по нажатию", e); Close(); }
+    }
+
     static async Task Show(string text, PixelPoint cursor, int index = -1)
     {
         _popup?.Close();
@@ -208,7 +225,7 @@ public static class QuickDict
     /// <summary>Окошко по Ctrl+клику: одно слово (или простое пояснение частицы), «Подробнее» и «Вся фраза».</summary>
     public static Control WordCard(WordHit hit, Action? close = null, Action? whole = null)
     {
-        var sp = new StackPanel { Width = 400 };
+        var sp = new StackPanel { Width = CardWidth };
         sp.Children.Add(Head("СЛОВАРЬ · Ctrl+клик", close).M(0, 0, 0, 6));
         if (hit.Word is { } w) sp.Children.Add(Row(w));
         else
@@ -216,15 +233,20 @@ public static class QuickDict
             sp.Children.Add(U.Jp(hit.Surface, 22));
             sp.Children.Add(U.T(hit.Note ?? "Такого слова в словаре нет. Скорее всего, это имя или название.", "Body", 13.5).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 4, 0, 4));
         }
-        var more = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+        var more = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         if (hit.Word is { } word) more.Children.Add(U.Btn("Подробнее о слове", () => { close?.Invoke(); Shell.Open(new WordPage(word.E)); }, "Ghost"));
         if (whole != null && hit.Phrase != hit.Surface) more.Children.Add(U.Btn("Вся фраза по словам", whole, "Ghost"));
         if (more.Children.Count > 0) sp.Children.Add(more);
-        return new Border { Padding = new Thickness(16, 12, 12, 14), Child = sp };
+        return new Border { Padding = CardPadding, Child = sp };
     }
+
+    // на телефоне карточка — во всю ширину листа, поля и крестик у листа свои
+    static double CardWidth => U.Phone ? double.NaN : 400;
+    static Thickness CardPadding => U.Phone ? default : new Thickness(16, 12, 12, 14);
 
     static Grid Head(string title, Action? close)
     {
+        if (U.Phone) (title, close) = ("СЛОВАРЬ", null);
         var head = U.Cols("*", "auto");
         head.Children.Add(U.T(title, "Overline").CenterV());
         if (close != null)
@@ -235,7 +257,7 @@ public static class QuickDict
     /// <summary>Содержимое окошка (отдельно от окна — для снимка экрана в отладке).</summary>
     public static Control Card(string text, List<PopWord> words, Action? close = null)
     {
-        var sp = new StackPanel { Width = 400 };
+        var sp = new StackPanel { Width = CardWidth };
         sp.Children.Add(Head($"СЛОВАРЬ · {Hotkey.title}", close));
         if (text.Length > 0)
             sp.Children.Add(U.Jp(text.Length > 60 ? text[..60].TrimEnd() + "…" : text.ReplaceLineEndings(" "), 13, U.B("Muted")).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.MaxLines = 2; }).M(0, 4, 0, 6));
@@ -246,15 +268,15 @@ public static class QuickDict
                 : "Слов из словаря здесь не нашлось — может быть, это имя или текст не на японском.", "Body", 13.5).Also(t => t.TextWrapping = TextWrapping.Wrap).M(0, 6, 0, 0));
         else
         {
-            var list = new StackPanel { Margin = new Thickness(0, 0, 14, 0) }; // справа место под полосу прокрутки
+            var list = new StackPanel { Margin = new Thickness(0, 0, U.Phone ? 0 : 14, 0) }; // справа место под полосу прокрутки
             foreach (var w in words) list.Children.Add(Row(w));
-            sp.Children.Add(new ScrollViewer { Content = list, MaxHeight = 460, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
+            sp.Children.Add(U.Phone ? list : new ScrollViewer { Content = list, MaxHeight = 460, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
         }
         // длинный текст — целиком в «Свой текст»: там все слова, знакомые/новые и урок из них
         if (text.Length > MaxText || words.Count >= MaxWords)
-            sp.Children.Add(U.Btn("Весь текст — в «Свой текст»", () => { close?.Invoke(); Tray.ShowWindow(); Shell.Open(new OwnTextPage(text)); }, "Ghost")
+            sp.Children.Add(U.Btn("Весь текст — в «Свой текст»", () => { close?.Invoke(); if (!U.Phone) Tray.ShowWindow(); Shell.Open(new OwnTextPage(text)); }, "Ghost")
                 .Also(b => b.HorizontalAlignment = HorizontalAlignment.Left).M(0, 8, 0, 0));
-        return new Border { Padding = new Thickness(16, 12, 12, 14), Child = sp };
+        return new Border { Padding = CardPadding, Child = sp };
     }
 
     static Control Row(PopWord w)

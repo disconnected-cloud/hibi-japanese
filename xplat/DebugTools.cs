@@ -246,7 +246,7 @@ public partial class MainView
                 open();
                 await Task.Delay(900);
                 int ok = 0, bad = 0;
-                foreach (var tb in this.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !(t.Parent is StackPanel sp && sp.Parent is WrapPanel { Tag: "ruby" } && t != sp.Children[^1])).ToList())
+                foreach (var tb in this.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.IsHitTestVisible && !(t.Parent is StackPanel sp && sp.Parent is WrapPanel { Tag: "ruby" } && t != sp.Children[^1])).ToList())
                     foreach (var (c, p, el) in Chars(tb).ToList())
                     {
                         var hit = WordClick.Find(el, v => this.TranslatePoint(p, v) ?? default);

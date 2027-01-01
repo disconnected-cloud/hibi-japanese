@@ -55,6 +55,11 @@ public class PopupDictTests
     [InlineData("春になると、桜が咲きます。", "なる", "なる", "становиться")]  // не «водоворот»
     [InlineData("靴をはいてください。", "はいて", "履く", "надевать")]        // не «входить»
     [InlineData("母は子供に野菜を食べさせました。", "食", "食べる", "есть")]
+    [InlineData("すみません。", "すみ", "すみません", "извините")]             // не «жить» (住む)
+    [InlineData("袋はいりません。", "いり", "要る", "не нужно")]               // не «быть» (いる)
+    [InlineData("練習しなかったわりにはうまくいった。", "うまく", "うまくいく", "получаться")]
+    [InlineData("どうやって行きますか。", "どう", "どうやって", "как")]
+    [InlineData("東京に住みます。", "住", "住む", "жить")]                     // а настоящее «жить» на месте
     [InlineData("Схема: 私は学生です — «я студент».", "学", "学生", "студент")] // японское посреди русского объяснения
     public void ClickFindsWord(string text, string on, string word, string ru)
     {
@@ -68,6 +73,7 @@ public class PopupDictTests
     [InlineData("私は学生です。", "です", "вежлив")]
     [InlineData("この店は安いです。", "この", "Этот")]                       // не «бац»
     [InlineData("猫のほうが好きです。", "ほう", "скорее")]                   // не «японская живопись»
+    [InlineData("部屋に猫がいます。", "います", "находиться")]
     [InlineData("忘れてしまった。", "しまった", "увы")]
     [InlineData("田中さんが来ました。", "田", "Фамилия")]
     public void ClickOnSmallWordGivesPlainNote(string text, string on, string note)

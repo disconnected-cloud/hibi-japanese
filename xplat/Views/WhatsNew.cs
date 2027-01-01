@@ -15,6 +15,7 @@ public static class WhatsNew
     static readonly (string icon, string title, string text, Func<Control>? open)[] Items =
     {
         ("grammar", "Правила простыми словами", "Вся теория и все 140 уроков грамматики переписаны заново: без терминов, короткими фразами и сразу с примером.", () => new GrammarPage()),
+        U.Phone ? ("dict", "Перевод по нажатию", "Не знаешь слово? В уроке просто нажми на него, в других разделах — нажми и подержи. Снизу появится перевод.", null) :
         ("dict", "Перевод по Ctrl+клику", "Не знаешь слово? Зажми Ctrl и щёлкни по нему — рядом появится перевод. В других программах: выдели японский текст и нажми Ctrl+Alt+J.", null),
         ("learn", "Hibi для Android", "Тот же курс на телефоне. Прогресс переносится файлом: Настройки → Данные.", null),
     };
@@ -39,7 +40,7 @@ public static class WhatsNew
         head.Children.Add(U.Stack(U.Jp("新しくなりました！", 15, U.B("Accent")), U.T($"Что нового в Hibi {Updater.Current.ToString(Updater.Current.Build > 0 ? 3 : 2)}", "H2", 22).Also(t => t.TextWrapping = TextWrapping.Wrap),
             U.T("Коротко о главном — всё уже внутри.", "Muted")).CenterV().M(16, 0, 30, 0).Col(1));
         sp.Children.Add(head.M(0, 0, 0, 14));
-        foreach (var (icon, title, text, open) in Items.Where(x => x.icon == "grammar" || !U.Phone)) // Ctrl и «есть версия для телефона» — только на компьютере
+        foreach (var (icon, title, text, open) in Items.Where(x => x.icon != "learn" || !U.Phone)) // «есть версия для телефона» — только на компьютере
         {
             var g = U.Cols("auto", "*", "auto");
             g.Children.Add(Art.Icon(icon, 36).Also(i => i.VerticalAlignment = VerticalAlignment.Top));

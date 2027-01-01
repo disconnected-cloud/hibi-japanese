@@ -123,6 +123,7 @@ public sealed class MainView : UserControl
         };
         SizeChanged += (_, e) => { ScreenWidth = U.PhoneWidth = e.NewSize.Width; };
         AttachedToVisualTree += OnAttached;
+        WordClick.Attach(this); // перевод слова по нажатию
     }
 
     bool _opened;

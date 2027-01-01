@@ -10,7 +10,7 @@ public static class PhoneWindow
     public static Window Create()
     {
         var args = Environment.GetCommandLineArgs();
-        bool snap = args.Any(a => a is "--snap" or "--snapall");
+        bool snap = args.Any(a => a is "--snap" or "--snapall" or "--taptest");
         if (snap) { Shell.TestRun = true; Platform.AudioPlayer.Muted = true; ProgressStore.ReadOnly = true; }
         double w = 393, h = 873;
         if (Environment.GetEnvironmentVariable("HIBI_PHONE_SIZE")?.Split('x') is [var sw, var sh] && double.TryParse(sw, out var w2) && double.TryParse(sh, out var h2)) { w = w2; h = h2; }
